@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { ChevronDown, X } from "lucide-react";
 import { formatCountdown } from "@/lib/logging";
 import { haptic } from "@/lib/haptics";
@@ -58,10 +59,17 @@ export function RestTimer({ endsAt, totalSeconds, exerciseName, onAdjust, onDism
     return () => window.clearTimeout(close);
   }, [finished, leave]);
 
+  // Growing and shrinking move smoothly (2026-12-01): the bar morphs into the pill and back where the browser can
+  // animate between two layouts (View Transitions), and gets a short scale-and-fade elsewhere.
+  const [morph, setMorph] = useState<"" | "grow" | "shrink">("");
   function resize(next: boolean) {
     haptic();
-    setSmall(next);
     try { window.localStorage.setItem(SIZE_KEY, next ? "small" : "full"); } catch { /* remembered for this visit */ }
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const doc = document as Document & { startViewTransition?: (update: () => void) => unknown };
+    if (!reduced && doc.startViewTransition) { doc.startViewTransition(() => flushSync(() => setSmall(next))); return; }
+    setSmall(next);
+    if (!reduced) { setMorph(next ? "shrink" : "grow"); window.setTimeout(() => setMorph(""), 320); }
   }
   const press = (action: () => void) => () => { haptic(); action(); };
 
@@ -75,14 +83,14 @@ export function RestTimer({ endsAt, totalSeconds, exerciseName, onAdjust, onDism
 
   if (small) {
     return (
-      <div className={`rest-bar small ${finished ? "finished" : ""} ${leaving ? "leaving" : ""}`} role="timer" aria-live="off" aria-label={label}>
+      <div className={`rest-bar small ${finished ? "finished" : ""} ${leaving ? "leaving" : ""} ${morph ? `morph-${morph}` : ""}`} role="timer" aria-live="off" aria-label={label}>
         <button type="button" className="rest-bar-main" onClick={() => resize(false)} aria-label={`${label}. Show the rest controls`}>{ring}<strong>{time}</strong></button>
         <button type="button" className="rest-bar-skip" onClick={press(leave)} aria-label={finished ? "Close" : "Skip rest"}><X aria-hidden="true" /></button>
       </div>
     );
   }
   return (
-    <div className={`rest-bar ${finished ? "finished" : ""} ${leaving ? "leaving" : ""}`} role="timer" aria-live="off" aria-label={label}>
+    <div className={`rest-bar ${finished ? "finished" : ""} ${leaving ? "leaving" : ""} ${morph ? `morph-${morph}` : ""}`} role="timer" aria-live="off" aria-label={label}>
       <button type="button" className="rest-bar-main" onClick={() => resize(true)} aria-label={`${label}. Make the timer smaller`}>
         {ring}
         <span className="rest-bar-text"><strong>{time}</strong><small>{finished ? "Start your next set" : exerciseName}</small></span>

@@ -14,7 +14,7 @@ import { useFitTrack } from "./fit-track-provider";
  * small trend. Signed in, answers go to the account (owner-only); before that, they stay on this phone.
  */
 export function FlexibilityCard() {
-  const { isDemo, browserClient, currentDate, state, setNotice } = useFitTrack();
+  const { isDemo, browserClient, currentDate, state, setNotice, figure } = useFitTrack();
   const signedIn = !isDemo && Boolean(browserClient);
   const [entries, setEntries] = useState<FlexEntry[] | null>(null);
   const [pregnant, setPregnant] = useState(false);
@@ -24,13 +24,13 @@ export function FlexibilityCard() {
   useEffect(() => {
     let cancelled = false;
     const timer = window.setTimeout(() => {
-      setPregnant(readPregnant());
+      setPregnant(figure !== "male" && readPregnant());
       const local = signedIn && !deviceYogaFor(state.profile.id) ? [] : readLocalFlex();
       if (!signedIn || !browserClient) { setEntries(local); return; }
       void loadFlexibility(browserClient).then((remote) => { if (!cancelled) setEntries(mergeFlex(local, remote)); });
     }, 0);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [signedIn, browserClient, state.profile.id]);
+  }, [signedIn, browserClient, state.profile.id, figure]);
 
   if (!entries) return null;
   const due = checkinDue(entries, currentDate) || asking;

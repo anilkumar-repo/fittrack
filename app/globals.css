@@ -4821,3 +4821,63 @@ img.coach-rozi { flex: none; width: 56px; height: 56px; }
 /* Yoga pose sheet: "Watch a video" (2026-12-01), the same button as stretches. */
 .yoga-video { display: grid; gap: 6px; margin-top: 12px; }
 .yoga-video small { color: var(--muted); font-size: var(--text-xs); }
+/* Yoga pose sheet (2026-12-01): the close button stays put at the top-right corner of the picture while the sheet
+   scrolls, instead of scrolling away half over the picture's edge. */
+.yoga-sheet .modal-close { position: sticky; top: 6px; z-index: 3; float: right; width: 34px; height: 34px; margin: 2px 2px -36px 0; box-shadow: 0 4px 14px var(--shadow-tint); }
+/* Yoga pose sheet ▶ (2026-12-01): the workout guide's floating video button in yoga green; small and round at the
+   top of the sheet, it widens to "Watch video" once the sheet is scrolled. */
+.yoga-video-fab .button { min-width: 52px; padding: 0; gap: 0; color: white; background: linear-gradient(145deg, var(--tint), var(--tint-ink)); box-shadow: 0 10px 26px color-mix(in srgb, var(--tint) 45%, transparent); }
+:root[data-theme="dark"] .yoga-video-fab .button { color: var(--page); background: linear-gradient(145deg, var(--tint-ink), var(--tint)); }
+.yoga-video-fab .button span { max-width: 0; opacity: 0; }
+.yoga-video-fab .button svg { margin-left: 3px; }
+.yoga-sheet.is-scrolled .yoga-video-fab .button { min-width: 0; padding: 0 var(--space-5); gap: var(--space-2); }
+.yoga-sheet.is-scrolled .yoga-video-fab .button span { max-width: 140px; opacity: 1; }
+.yoga-sheet.is-scrolled .yoga-video-fab .button svg { margin-left: 0; }
+/* Rest timer: growing and shrinking move (2026-12-01). View Transitions morph the bar into the pill and back; the
+   morph-* classes are the fallback (a short scale-and-fade from the side it came from). */
+.rest-bar { view-transition-name: rest-bar; }
+::view-transition-group(rest-bar) { animation-duration: .32s; animation-timing-function: cubic-bezier(.2, .9, .3, 1); }
+::view-transition-old(rest-bar), ::view-transition-new(rest-bar) { height: 100%; object-fit: fill; }
+.rest-bar.morph-shrink { animation: rest-morph-shrink .3s cubic-bezier(.2, .9, .3, 1) both; }
+.rest-bar.morph-grow { animation: rest-morph-grow .3s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes rest-morph-shrink { from { opacity: .4; transform: translateX(-50%) scale(1.35, .9); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
+@keyframes rest-morph-grow { from { opacity: .4; transform: translateX(-50%) scale(.7, .9); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .rest-bar.morph-shrink, .rest-bar.morph-grow { animation: none; } ::view-transition-group(rest-bar) { animation: none; } }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+/* Workout page redesign (2026-12-01, option B): picture with ▶ on the left, the name on one even line beside it, then
+   Sets · How to · Swap tabs. The old round "02" badge is gone (it sat unevenly next to two-line names). */
+.exercise-log-head { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: var(--space-3); }
+.exercise-thumb-wrap { position: relative; width: 64px; height: 64px; }
+.exercise-thumb-button { display: grid; width: 64px; height: 64px; padding: 0; overflow: hidden; place-items: center; border: var(--glass-edge); border-radius: var(--radius-md); background: var(--surface-2); cursor: pointer; }
+.exercise-thumb-button img, .exercise-thumb-button svg { width: 100%; height: 100%; object-fit: contain; }
+.exercise-thumb-play { position: absolute; right: -6px; bottom: -6px; display: grid; width: 28px; height: 28px; place-items: center; border: 2px solid var(--surface-solid); border-radius: var(--radius-pill); color: var(--on-accent); background: var(--button-primary-bg); box-shadow: 0 4px 12px color-mix(in srgb, black 20%, transparent); }
+.exercise-thumb-play svg { width: 13px; height: 13px; margin-left: 1px; fill: currentColor; }
+.exercise-title { display: grid; gap: 2px; }
+.exercise-kicker { color: var(--muted); font-size: var(--text-sm); font-weight: 600; }
+.exercise-status-word { font-weight: 800; }
+.exercise-status-word.completed { color: var(--success-ink); }
+.exercise-status-word.partial { color: var(--warn-ink); }
+.exercise-status-word.skipped { color: var(--danger-ink); }
+.exercise-title .plain-link { text-align: left; line-height: 1.15; }
+.exercise-title small { margin-top: 0; }
+.exercise-tabs { display: grid; grid-template-columns: repeat(3, 1fr); margin: var(--space-3) 0; }
+.exercise-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.exercise-tabs button svg { width: 15px; height: 15px; }
+.exercise-tab-panel { display: grid; gap: var(--space-3); animation: guide-content-in .25s var(--ease) both; }
+.exercise-swap-panel p { margin: 0; color: var(--ink-2); font-size: var(--text-base); line-height: 1.5; }
+.exercise-swap-panel .button { justify-self: start; gap: 8px; }
+.exercise-swap-panel .button svg { width: 16px; height: 16px; }
+@media (prefers-reduced-motion: reduce) { .exercise-tab-panel { animation: none; } }
+/* Yoga pose library (2026-12-01, option A): one swipeable row per body position, then a grid for search / See all. */
+.yoga-rows { display: grid; gap: var(--space-4); margin-top: var(--space-3); }
+.yoga-row-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); }
+.yoga-row-head h4 { margin: 0; color: var(--ink); font-size: var(--text-base); }
+.yoga-row-head h4 span { margin-left: 4px; color: var(--muted); font-size: var(--text-sm); font-weight: 600; }
+.yoga-row-scroll { display: grid; grid-auto-flow: column; grid-auto-columns: 112px; gap: var(--space-2); margin: 0; padding: 2px 0 var(--space-2); overflow-x: auto; scroll-padding-left: 0; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.yoga-row-scroll::-webkit-scrollbar { display: none; }
+.yoga-pose-mini { scroll-snap-align: start; padding: 6px 6px 10px; }
+.yoga-pose-mini strong { font-size: var(--text-sm); }
+.yoga-back { justify-self: start; margin-top: var(--space-2); }
+.yoga-grid-title { margin: var(--space-2) 0; color: var(--ink); font-size: var(--text-base); }
+.yoga-rows, .yoga-row { min-width: 0; }
+.yoga-page > * { min-width: 0; }
