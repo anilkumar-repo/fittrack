@@ -17,9 +17,9 @@ const STEPS: Array<{ target?: string; mood: RoziMood; title: string; text: strin
   { mood: "hello", title: "Hi, I’m Rozi!", text: "I’m your workout buddy. Here’s a 30-second tour of RozFit." },
   { target: '.mobile-nav a[href="/"], .side-nav a[href="/"]', mood: "morning", title: "Today", text: "Your workout for today, your streak, water and the week — start every day here." },
   { target: '.mobile-nav a[href="/library"], .side-nav a[href="/library"]', mood: "upper-body", title: "Workouts", text: "Every exercise with muscle pictures and how-to, stretches, and the routines you save." },
-  { target: '.mobile-nav a[href="/rozi"], .side-nav a[href="/rozi"]', mood: "chat-hello", title: "Ask me", text: "Ask about your training. I can plan a workout, explain your plan, or suggest changes for you to approve." },
   { target: '.mobile-nav a[href="/progress"], .side-nav a[href="/progress"]', mood: "trophy", title: "Progress", text: "Workouts, personal records, badges, body weight and recovery, week by week." },
   { target: '.mobile-nav a[href="/friends"], .side-nav a[href="/friends"]', mood: "cheer", title: "Together", text: "Friends, a feed, chats and training buddies — streaks, nudges and challenges." },
+  { target: '.mobile-nav a[href="/rozi"], .side-nav a[href="/rozi"]', mood: "chat-hello", title: "Ask me", text: "Ask about your training. I can plan a workout, explain your plan, or suggest changes for you to approve." },
   { target: 'a.round-avatar[href="/profile"], .topbar-actions a[href="/profile"]', mood: "signin", title: "You", text: "Tap your picture for your profile. The ☰ there holds your plan, reminders, theme and the rest." },
 ];
 

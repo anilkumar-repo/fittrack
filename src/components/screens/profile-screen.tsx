@@ -29,11 +29,11 @@ const HIDE_COMPLETION_KEY = "rozfit-hide-profile-completion";
  * The ☰ button (in the top bar's right corner, app-shell.tsx) opens Settings and everything else.
  */
 export function ProfileScreen() {
-  const { state, isDemo, browserClient, recordedSessions, currentDate } = useFitTrack();
+  const { state, isDemo, browserClient, recordedSessions, currentDate, yogaDays } = useFitTrack();
   const profile = state.profile;
   const [tab, setTab] = useState<Tab>("overview");
   const completed = useMemo(() => recordedSessions.filter((session) => session.status === "completed"), [recordedSessions]);
-  const streak = calculateStreak(profile, recordedSessions, currentDate);
+  const streak = calculateStreak(profile, recordedSessions, currentDate, yogaDays);
   const latestWeight = state.bodyWeightEntries.at(-1)?.weightKg;
   const bodyMass = profile.heightCm && latestWeight ? bmi(profile.heightCm, latestWeight) : null;
   const signedIn = !isDemo && Boolean(browserClient);

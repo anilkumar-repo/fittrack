@@ -9,12 +9,12 @@ const END_MS = 1100;
 const MIDDLE_MS = 650;
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
-function subscribeReducedMotion(onChange: () => void) {
+export function subscribeReducedMotion(onChange: () => void) {
   const query = window.matchMedia(REDUCED);
   query.addEventListener("change", onChange);
   return () => query.removeEventListener("change", onChange);
 }
-const prefersReducedMotion = () => window.matchMedia(REDUCED).matches;
+export const prefersReducedMotion = () => window.matchMedia(REDUCED).matches;
 
 /**
  * A stretch or mobility move's picture. When the move has frames (Phase 5) they cross-fade back and forth,

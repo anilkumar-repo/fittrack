@@ -1,12 +1,15 @@
 // Rozi face avatars: square pictures with a pastel background → 256 px webp, shown in a circle.
-// Usage: node scripts/build-avatars.mjs   (reads design/rozi-incoming/avatars/avatar-<name>.png)
+// Usage: node scripts/build-avatars.mjs [names…]   (reads design/rozi-incoming/avatars/avatar-<name>.png; with names,
+// only those are built, so the other faces aren't rewritten)
 import { readdirSync } from "node:fs";
 import sharp from "sharp";
 
 const SRC = "design/rozi-incoming/avatars";
 const OUT = "public/rozi/faces/v1";
+const only = process.argv.slice(2);
 for (const file of readdirSync(SRC).filter((f) => /^avatar-.+\.png$/.test(f))) {
   const name = file.slice(7, -4);
+  if (only.length && !only.includes(name)) continue;
   const image = sharp(`${SRC}/${file}`);
   const { width, height } = await image.metadata();
   const side = Math.min(width, height);

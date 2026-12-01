@@ -36,7 +36,7 @@ export function Avatar({ value, name, size = 40, className = "" }: { value?: str
 }
 
 /** Rozi faces in the picker's order. Each has public/rozi/faces/v1/<name>.webp (built by scripts/build-avatars.mjs). */
-export const ROZI_FACES = ["happy", "wink", "love", "cool", "strong", "focused", "laughing", "starry", "party", "sweet", "shy", "surprised", "zen", "cozy", "hydrated", "sleepy", "grumpy"] as const;
+export const ROZI_FACES = ["happy", "wink", "love", "cool", "strong", "champ", "focused", "laughing", "starry", "party", "sweet", "shy", "surprised", "zen", "cozy", "hydrated", "sleepy", "grumpy"] as const;
 
 const AVATAR_MOODS: RoziMood[] = ["base", "hello", "cheer", "upper-body", "full-body", "stretch", "water", "trophy"];
 const AVATAR_COLORS = ["#ef7d5c", "#7cc576", "#5b9bd5", "#9b7be0", "#e5a33b", "#16181a"];

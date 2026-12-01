@@ -136,6 +136,15 @@ export function SettingsScreen() {
           <article className="panel settings-group">
             <h3><CalendarDays aria-hidden="true" /> Your plan</h3>
             <label className="settings-field">Your name<input type="text" maxLength={80} autoComplete="given-name" value={profile.displayName} onChange={(event) => edit({ displayName: event.target.value })} /></label>
+            {/* Yoga Phase 2: what you came for, and your yoga days. Yoga only uses your training days for yoga. */}
+            <div className="settings-field"><span>What you train</span>
+              <div className="segmented">{(["strength", "yoga", "both"] as const).map((value) => <button key={value} type="button" className={(profile.trainingStyle ?? "strength") === value ? "selected" : ""} aria-pressed={(profile.trainingStyle ?? "strength") === value} onClick={() => edit({ trainingStyle: value, ...(value === "yoga" ? { yogaDays: profile.trainingDays } : value === "strength" ? { yogaDays: [] } : {}) })}>{value === "strength" ? "Strength" : value === "yoga" ? "Yoga" : "Both"}</button>)}</div>
+              <small>{(profile.trainingStyle ?? "strength") === "yoga" ? "Home shows today’s flow. Your training days below are your yoga days." : (profile.trainingStyle ?? "strength") === "both" ? "Strength workouts on your training days, and a flow on your yoga days." : "Workouts planned for your week. Yoga is always there in its own tab."}</small>
+            </div>
+            {profile.trainingStyle === "both" && <div className="settings-field"><span>Yoga days</span>
+              <div className="onb-days">{WEEKDAY_LABELS.map((label, day) => { const on = (profile.yogaDays ?? []).includes(day); return <button key={label} type="button" className={on ? "selected" : ""} aria-pressed={on} onClick={() => edit({ yogaDays: (on ? (profile.yogaDays ?? []).filter((value) => value !== day) : [...(profile.yogaDays ?? []), day]).sort((a, b) => a - b) })}>{label}</button>; })}</div>
+              <small>Home shows a flow on these days. Rest days from weights are a great fit.</small>
+            </div>}
             <div className="settings-field"><span>Goal</span>
               <div className="goal-options">{GOAL_OPTIONS.map((option) => <button key={option.id} type="button" disabled={synced} className={goalOf(profile) === option.id ? "selected" : ""} aria-pressed={goalOf(profile) === option.id} onClick={() => edit({ goal: option.id })}><strong>{option.title}</strong><small>{option.note}</small></button>)}</div>
               <small>{synced ? <>Shared with your training buddies. <Link href="/buddies">Propose a change in Train together</Link>.</> : "Changing your goal starts its plan from the first workout. Your history and records stay."}</small>
@@ -161,7 +170,7 @@ export function SettingsScreen() {
             <div className="settings-field"><span>Training days</span>
               <div className="onb-days">{WEEKDAY_LABELS.map((label, day) => <button key={label} type="button" disabled={synced} className={profile.trainingDays.includes(day) ? "selected" : ""} aria-pressed={profile.trainingDays.includes(day)} onClick={() => {
                 const next = profile.trainingDays.includes(day) ? profile.trainingDays.filter((value) => value !== day) : [...profile.trainingDays, day];
-                if (trainingDaysValid(next)) edit({ trainingDays: next.sort((a, b) => a - b), sessionsPerWeek: next.length });
+                if (trainingDaysValid(next)) edit({ trainingDays: next.sort((a, b) => a - b), sessionsPerWeek: next.length, ...(profile.trainingStyle === "yoga" ? { yogaDays: next } : {}) });
               }}>{label}</button>)}</div>
               {synced && <small className="synced-note">Same days as your training buddies — change them together in <Link href="/buddies">Train together</Link>.</small>}
               <small>Between {MIN_TRAINING_DAYS} and {MAX_TRAINING_DAYS} days{profile.trainingDays.length >= 5 ? "; keep back-to-back days easy" : ""}. Missed sessions are never crammed into the next day.</small>

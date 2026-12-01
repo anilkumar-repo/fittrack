@@ -120,9 +120,9 @@ export function challengeWindow(period: "week" | "month", today: string): { star
   return { startsOn: start, endsOn: end };
 }
 
-export function computeFriendStats(profile: Profile, sessions: WorkoutSession[], today: string): FriendStats {
+export function computeFriendStats(profile: Profile, sessions: WorkoutSession[], today: string, yogaDays: string[] = []): FriendStats {
   const done = [...new Set(sessions.filter((session) => !session.sampleData && session.status === "completed" && session.date <= today).map((session) => session.date))].sort();
-  const streak = calculateStreak(profile, sessions, today);
+  const streak = calculateStreak(profile, sessions, today, yogaDays);
   const monday = weekStart(today);
   const cutoff = shiftDate(today, -61);
   return {

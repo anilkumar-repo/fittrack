@@ -39,14 +39,19 @@ function data(): OwnTrainingData {
  */
 function greedyModel() {
   const requests: AiRequest[] = [];
+  // Tools already run in an earlier question: one answer runs at most 15 (5 per round × 3 rounds), so a second
+  // question runs the rest and every tool still goes through these checks.
+  const ranEver = new Set<string>();
   const provider: AiProvider = {
     name: "fake", model: "fake-1",
     async generate(request) {
       requests.push(request);
       const usage = { inputTokens: 1, outputTokens: 1, totalTokens: 2 };
       const ran = new Set(request.turns.flatMap((turn) => turn.parts).filter((part) => part.kind === "tool-result").map((part) => part.name));
-      const remaining = (request.tools ?? []).filter((tool) => !ran.has(tool.name)).slice(0, 5);
-      if (remaining.length) {
+      const remaining = (request.tools ?? []).filter((tool) => !ran.has(tool.name) && !ranEver.has(tool.name)).slice(0, 5);
+      const rounds = request.turns.filter((turn) => turn.parts.some((part) => part.kind === "tool-result")).length;
+      if (remaining.length && rounds < 3) {
+        for (const tool of remaining) ranEver.add(tool.name);
         const calls = remaining.map((tool, index) => ({
           id: `${tool.name}-${index}`, name: tool.name,
           args: tool.name === "get_exercise_info" ? { exercise: "Bench press" } : tool.name === "plan_custom_workout" ? { area: "full_body" } : {},
@@ -83,13 +88,17 @@ test("no personal identifiers reach the AI provider or the logs, even when every
     };
     // A follow-up question, so every tool is offered; it also contains a phone number and an email.
     const result = await handleRoziChat({ token: SECRETS.token, body: { message: `And what about that? Call me on ${SECRETS.phone} or ${SECRETS.email}`, consent: true, conversationId: CONV } }, deps);
-
     assert.equal(result.status, 200);
     assert.equal(fake.requests.length, 4, "three rounds of tools, then the answer");
+    const firstAnswer = fake.requests.length;
+    const second = await handleRoziChat({ token: SECRETS.token, body: { message: `And the rest? ${SECRETS.email}`, consent: true, conversationId: CONV } }, deps);
+    assert.equal(second.status, 200);
+
     const offered = fake.requests[0].tools?.map((tool) => tool.name) ?? [];
-    assert.deepEqual([...offered].sort(), ROZI_TOOLS.map((tool) => tool.name).sort(), "every tool was offered and run");
-    const toolResults = fake.requests.at(-1)!.turns.flatMap((turn) => turn.parts).filter((part) => part.kind === "tool-result");
-    assert.equal(toolResults.length, ROZI_TOOLS.length, "every tool returned a result to the model");
+    assert.deepEqual([...offered].sort(), ROZI_TOOLS.map((tool) => tool.name).sort(), "every tool was offered");
+    const resultNames = new Set([fake.requests[firstAnswer - 1], fake.requests.at(-1)!].flatMap((request) => request.turns.flatMap((turn) => turn.parts))
+      .filter((part) => part.kind === "tool-result").map((part) => (part as { name: string }).name));
+    assert.equal(resultNames.size, ROZI_TOOLS.length, "every tool returned a result to the model");
 
     const sentToProvider = JSON.stringify(fake.requests);
     const logged = JSON.stringify(logs);

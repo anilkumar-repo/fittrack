@@ -4,14 +4,16 @@ import { MissedDaysList } from "@/components/app/missed-days-card";
 import { CoachReviewCard } from "@/components/app/coach-review-card";
 import { LevelPanel } from "@/components/app/level-panel";
 import { BodyPanel } from "@/components/app/body-panel";
+import { FlexibilityCard } from "@/components/app/flexibility-card";
 
 import { useMemo, useState } from "react";
-import { Activity, Award, CalendarCheck, Check, ChevronRight, Clock, Dumbbell, Flame, Lock, Medal, Sparkles, Target, Trophy, Zap, type LucideIcon } from "lucide-react";
+import { Activity, Award, Flower2, Leaf, Mountain, Sun, CalendarCheck, Check, ChevronRight, Clock, Dumbbell, Flame, Lock, Medal, Sparkles, Target, Trophy, Zap, type LucideIcon } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { ListRow } from "@/components/ui/list-row";
 import { useFitTrack } from "@/components/app/fit-track-provider";
 import { HistoryDetailModal } from "@/components/app/history-detail-modal";
-import { calculateAchievements, type AchievementId } from "@/lib/achievements";
+import { calculateAchievements, yogaAchievements, type AchievementId } from "@/lib/achievements";
+import { challengeProgress, yogaStats } from "@/lib/yoga";
 import { dateLabel, shortDate, weekdayOf } from "@/lib/dates";
 import { LineChart } from "@/components/app/line-chart";
 import { displayToKg, formatWeight, kgToDisplay } from "@/lib/logging";
@@ -29,6 +31,7 @@ import { weekDates } from "@/lib/dates";
 const BADGE_ICONS: Record<AchievementId, LucideIcon> = {
   "first-workout": Sparkles, "full-week": CalendarCheck, "five-workouts": Medal, "two-weeks": Flame,
   "ten-workouts": Award, "first-load": Dumbbell, "four-weeks": Zap, "twenty-five-workouts": Trophy,
+  "first-flow": Leaf, "yoga-week": Sun, "yoga-100": Flower2, "yoga-challenge": Mountain,
 };
 
 function progressStatusLabel(status: string): string {
@@ -61,7 +64,7 @@ function BadgeItem({ item }: { item: ReturnType<typeof calculateAchievements>[nu
 }
 
 export function ProgressScreen() {
-  const { state, getState, updateState, browserClient, currentDate, recordedSessions, weightUnit } = useFitTrack();
+  const { state, getState, updateState, browserClient, currentDate, recordedSessions, weightUnit, yogaLog } = useFitTrack();
   const [selectedHistorySession, setSelectedHistorySession] = useState<WorkoutSession | null>(null);
   const [progressExerciseId, setProgressExerciseId] = useState("");
   const [bodyWeightDate, setBodyWeightDate] = useState("");
@@ -87,7 +90,13 @@ export function ProgressScreen() {
   const recentWeightTrend = weightTrend.slice(-8);
   const recentSessions = recordedSessions.filter((session) => progressRange && session.date >= progressRange.startDate && session.date <= progressRange.endDate);
   const completedRecentSessions = recentSessions.filter((session) => session.status === "completed").length;
-  const achievements = calculateAchievements(recordedSessions, state.profile.sessionsPerWeek, personalRecords.length);
+  // Yoga (Phase 3): shown once someone does yoga or chose Yoga / Both; strength-only people see nothing new.
+  const showYoga = yogaLog.length > 0 || (state.profile.trainingStyle ?? "strength") !== "strength";
+  const yoga = useMemo(() => yogaStats(yogaLog, currentDate), [yogaLog, currentDate]);
+  const achievements = [
+    ...(state.profile.trainingStyle === "yoga" ? [] : calculateAchievements(recordedSessions, state.profile.sessionsPerWeek, personalRecords.length)),
+    ...(showYoga ? yogaAchievements(yogaLog, challengeProgress(yogaLog, currentDate).done) : []),
+  ];
   // The week's story (Phase 5): the same summary as "Your week with Rozi", told in one line.
   const week = useMemo(() => weeklyReport(state.profile, recordedSessions, weekDates(currentDate)[0], currentDate), [state.profile, recordedSessions, currentDate]);
   const plateaus = useMemo(() => findPlateaus(recordedSessions, state.profile, currentDate), [recordedSessions, state.profile, currentDate]);
@@ -211,6 +220,21 @@ export function ProgressScreen() {
             </>}
           </article>
         </div>
+        {showYoga && <>
+          <h2 className="progress-section">Yoga</h2>
+          <article className="panel yoga-progress">
+            <div className="yoga-progress-stats">
+              <div><small>This week</small><strong>{yoga.weekMinutes} min</strong></div>
+              <div><small>Flows finished</small><strong>{yoga.flows}</strong></div>
+              <div><small>All yoga</small><strong>{yoga.totalMinutes} min</strong></div>
+            </div>
+            {yoga.favourite && <p className="yoga-progress-fav">Favourite: <strong>{yoga.favourite.title}</strong> · {yoga.favourite.count} {yoga.favourite.count === 1 ? "time" : "times"}</p>}
+            {yoga.flows > 0
+              ? <><p className="chart-caption">Yoga minutes per week, last 8 weeks.</p><LineChart points={yoga.weeks.map((week) => ({ label: shortDate(week.start), value: week.minutes }))} formatValue={(value) => `${value} min`} ariaLabel="Yoga minutes per week over the last 8 weeks" /></>
+              : <div className="empty-inline">Finish a flow on the Yoga tab and your minutes show here.</div>}
+          </article>
+          <FlexibilityCard />
+        </>}
         <h2 className="progress-section">Level and badges</h2>
         <LevelPanel />
         <article className="panel progress-badges">
