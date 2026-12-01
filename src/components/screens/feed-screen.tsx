@@ -14,11 +14,12 @@ import { SheetGrip } from "@/components/ui/sheet-grip";
 import { workoutCard } from "@/lib/chats";
 import { agoLabel, CAPTION_MAX, COMMENT_MAX, countLabel, preparePhoto } from "@/lib/feed";
 import {
-  addComment, createPost, deleteComment, deletePost, loadFeed, loadPost, photoLinks, reportPost, setPostLike,
-  type FeedComment, type FeedPost, type PostReportReason,
+  addComment, createPost, createYogaPost, deleteComment, deletePost, loadFeed, loadPost, photoLinks, reportPost, setPostLike,
+  type FeedComment, type FeedPost, type PostReportReason, type YogaCard,
 } from "@/lib/feed-repository";
 import type { WorkoutSession } from "@/lib/types";
 import { WorkoutCardView } from "./chats-screen";
+import { LotusIcon } from "@/components/ui/lotus-icon";
 
 const REPORT_REASONS: Array<{ id: PostReportReason; label: string }> = [
   { id: "harassment", label: "Harassment or bullying" }, { id: "inappropriate", label: "Inappropriate" }, { id: "spam", label: "Spam" },
@@ -120,6 +121,7 @@ function PostCard({ post, photoUrl, onOpen, onChange, onNotice }: { post: FeedPo
         : <span className="post-photo-wait" aria-hidden="true" />}</div>}
       {post.caption && <p className="post-caption">{post.caption}</p>}
       {post.card && <WorkoutCardView card={post.card} unit={weightUnit} />}
+      {post.yoga && <YogaCardView card={post.yoga} />}
       <div className="post-actions">
         <button type="button" className={`post-like ${post.liked ? "on" : ""}`} aria-pressed={post.liked} aria-label={post.liked ? "Remove your 💪" : "Send 💪"} onClick={() => void like()}>
           <span aria-hidden="true">💪</span> {post.likes || ""}
@@ -246,34 +248,67 @@ function ReportSheet({ postId, commentId, onClose }: { postId: string; commentId
   );
 }
 
+/** A finished yoga flow on a post: the flow's name and minutes (minutes come from the database). */
+export function YogaCardView({ card }: { card: YogaCard }) {
+  return (
+    <div className="yoga-post-card">
+      <span className="yoga-post-icon"><LotusIcon aria-hidden="true" /></span>
+      <span><small>Yoga</small><strong>{card.title}</strong><em>{card.minutes} min</em></span>
+    </div>
+  );
+}
+
 /** "Post to feed" after a workout: the card, a caption and an optional photo. Nothing is shared until you tap Post. */
 export function PostWorkoutSheet({ session, onClose, onPosted }: { session: WorkoutSession; onClose: () => void; onPosted: () => void }) {
-  const { state, browserClient, setNotice, weightUnit } = useFitTrack();
-  useScrollLock();
+  const { state, browserClient, weightUnit } = useFitTrack();
   const card = useMemo(() => workoutCard(session, state.sessions), [session, state.sessions]);
+  return (
+    <PostSheet onClose={onClose} onPosted={onPosted} placeholder="How did it go?" photoHint="Optional · gym selfie, the view, your progress"
+      blocked={card ? "" : "Finish at least one set to post this workout."}
+      preview={card && <WorkoutCardView card={card} unit={weightUnit} />}
+      submit={(caption, photo) => createPost(browserClient!, state.profile.id, { date: session.date, card: card!, caption, photo })} />
+  );
+}
+
+/** "Post to feed" after a yoga flow (Yoga Phase 3). The database refuses a flow that wasn't finished that day. */
+export function PostYogaSheet({ flowId, title, minutes, date, onClose, onPosted }: { flowId: string; title: string; minutes: number; date: string; onClose: () => void; onPosted?: () => void }) {
+  const { state, browserClient } = useFitTrack();
+  return (
+    <PostSheet onClose={onClose} onPosted={onPosted} placeholder="How do you feel?" photoHint="Optional · your mat, the view, the calm"
+      blocked="" preview={<YogaCardView card={{ title, minutes, flowId }} />}
+      submit={(caption, photo) => createYogaPost(browserClient!, state.profile.id, { date, flowId, title, caption, photo })} />
+  );
+}
+
+function PostSheet({ preview, blocked, placeholder, photoHint, submit, onClose, onPosted }: {
+  preview: React.ReactNode; blocked: string; placeholder: string; photoHint: string;
+  submit: (caption: string, photo: Blob | null) => Promise<unknown>; onClose: () => void; onPosted?: () => void;
+}) {
+  const { browserClient, setNotice } = useFitTrack();
+  useScrollLock();
   const [caption, setCaption] = useState("");
   const [photo, setPhoto] = useState<Blob | null>(null);
-  const [preview, setPreview] = useState("");
+  const [previewUrl, setPreviewUrl] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const picker = useRef<HTMLInputElement>(null);
-  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
 
   async function pick(file: File | undefined) {
     if (!file) return;
     setBusy("photo"); setError("");
-    try { const small = await preparePhoto(file); setPhoto(small); setPreview(URL.createObjectURL(small)); }
+    try { const small = await preparePhoto(file); setPhoto(small); setPreviewUrl(URL.createObjectURL(small)); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "That photo couldn’t be used."); }
     finally { setBusy(""); if (picker.current) picker.current.value = ""; }
   }
 
   async function post() {
-    if (!browserClient || !card || busy) return;
+    if (!browserClient || blocked || busy) return;
     setBusy("post"); setError("");
     try {
-      await createPost(browserClient, state.profile.id, { date: session.date, card, caption: caption.trim(), photo });
+      await submit(caption.trim(), photo);
       setNotice("Posted! Your friends can see it in the feed.");
-      onPosted(); onClose();
+      onPosted?.(); onClose();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "That didn’t post. Try again."); setBusy(""); }
   }
 
@@ -285,21 +320,21 @@ export function PostWorkoutSheet({ session, onClose, onPosted }: { session: Work
         <button type="button" className="modal-close" aria-label="Close" onClick={onClose}>×</button>
         <h2>Post to feed</h2>
         <p className="card-note">Your friends and your Train together group will see it. Never strangers.</p>
-        {!card ? <p className="card-note">Finish at least one set to post this workout.</p> : <>
+        {blocked ? <p className="card-note">{blocked}</p> : <>
           <div className="post-photo-pick">
-            {preview ? <div className="post-photo">
+            {previewUrl ? <div className="post-photo">
               {/* eslint-disable-next-line @next/next/no-img-element -- local preview of the shrunk photo */}
-              <img src={preview} alt="Your photo" />
-              <button type="button" className="icon-button post-photo-remove" aria-label="Remove photo" onClick={() => { setPhoto(null); setPreview(""); }}><X aria-hidden="true" /></button>
+              <img src={previewUrl} alt="Your photo" />
+              <button type="button" className="icon-button post-photo-remove" aria-label="Remove photo" onClick={() => { setPhoto(null); setPreviewUrl(""); }}><X aria-hidden="true" /></button>
             </div> : <button type="button" className="post-photo-add" disabled={busy === "photo"} onClick={() => picker.current?.click()}>
-              {busy === "photo" ? <span role="status">Preparing photo…</span> : <><ImagePlus aria-hidden="true" /><span><strong>Add a photo</strong><small>Optional · gym selfie, the view, your progress</small></span><Camera aria-hidden="true" /></>}
+              {busy === "photo" ? <span role="status">Preparing photo…</span> : <><ImagePlus aria-hidden="true" /><span><strong>Add a photo</strong><small>{photoHint}</small></span><Camera aria-hidden="true" /></>}
             </button>}
             <input ref={picker} type="file" accept="image/*" hidden onChange={(event) => void pick(event.target.files?.[0])} />
           </div>
           <label className="field-label">Caption <small className="field-hint">optional</small>
-            <textarea rows={2} maxLength={CAPTION_MAX} value={caption} placeholder="How did it go?" onChange={(event) => setCaption(event.target.value)} />
+            <textarea rows={2} maxLength={CAPTION_MAX} value={caption} placeholder={placeholder} onChange={(event) => setCaption(event.target.value)} />
           </label>
-          <WorkoutCardView card={card} unit={weightUnit} />
+          {preview}
           <button type="button" className="button button-primary full-width" disabled={Boolean(busy)} onClick={() => void post()}>{busy === "post" ? "Posting…" : "Post"}</button>
         </>}
         {error && <p role="alert" className="form-error">{error}</p>}

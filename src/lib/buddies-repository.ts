@@ -78,3 +78,13 @@ export async function notifyBuddies(client: SupabaseClient, kind: "finished" | "
   if (!token) return;
   await fetch("/api/push/buddy", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ kind }) }).catch(() => undefined);
 }
+
+/** A buddy's finished yoga flow (Yoga Phase 3, buddy_yoga): only members of your own active group. */
+export interface BuddyYoga { userId: string; date: string; flowId: string; minutes: number }
+
+/** Your group's finished flows since `since` (empty when not in a group or before the database update). */
+export async function loadBuddyYoga(client: SupabaseClient, since: string): Promise<BuddyYoga[]> {
+  const { data, error } = await client.rpc("buddy_yoga", { p_since: since });
+  if (error) return [];
+  return ((data ?? []) as Row[]).map((row) => ({ userId: String(row.user_id), date: String(row.date), flowId: String(row.flow_id), minutes: Number(row.minutes) || 0 }));
+}

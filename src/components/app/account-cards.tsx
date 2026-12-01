@@ -11,6 +11,9 @@ import { isAdultOn, needsBirthDate } from "@/lib/discover";
 import { readRoziAiChoice, ROZI_AI_CHOICE_EVENT, saveRoziAiChoice, type RoziAiChoice } from "@/lib/rozi-ai/client";
 import { deleteAllConversations } from "@/lib/rozi-ai/history";
 import { hasSupabaseConfig } from "@/lib/supabase-browser";
+import { clearYogaDevice, readMyFlows } from "@/lib/yoga";
+import { mergeFlex, readLocalFlex } from "@/lib/flexibility";
+import { loadFlexibility } from "@/lib/flexibility-repository";
 import { acceptTrainerInvite, createClientShareCode, createTrainerInvite, deleteMyWorkoutData, loadMyTrainers, removeMyTrainer, removeMyTrainers, trainerAddClientByCode, type MyTrainer } from "@/lib/supabase-repository";
 import { BIO_MAX, cleanSpecialties, MAX_CLIENTS, MAX_SPECIALTIES, REPORT_REASONS, SHARE_OPTIONS, SPECIALTY_SUGGESTIONS, type ShareKey } from "@/lib/trainers";
 import { loadMyTrainerProfile, reportTrainer, setTrainerMode, setTrainerShares, trainerInviteInfo, type ReportReason, type TrainerProfile } from "@/lib/trainers-repository";
@@ -406,15 +409,18 @@ export function RoziAiCard() {
 }
 
 export function DataCard() {
-  const { state, getState, updateState, isDemo, browserClient, currentDate, setNotice } = useFitTrack();
+  const { state, getState, updateState, isDemo, browserClient, currentDate, setNotice, yogaLog } = useFitTrack();
   const [confirming, setConfirming] = useState(false);
   const [confirmText, setConfirmText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const savedCount = state.sessions.filter((session) => !session.sampleData && session.status !== "planned").length;
 
-  function download() {
-    const file = new Blob([JSON.stringify(buildDataExport(getState(), new Date().toISOString()), null, 2)], { type: "application/json" });
+  async function download() {
+    // Yoga too (2026-12-01): finished flows (this phone + account), check-in answers and My flows.
+    const flexibility = mergeFlex(readLocalFlex(), !isDemo && browserClient ? await loadFlexibility(browserClient) : []);
+    const yoga = { flows: yogaLog, flexibility, savedFlows: readMyFlows() };
+    const file = new Blob([JSON.stringify(buildDataExport(getState(), new Date().toISOString(), yoga), null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(file);
     const link = document.createElement("a");
     link.href = url;
@@ -434,6 +440,7 @@ export function DataCard() {
         await deleteMyWorkoutData(browserClient);
       }
       updateState({ ...getState(), sessions: [], bodyWeightEntries: [] });
+      clearYogaDevice();
       setConfirming(false);
       setConfirmText("");
       setNotice("Your workout history and body-weight entries were deleted.");
@@ -445,7 +452,7 @@ export function DataCard() {
   return (
     <article className="panel">
       <div className="side-card-title"><span className="side-card-icon peach-icon">▦</span><div><h3>Your data</h3><p>{savedCount} saved {savedCount === 1 ? "workout" : "workouts"} · {state.bodyWeightEntries.length} body-weight {state.bodyWeightEntries.length === 1 ? "entry" : "entries"}</p></div></div>
-      <div className="data-actions"><button className="button button-subtle small" onClick={download}><Download aria-hidden="true" /> Download</button>{!confirming && <button className="button button-danger small" onClick={() => setConfirming(true)}><Trash2 aria-hidden="true" /> Delete history</button>}</div>
+      <div className="data-actions"><button className="button button-subtle small" onClick={() => void download()}><Download aria-hidden="true" /> Download</button>{!confirming && <button className="button button-danger small" onClick={() => setConfirming(true)}><Trash2 aria-hidden="true" /> Delete history</button>}</div>
       {confirming && <form onSubmit={deleteData} className="sign-in-form">
         <p className="card-note">This permanently deletes every saved workout, check-in, review, and body-weight entry{isDemo ? " on this device" : " in your account"}. It cannot be undone. Your profile and settings stay. Download your data first if you want a copy.</p>
         <label className="field-label">Type DELETE to confirm<input type="text" autoComplete="off" value={confirmText} onChange={(event) => setConfirmText(event.target.value)} /></label>

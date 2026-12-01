@@ -17,6 +17,10 @@ import { isFigureChoice, type FigureChoice } from "@/lib/figure";
 import type { WeightUnit } from "@/lib/logging";
 import type { FitTrackState, Profile, TrainerRuleSettings, WorkoutSession } from "@/lib/types";
 import { validateWorkoutSession } from "@/lib/workout-tracking";
+import { clearSyncedYoga, clearYogaDevice, deviceYogaFor, localYogaLog, markFlowDone, markFlowSynced, mergeYogaLogs, type YogaEntry } from "@/lib/yoga";
+import { syncYogaToAccount } from "@/lib/yoga-sync";
+import { loadYogaLog, saveYogaSession } from "@/lib/yoga-repository";
+import { shiftDate } from "@/lib/dates";
 
 const SESSION_SAVE_DELAY_MS = 800;
 const WEIGHT_UNIT_KEY = "fittrack-weight-unit";
@@ -80,6 +84,13 @@ interface FitTrackContextValue {
   /** Which body drawing to show, remembered on this device. */
   figure: FigureChoice;
   setFigure: (figure: FigureChoice) => void;
+  /** Dates with a finished yoga flow (this device + the account). They count toward the streak. */
+  yogaDays: string[];
+  /** Every finished yoga flow (this device + account). */
+  yogaLog: YogaEntry[];
+  /** Saves a finished flow on this device and, when signed in, to the account. */
+  /** Saves a finished flow; resolves true once it is in the account (so it can be posted). */
+  recordYoga: (flowId: string, minutes: number, date: string) => Promise<boolean>;
   /** A level change made by itself today (shown once as a Rozi pop-up). */
   levelChange: LevelChange | null;
   dismissLevelChange: () => void;
@@ -253,6 +264,15 @@ export function FitTrackProvider({ children }: { children: React.ReactNode }) {
     };
   }, [flushDelayedCloudWrites]);
 
+  // Yoga uploads run one at a time (sign-in sync, each finished flow, the last sync at sign-out), so the same flow is
+  // never sent twice by two of them at once.
+  const yogaQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const queueYoga = useCallback(<T,>(task: () => Promise<T>): Promise<T> => {
+    const run = yogaQueue.current.then(task, task);
+    yogaQueue.current = run.catch(() => undefined);
+    return run;
+  }, []);
+
   const loadAccount = useCallback(async (user: User) => {
     if (!browserClient || accountInView.current === user.id) return;
     accountInView.current = user.id;
@@ -291,6 +311,8 @@ export function FitTrackProvider({ children }: { children: React.ReactNode }) {
         }
       }
       if (local && carried.length) writeDemoState({ ...local, sessions: local.sessions.filter((session) => !carried.includes(session)) });
+      // Yoga flows and "touch your toes?" answers from this phone move in too (2026-11-30; yoga-sync.ts).
+      void queueYoga(() => syncYogaToAccount(browserClient, user.id)).catch(() => false);
       if (imported.length) setNotice(`${imported.length} ${imported.length === 1 ? "workout" : "workouts"} logged on this device ${imported.length === 1 ? "was" : "were"} added to your account.`);
     } catch (error) {
       if (accountInView.current === user.id) accountInView.current = null;
@@ -298,7 +320,7 @@ export function FitTrackProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setAccountLoading(false);
     }
-  }, [browserClient, upsertSession]);
+  }, [browserClient, upsertSession, queueYoga]);
 
   useEffect(() => {
     if (!browserClient) return;
@@ -392,6 +414,13 @@ export function FitTrackProvider({ children }: { children: React.ReactNode }) {
     if (!browserClient) return;
     flushDelayedCloudWrites();
     await sessionSaveQueue.current.catch(() => undefined);
+    // Yoga on this phone is cleared only once it is all in the account; offline, sign-out still finishes (after 4 s)
+    // and the phone keeps its copy, marked as this person's (yoga-sync.ts).
+    const yogaSafe = await Promise.race([
+      queueYoga(() => syncYogaToAccount(browserClient, stateRef.current.profile.id)).catch(() => false),
+      new Promise<boolean>((resolve) => window.setTimeout(() => resolve(false), 4000)),
+    ]);
+    if (yogaSafe) clearSyncedYoga();
     // Unlink this phone from the account first, so a signed-out account never sends it reminders.
     await releasePush(browserClient, stateRef.current.profile.id).catch(() => undefined);
     await browserClient.auth.signOut();
@@ -399,7 +428,7 @@ export function FitTrackProvider({ children }: { children: React.ReactNode }) {
     // account at sign-in, so it's cleared and the app reopens on the welcome screen with the sign-in form showing.
     clearDemoState();
     window.location.replace("/?signin=1");
-  }, [browserClient, flushDelayedCloudWrites]);
+  }, [browserClient, flushDelayedCloudWrites, queueYoga]);
 
   /** Deletes the signed-in account and everything in it (app/api/account/delete), then leaves like signing out. */
   const deleteAccount = useCallback(async (): Promise<string | null> => {
@@ -413,6 +442,9 @@ export function FitTrackProvider({ children }: { children: React.ReactNode }) {
     await releasePush(browserClient, stateRef.current.profile.id).catch(() => undefined);
     await browserClient.auth.signOut({ scope: "local" }).catch(() => undefined);
     clearDemoState();
+    // The account is gone, so this phone's yoga goes too. Not at sign-out: flows and check-ins made before signing in
+    // live only on the phone (sign-in moves workouts and weights, not these).
+    clearYogaDevice(true);
     window.location.replace("/?signin=1");
     return null;
   }, [browserClient]);
@@ -476,18 +508,57 @@ export function FitTrackProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(timer);
   }, [ready, accountLoading, state.onboarded, state.profile, recordedSessions, currentDate, updateProfile]);
 
+  // Yoga (2026-11-26; full log since Phase 3, 2026-11-30): this device's finished flows, plus the account's when signed
+  // in (last ~13 months). yogaDays (the dates) feed the streak; the log feeds the challenge, stats and badges.
+  const [yogaLog, setYogaLog] = useState<YogaEntry[]>([]);
+  useEffect(() => {
+    if (!ready) return;
+    let cancelled = false;
+    // Another account's leftovers on this phone are never shown here (see deviceYogaFor).
+    // Signed in, phone copies the account already confirmed come from the account instead (so a flow deleted there,
+    // even from another phone, stays deleted here too).
+    const signedIn = state.mode === "supabase";
+    const local = signedIn && !deviceYogaFor(state.profile.id) ? [] : localYogaLog().filter((item) => !signedIn || !item.synced);
+    const timer = window.setTimeout(() => setYogaLog(local), 0);
+    if (state.mode === "supabase" && browserClient) {
+      void loadYogaLog(browserClient, shiftDate(currentDate, -400))
+        .then((remote) => { if (!cancelled) setYogaLog(mergeYogaLogs(local, remote)); })
+        .catch(() => undefined);
+    }
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [ready, state.mode, state.profile.id, browserClient, currentDate]);
+  const yogaDays = useMemo(() => [...new Set(yogaLog.map((item) => item.date))].sort(), [yogaLog]);
+
+  const recordYoga = useCallback(async (flowId: string, minutes: number, date: string) => {
+    const signedIn = stateRef.current.mode === "supabase" && Boolean(browserClient);
+    // The phone keeps a copy only when its yoga belongs to whoever is signed in (or nobody is): never under another
+    // account's owner note, or it would later be uploaded into that account.
+    const keepOnPhone = !signedIn || deviceYogaFor(stateRef.current.profile.id);
+    if (keepOnPhone) markFlowDone(flowId, minutes, date);
+    setYogaLog((log) => [...log, { date, flowId, minutes }]);
+    if (!signedIn || !browserClient) return false;
+    try {
+      await queueYoga(() => saveYogaSession(browserClient, { flowId, minutes, date }));
+      if (keepOnPhone) markFlowSynced(flowId, minutes, date);
+      return true;
+    } catch {
+      setNotice(keepOnPhone ? "Saved on this phone, but it didn’t reach your account. Check your connection." : "That flow didn’t save. Check your connection and try again.");
+      return false;
+    }
+  }, [browserClient, queueYoga]);
+
   // Share a small summary (streak, workouts this week, recent workout dates) with friends. Signed-in accounts only.
   const publishedStats = useRef("");
   useEffect(() => {
     if (!ready || state.mode !== "supabase" || !browserClient || !state.profile.id) return;
-    const stats = computeFriendStats(state.profile, recordedSessions, currentDate);
+    const stats = computeFriendStats(state.profile, recordedSessions, currentDate, yogaDays);
     const key = JSON.stringify(stats);
     if (key === publishedStats.current) return;
     const timer = window.setTimeout(() => {
       publishFriendStats(browserClient, stats).then(() => { publishedStats.current = key; }).catch(() => undefined);
     }, 1500);
     return () => window.clearTimeout(timer);
-  }, [ready, state.mode, state.profile, recordedSessions, currentDate, browserClient]);
+  }, [ready, state.mode, state.profile, recordedSessions, currentDate, browserClient, yogaDays]);
 
   const recordMissedDays = useCallback(async (missed: WorkoutSession[]): Promise<boolean> => {
     const current = stateRef.current;
@@ -515,8 +586,8 @@ export function FitTrackProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<FitTrackContextValue>(() => ({
     state, getState, updateState, ready, isDemo: state.mode === "demo", accountLoading, authChecked, browserClient, currentDate,
     trainerRuleSettings, planningProfile, recordedSessions, notice, setNotice, saveError, savingSession,
-    retryPendingSessions, upsertSession, recordMissedDays, updateProfile, completeOnboarding, stageOnboarding, signOut, deleteAccount, refreshTrainerClients, weightUnit, setWeightUnit, theme, setTheme, figure, setFigure, levelChange, dismissLevelChange,
-  }), [levelChange, dismissLevelChange, stageOnboarding, recordMissedDays, state, getState, updateState, ready, accountLoading, authChecked, browserClient, currentDate, trainerRuleSettings, planningProfile,
+    retryPendingSessions, upsertSession, recordMissedDays, updateProfile, completeOnboarding, stageOnboarding, signOut, deleteAccount, refreshTrainerClients, weightUnit, setWeightUnit, theme, setTheme, figure, setFigure, levelChange, dismissLevelChange, yogaDays, yogaLog, recordYoga,
+  }), [yogaDays, yogaLog, recordYoga, levelChange, dismissLevelChange, stageOnboarding, recordMissedDays, state, getState, updateState, ready, accountLoading, authChecked, browserClient, currentDate, trainerRuleSettings, planningProfile,
     recordedSessions, notice, saveError, savingSession, retryPendingSessions, upsertSession, updateProfile, completeOnboarding, signOut, deleteAccount, refreshTrainerClients, weightUnit, setWeightUnit, theme, setTheme, figure, setFigure]);
 
   return <FitTrackContext.Provider value={value}>{children}</FitTrackContext.Provider>;

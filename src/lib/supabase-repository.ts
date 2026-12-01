@@ -105,6 +105,8 @@ function mapProfile(row: DbRow, id: string, trainerRole: boolean, deadliftEnable
     ...(typeof row.focus_area === "string" && FOCUS_IDS.has(row.focus_area) ? { focusArea: row.focus_area as FocusArea } : {}),
     ...(typeof row.gym_type === "string" && GYM_IDS.has(row.gym_type) ? { gymType: row.gym_type as GymType } : {}),
     ...(typeof row.daily_activity === "string" && ACTIVITY_IDS.has(row.daily_activity) ? { dailyActivity: row.daily_activity as DailyActivity } : {}),
+    ...(row.training_style === "yoga" || row.training_style === "both" ? { trainingStyle: row.training_style } : {}),
+    ...(Array.isArray(row.yoga_days) && row.yoga_days.length ? { yogaDays: row.yoga_days.map(Number).filter((day: number) => day >= 0 && day <= 6) } : {}),
     ...(typeof row.share_lifts === "boolean" ? { shareLifts: row.share_lifts } : {}),
     ...(typeof row.buddy_anchor === "string" && row.buddy_anchor ? { buddyAnchor: row.buddy_anchor } : {}),
     ...(typeof row.light_week_start === "string" && row.light_week_start ? { lightWeekStart: row.light_week_start } : {}),
@@ -321,7 +323,12 @@ async function readCloudBodyWeightEntries(client: SupabaseClient, ownerId: strin
 }
 
 /** One account's own training data, for Rozi AI on the server. */
-export type OwnTrainingData = Pick<FitTrackState, "profile" | "sessions" | "bodyWeightEntries" | "trainerRuleSettings" | "trainerRuleRevision">;
+export type OwnTrainingData = Pick<FitTrackState, "profile" | "sessions" | "bodyWeightEntries" | "trainerRuleSettings" | "trainerRuleRevision"> & {
+  /** Dates with a finished yoga flow (yoga_sessions, last ~13 months). They count toward the streak. */
+  yogaDays?: string[];
+  /** The finished flows themselves (date, flow, minutes), for the yoga badges. */
+  yogaLog?: Array<{ date: string; flowId: string; minutes: number }>;
+};
 
 /**
  * Rozi AI (server): reads ONE account's own profile, workouts, body weight and trainer rules — read only, through
@@ -338,6 +345,10 @@ export async function loadOwnTrainingData(client: SupabaseClient, userId: string
   if (profileError) throw profileError;
   if (ruleError) throw ruleError;
   if (!profileRow) return null;
+  // Yoga is a nice-to-have for Rozi: if it can't be read, Rozi still answers (counting workouts only).
+  const since = new Date(Date.now() - 400 * 86_400_000).toISOString().slice(0, 10);
+  const { data: yogaRows } = await client.from("yoga_sessions").select("done_on, flow_id, minutes").eq("user_id", userId).gte("done_on", since).limit(2000);
+  const yogaLog = (yogaRows ?? []).map((row) => ({ date: String(row.done_on), flowId: String(row.flow_id), minutes: Number(row.minutes) || 0 }));
   const revision = Number(ruleRow?.rule_revision);
   return {
     profile: mapProfile(profileRow as DbRow, userId, false, ruleRow?.deadlift_enabled === true),
@@ -345,6 +356,8 @@ export async function loadOwnTrainingData(client: SupabaseClient, userId: string
     bodyWeightEntries: bodyWeight.entries,
     trainerRuleSettings: normalizeTrainerRuleSettings(ruleRow?.rule_settings ?? DEFAULT_TRAINER_RULE_SETTINGS),
     trainerRuleRevision: Number.isFinite(revision) && revision > 0 ? revision : 1,
+    yogaDays: [...new Set(yogaLog.map((item) => item.date))],
+    yogaLog,
   };
 }
 
@@ -479,6 +492,8 @@ export async function saveCloudProfile(client: SupabaseClient, profile: Profile)
     ...(typeof profile.shareLifts === "boolean" ? { share_lifts: profile.shareLifts } : {}),
     ...(profile.birthDate ? { birth_date: profile.birthDate } : {}),
     ...(profile.dailyActivity ? { daily_activity: profile.dailyActivity } : {}),
+    training_style: profile.trainingStyle ?? "strength",
+    yoga_days: [...new Set((profile.yogaDays ?? []).filter((day) => Number.isInteger(day) && day >= 0 && day <= 6))].sort(),
     ...(profile.planAdjustments ? { plan_adjustments: parsePlanAdjustments(profile.planAdjustments) } : {}),
   };
   const { error } = await client.from("profiles").upsert(row, { onConflict: "id" });

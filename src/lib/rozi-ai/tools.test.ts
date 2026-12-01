@@ -174,3 +174,19 @@ test("odd model input never crashes a tool", () => {
   assert.doesNotThrow(() => runRoziTool("plan_custom_workout", { area: "moon", minutes: "lots" }, ctx));
   assert.doesNotThrow(() => runRoziTool("get_workout_for_day", { day: "'; drop table" }, ctx));
 });
+
+test("badges: yoga badges join once the person does yoga; yoga-only people get yoga badges only", () => {
+  const base = roziContext({ ...createDemoState(), sessions: [] }, "2026-12-01", 9);
+  const titles = (c: RoziContext) => {
+    const result = runRoziTool("get_achievements", {}, c).result as { earned: string[]; next: Array<{ title: string }> };
+    return [...result.earned, ...result.next.map((item) => item.title)];
+  };
+  assert.equal(titles(base).some((title) => /yoga|flow|challenge/i.test(title)), false, "strength-only, no yoga yet: unchanged");
+  const week = Array.from({ length: 7 }, (_, day) => ({ date: `2026-11-${String(20 + day).padStart(2, "0")}`, flowId: "calm-before-bed", minutes: 15 }));
+  const yogi = { ...base, yogaLog: week, yogaDays: week.map((item) => item.date) };
+  const earned = (runRoziTool("get_achievements", {}, yogi).result as { earned: string[] }).earned;
+  for (const badge of ["First flow", "7-day yoga streak", "100 yoga minutes"]) assert.ok(earned.includes(badge), badge);
+  const yogaOnly = { ...yogi, profile: { ...yogi.profile, trainingStyle: "yoga" as const } };
+  const card = runRoziTool("get_achievements", {}, yogaOnly).card as { value: string };
+  assert.equal(card.value, "3 of 4", "only the four yoga badges");
+});

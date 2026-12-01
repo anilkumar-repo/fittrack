@@ -9,7 +9,7 @@
 import { weeklyReview } from "../coach-review.ts";
 import { adjustmentsOf } from "../coach-plan.ts";
 import { BMI_BAND_LABEL, bmi, bmiBand } from "../body.ts";
-import { calculateAchievements } from "../achievements.ts";
+import { calculateAchievements, yogaAchievements } from "../achievements.ts";
 import { dateLabel, nextTrainingDate, shiftDate, weekDates, weekdayOf } from "../dates.ts";
 import { exactExerciseMatch, exerciseEquipmentIsAvailable, exerciseSearchRank, getExerciseReferenceInstructions, getSafeExerciseAlternatives, isDeadliftVariation, isExerciseAllowedForProfile } from "../exercise-library.ts";
 import { levelOf, levelTitle } from "../levels.ts";
@@ -19,6 +19,7 @@ import { goalOf, goalTitle } from "../program.ts";
 import { buildExercisePerformance, calculatePersonalRecords, recordedSessionStatus } from "../progress.ts";
 import { GROUP_LABELS, MUSCLE_GROUPS, muscleRecovery, readyCount, sessionGroupSets, STATUS_LABELS, weeklyReport, type MuscleGroup } from "../recovery.ts";
 import { calculateStreak } from "../rozi.ts";
+import { BREATH_PATTERNS, FLOW_FOCUSES, FOCUS_LABELS, YOGA_FLOWS, buildYogaFlow, challengeProgress, encodeFlowSteps, flowMinutes, isLegDay, yogaFlow, yogaPose, yogaSuggestion } from "../yoga.ts";
 import { planWorkout } from "../rozi-plan.ts";
 import { ACTIVITY_OPTIONS } from "../onboarding.ts";
 import { EQUIPMENT_OPTIONS, EXERCISE_LIBRARY, getExerciseDefinition } from "../templates.ts";
@@ -47,10 +48,14 @@ export interface RoziContext {
   /** Today in the person's time zone (YYYY-MM-DD) and the hour there. */
   today: string;
   hour: number;
+  /** Dates with a finished yoga flow (they count toward the streak). */
+  yogaDays?: string[];
+  /** The finished flows (date, flow, minutes), for the yoga badges (2026-12-01). */
+  yogaLog?: Array<{ date: string; flowId: string; minutes: number }>;
 }
 
 /** Builds the tools' context from a loaded account, the same way the app's provider does. */
-export function roziContext(state: Pick<FitTrackState, "profile" | "sessions" | "bodyWeightEntries" | "trainerRuleSettings" | "trainerRuleRevision">, today: string, hour: number): RoziContext {
+export function roziContext(state: Pick<FitTrackState, "profile" | "sessions" | "bodyWeightEntries" | "trainerRuleSettings" | "trainerRuleRevision"> & { yogaDays?: string[]; yogaLog?: RoziContext["yogaLog"] }, today: string, hour: number): RoziContext {
   const trainerRuleSettings = state.trainerRuleSettings ?? DEFAULT_TRAINER_RULE_SETTINGS;
   return {
     profile: state.profile,
@@ -61,6 +66,8 @@ export function roziContext(state: Pick<FitTrackState, "profile" | "sessions" | 
     trainerRuleRevision: state.trainerRuleRevision ?? 1,
     today,
     hour,
+    yogaDays: state.yogaDays ?? [],
+    yogaLog: state.yogaLog ?? [],
   };
 }
 
@@ -373,7 +380,7 @@ function recovery(ctx: RoziContext, args: Args): ToolOutcome {
 }
 
 function streak(ctx: RoziContext): ToolOutcome {
-  const value = calculateStreak(ctx.profile, ctx.sessions, ctx.today);
+  const value = calculateStreak(ctx.profile, ctx.sessions, ctx.today, ctx.yogaDays ?? []);
   return {
     result: { ...value },
     card: { type: "stat", title: "Streak", value: `${value.current} in a row`, detail: `Best ${value.best}`, link: { href: "/streak", label: "See calendar" } },
@@ -455,9 +462,61 @@ function mobility(ctx: RoziContext): ToolOutcome {
   };
 }
 
+/** Yoga (Phase 2): the same pick as the "Rozi suggests" card, plus the flows to choose from. Read-only. */
+function yoga(ctx: RoziContext): ToolOutcome {
+  const recent = [0, 1, 2].map((back) => ctx.sessions.find((session) => session.date === shiftDate(ctx.today, -back)));
+  const checkIn = recent.slice(0, 2).find((session) => session?.checkIn)?.checkIn;
+  const yesterday = recent[1];
+  const pick = yogaSuggestion({
+    hour: ctx.hour,
+    restDay: !ctx.profile.trainingDays.includes(weekdayOf(ctx.today)),
+    pain: recent.some((session) => session?.checkIn?.pain || session?.review?.discomfort),
+    soreness: checkIn?.soreness,
+    energy: checkIn?.energy,
+    legDayYesterday: yesterday?.status === "completed" && isLegDay(yesterday.plan.focus),
+    stressed: /manage stress/i.test(ctx.profile.why ?? ""),
+    seatedDay: ctx.profile.dailyActivity === "seated",
+    doneToday: (ctx.yogaDays ?? []).includes(ctx.today),
+  });
+  const flows = YOGA_FLOWS.map((flow) => ({ title: flow.title, minutes: flowMinutes(flow), for: flow.blurb }));
+  const doneThisWeek = (ctx.yogaDays ?? []).filter((date) => date >= weekDates(ctx.today)[0] && date <= ctx.today).length;
+  if (!pick) return { result: { suggestion: null, flows, yogaDaysThisWeek: doneThisWeek, note: "Nothing specific right now; any flow is fine." }, card: { type: "stat", title: "Yoga", value: "Pick any flow", detail: `${doneThisWeek} yoga ${doneThisWeek === 1 ? "day" : "days"} this week`, link: { href: "/yoga", label: "Open Yoga" } } };
+  const flow = pick.kind === "flow" ? yogaFlow(pick.flowId) : undefined;
+  const title = flow ? flow.title : BREATH_PATTERNS.find((item) => pick.kind === "breath" && item.id === pick.patternId)?.title ?? "Breathing";
+  const href = pick.kind === "flow" ? `/yoga?flow=${pick.flowId}` : `/yoga?breath=${pick.patternId}`;
+  return {
+    result: { suggestion: title, kind: pick.kind, minutes: flow ? flowMinutes(flow) : 2, reason: pick.reason, flows, yogaDaysThisWeek: doneThisWeek, safety: "Pain means stop. Never force a stretch." },
+    card: { type: "stat", title: "Yoga", value: title, detail: `${flow ? `${flowMinutes(flow)} min · ` : ""}${pick.reason}`, link: { href, label: pick.kind === "flow" ? "Start flow" : "Start breathing" } },
+  };
+}
+
+/**
+ * Yoga Phase 2: Rozi makes a flow for a focus and length. Nothing is saved: the card opens a preview on the Yoga tab,
+ * where the person reads every pose and taps Start or Save. Beginners get beginner poses only.
+ */
+function yogaFlowPlan(ctx: RoziContext, args: Args): ToolOutcome {
+  const focus = oneOf(args, "focus", FLOW_FOCUSES, "full");
+  const minutes = whole(args, "minutes", 5, 40) ?? 15;
+  const flow = buildYogaFlow({ focus, minutes, beginner: ctx.profile.experience === "beginner" });
+  const total = flowMinutes(flow);
+  const href = `/yoga?custom=${encodeURIComponent(encodeFlowSteps(flow.steps))}&title=${encodeURIComponent(flow.title)}`;
+  const names = [...new Set(flow.steps.map((step) => yogaPose(step.pose)?.name ?? step.pose))];
+  return {
+    result: { focus: FOCUS_LABELS[focus], minutes: total, poses: names, steps: flow.steps.length, note: "Shown as a preview; the person starts or saves it. Pain means stop." },
+    card: { type: "stat", title: "Yoga flow", value: flow.title, detail: `${total} min · ${names.slice(0, 4).join(", ")}${names.length > 4 ? "…" : ""}`, link: { href, label: "Preview flow" } },
+  };
+}
+
 function achievements(ctx: RoziContext): ToolOutcome {
   const records = calculatePersonalRecords(completedSessions(ctx));
-  const list = calculateAchievements(ctx.sessions, ctx.profile.sessionsPerWeek, records.length);
+  // The same badges as Progress: strength badges unless the person does yoga only, yoga badges once they do yoga or
+  // chose Yoga / Both (2026-12-01).
+  const yogaLog = ctx.yogaLog ?? [];
+  const style = ctx.profile.trainingStyle ?? "strength";
+  const list = [
+    ...(style === "yoga" ? [] : calculateAchievements(ctx.sessions, ctx.profile.sessionsPerWeek, records.length)),
+    ...(yogaLog.length || style !== "strength" ? yogaAchievements(yogaLog, challengeProgress(yogaLog, ctx.today).done) : []),
+  ];
   const earned = list.filter((item) => item.earned);
   const next = list.filter((item) => !item.earned).sort((a, b) => b.current / b.target - a.current / a.target).slice(0, 3);
   return {
@@ -568,6 +627,8 @@ export const ROZI_TOOLS: AiTool[] = [
   { name: "get_body_stats", description: "Logged body weight history, height, BMI and the user's goal.", parameters: { type: "object", properties: {} } },
   { name: "get_exercise_info", description: "How to do an exercise from RozFit's library (steps, cues, cautions, muscles), whether it's allowed with the user's equipment and rules, safe alternatives, other versions of the same movement (variations) with how each one differs and whether the user can do it, and the user's last performance of it. Use it for 'what's the difference between X and Y' and 'is there an easier/harder version'.", parameters: { type: "object", properties: { exercise: EXERCISE_ARG }, required: ["exercise"] } },
   { name: "get_mobility_suggestion", description: "A stretching/mobility routine suggestion for right now.", parameters: { type: "object", properties: {} } },
+  { name: "get_yoga_suggestion", description: "A yoga flow or breathing exercise for right now (from soreness, energy, pain, yesterday's workout, stress, time of day), the flows RozFit has, and yoga days this week. Use for yoga, breathing, calm/relax/sleep, 'I'm sore/stiff/stressed', or what to do on a rest day. Never suggest stretching through pain.", parameters: { type: "object", properties: {} } },
+  { name: "plan_yoga_flow", description: "Makes a yoga flow for a focus and length (e.g. 'a 12-minute hip flow', 'yoga for my back', 'a short bedtime routine') from RozFit's poses, matched to the user's level. It shows as a preview the user can start or save; nothing is saved by this tool.", parameters: { type: "object", properties: { focus: { type: "string", enum: [...FLOW_FOCUSES] }, minutes: { type: "integer", description: "5–40. Optional, default 15." } } } },
   { name: "get_achievements", description: "Badges earned and the closest ones to earn next.", parameters: { type: "object", properties: {} } },
   { name: "plan_custom_workout", description: "Builds a one-off workout for a body area and length, matched to the user's level, goal and equipment. It can be started or saved as a routine from the card.", parameters: { type: "object", properties: { area: { type: "string", enum: [...PLAN_AREAS] }, minutes: { type: "integer", description: "15–90. Optional." } }, required: ["area"] } },
   { name: "suggest_exercise_swap", description: "Swap or replace an exercise in the user's workout (they want a different move, the machine is busy, they don't like one, or want to customise the workout). Returns choices that fit their equipment and trainer rules, and a card where the user taps one to swap it in. Leave 'exercise' empty to let them pick which one.", parameters: { type: "object", properties: { exercise: { ...EXERCISE_ARG, description: "The exercise to swap out, as the user said it. Optional." }, replacement: { ...EXERCISE_ARG, description: "What they want instead, if they said. Optional." }, day: { type: "string", description: "\"today\" (default), \"tomorrow\" or YYYY-MM-DD." } } } },
@@ -593,6 +654,8 @@ export function runRoziTool(name: string, args: Args, ctx: RoziContext): ToolOut
       case "get_exercise_info": return exerciseInfo(ctx, args);
       case "get_mobility_suggestion": return mobility(ctx);
       case "get_achievements": return achievements(ctx);
+      case "get_yoga_suggestion": return yoga(ctx);
+      case "plan_yoga_flow": return yogaFlowPlan(ctx, args);
       case "plan_custom_workout": return customWorkout(ctx, args);
       case "suggest_exercise_swap": return exerciseSwap(ctx, args);
       case "get_my_profile": return myProfile(ctx);

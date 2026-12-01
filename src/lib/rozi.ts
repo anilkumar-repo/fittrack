@@ -45,8 +45,8 @@ const LONG_BREAK_DAYS = 14;
  * a missed day can be repaired by a workout within 7 days (5 repairs per streak), and missing for illness,
  * soreness or travel only pauses it.
  */
-export function calculateStreak(profile: Pick<Profile, "trainingDays" | "trainingStartDate">, sessions: WorkoutSession[], today: string): Streak {
-  const timeline = buildStreakTimeline(profile, sessions, today);
+export function calculateStreak(profile: Pick<Profile, "trainingDays" | "trainingStartDate">, sessions: WorkoutSession[], today: string, yogaDays: string[] = []): Streak {
+  const timeline = buildStreakTimeline(profile, sessions, today, yogaDays);
   const done = Object.entries(timeline.days).filter(([, status]) => status === "done").map(([date]) => date).sort();
   const todayDone = timeline.days[today] === "done";
   const lastDone = done.at(-1) ?? null;

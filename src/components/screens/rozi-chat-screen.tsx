@@ -45,7 +45,7 @@ interface Message {
  * and whenever the AI can't answer — Rozi answers on this phone. Nothing is made up: with no data, Rozi says so.
  */
 export function RoziChatScreen() {
-  const { state, recordedSessions, currentDate, planningProfile, upsertSession, isDemo, browserClient, setNotice } = useFitTrack();
+  const { state, recordedSessions, currentDate, planningProfile, upsertSession, isDemo, browserClient, setNotice, yogaDays } = useFitTrack();
   const router = useRouter();
   const { plan, session: today } = useWorkoutDay(currentDate, DEFAULT_CHECK_IN);
   const name = state.profile.displayName;
@@ -131,7 +131,7 @@ export function RoziChatScreen() {
         return { from: "rozi", text: `${done} of ${state.profile.sessionsPerWeek} workouts done this week.${done >= state.profile.sessionsPerWeek ? " Goal reached!" : ""}` };
       }
       case "STREAK_STATUS": {
-        const streak = calculateStreak(state.profile, recordedSessions, currentDate);
+        const streak = calculateStreak(state.profile, recordedSessions, currentDate, yogaDays);
         if (streak.repair) return { from: "rozi", text: `Your ${streak.repair.lostStreak}-workout streak is on hold. One workout before ${dateLabel(streak.repair.deadline)} wins it back.`, link: { href: "/streak", label: "See calendar" } };
         return { from: "rozi", text: streak.current > 0 ? `${streak.current} in a row — your best is ${streak.best}. Keep going!` : "No streak yet. Your next workout starts one.", link: { href: "/streak", label: "See calendar" } };
       }

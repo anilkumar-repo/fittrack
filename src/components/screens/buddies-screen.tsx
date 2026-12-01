@@ -11,8 +11,10 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { buddyStreak, buddyToday, carryableDay, missedRecently, type BuddyToday } from "@/lib/buddies";
 import {
   carryBuddyStreak, leaveBuddyGroup, loadBuddyOverview, proposeBuddyPlan, respondBuddyInvite, respondBuddyProposal, setAtGym, setBuddyShareReasons,
-  type BuddyOverview,
+  loadBuddyYoga, type BuddyOverview, type BuddyYoga,
 } from "@/lib/buddies-repository";
+import { buddyFlow, flowMinutes } from "@/lib/yoga";
+import { LotusIcon } from "@/components/ui/lotus-icon";
 import { shiftDate, shortDate, WEEKDAY_LABELS } from "@/lib/dates";
 import { missedReasonLabel } from "@/lib/missed-days";
 import { GOAL_OPTIONS, goalTitle } from "@/lib/program";
@@ -199,6 +201,8 @@ export function BuddiesScreen() {
           {active.length + invited.length < 4 && <Link href="/friends" className="text-button"><UserPlus aria-hidden="true" /> Invite another friend</Link>}
         </article>
 
+        <BuddyYogaCard groupId={group.id} members={active} me={me} />
+
         {meMember && <article className="panel buddy-settings">
           <div className="settings-toggle-row">
             <span><strong>I’m at the gym</strong><small>Buddies see it for the next 2 hours</small></span>
@@ -215,5 +219,42 @@ export function BuddiesScreen() {
       </>}
       {error && <p role="alert" className="form-error">{error}</p>}
     </section>
+  );
+}
+
+/**
+ * Yoga together (Yoga Phase 3): everyone in the group gets the same flow today and sees who finished it. Shown when
+ * you do yoga (Yoga / Both) or a buddy did yoga in the last two weeks, so strength-only groups see nothing new.
+ */
+function BuddyYogaCard({ groupId, members, me }: { groupId: string; members: BuddyOverview["members"]; me: string }) {
+  const { browserClient, currentDate, state } = useFitTrack();
+  const [yoga, setYoga] = useState<BuddyYoga[]>([]);
+  useEffect(() => {
+    if (!browserClient) return;
+    let cancelled = false;
+    void loadBuddyYoga(browserClient, shiftDate(currentDate, -14)).then((rows) => { if (!cancelled) setYoga(rows); });
+    return () => { cancelled = true; };
+  }, [browserClient, currentDate]);
+  const flow = buddyFlow(groupId, currentDate);
+  if ((state.profile.trainingStyle ?? "strength") === "strength" && !yoga.length) return null;
+  const finished = new Set(yoga.filter((row) => row.date === currentDate && row.flowId === flow.id).map((row) => row.userId));
+  return (
+    <article className="panel buddy-yoga">
+      <div className="panel-title"><h3>Yoga together today</h3><span className="panel-count">{finished.size} of {members.length} done</span></div>
+      <Link href={`/yoga?flow=${flow.id}`} className="buddy-yoga-flow">
+        <span className="yoga-post-icon"><LotusIcon aria-hidden="true" /></span>
+        <span><strong>{flow.title}</strong><small>{flowMinutes(flow)} min · the same flow for everyone today</small></span>
+        <span className="buddy-yoga-start">{finished.has(me) ? "Again" : "Start"}</span>
+      </Link>
+      <ul className="buddy-yoga-who">
+        {members.map((member) => (
+          <li key={member.userId} className={finished.has(member.userId) ? "done" : ""}>
+            <Avatar value={member.avatar} name={member.name} size={32} />
+            <span>{member.userId === me ? "You" : member.name.split(" ")[0]}</span>
+            {finished.has(member.userId) ? <Check aria-label="finished" /> : <small>not yet</small>}
+          </li>
+        ))}
+      </ul>
+    </article>
   );
 }

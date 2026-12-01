@@ -19,6 +19,7 @@ const GROUPS: Array<[RegExp, string[]]> = [
   [/\b(weight|weigh|bmi|height|body|fat|lose|losing|bulk|cut|goal)\b/, ["get_body_stats", "get_my_profile"]],
   [/\b(how (do|to|should)|explain|form|technique|instead|alternative\w*|replace|swap|exercise|exercises|squats?|press|curls?|rows?|plank|deadlifts?|lunges?|pull[- ]?ups?|push[- ]?ups?|rdl)\b/, ["get_exercise_info"]],
   [/\b(stretch\w*|mobility|flexib\w*|tight|stiff|warm[- ]?up|cool[- ]?down)\b/, ["get_mobility_suggestion"]],
+  [/\b(yoga|flows?|poses?|breath\w*|calm|relax\w*|stress\w*|anxious|sleep\w*|unwind|meditat\w*|sore)\b/, ["get_yoga_suggestion", "plan_yoga_flow"]],
   [/\b(plan me|make me|build me|create|design|give me|suggest)\b.*\b(workout|session|routine|day)\b|\b\d{2,3}\s?(min|mins|minute|minutes)\b|\b(leg|push|pull|arm|chest|back|shoulder|core|full body|upper body|lower body) day\b/, ["plan_custom_workout"]],
   [/\b(level|equipment|my plan|my goal|profile|settings|beginner|intermediate|advanced)\b/, ["get_my_profile"]],
   [/\b(adjust\w*|change (my|the) plan|my plan|harder|easier|too easy|too hard|stuck|plateau\w*|deload|lighter week|level (me )?up|next level|coach\w*|review)\b/, ["get_coach_review"]],

@@ -23,6 +23,7 @@ import { joinCode, PENDING_JOIN_KEY } from "@/lib/trainers";
 import { InstallHint } from "./install-hint";
 import { RoziLoader } from "./rozi-loader";
 import { useChats } from "@/components/screens/chats-screen";
+import { LotusIcon } from "@/components/ui/lotus-icon";
 
 /** Closing a message with × plays the same fade-up as when it times out (CSS toast-out), then removes it. */
 function dismissToast(button: HTMLElement, remove: () => void) {
@@ -36,10 +37,12 @@ function dismissToast(button: HTMLElement, remove: () => void) {
  * The four main tabs (docs/DESIGN.md §7): Today · Workouts · (Rozi) · Progress · Together. Each tab also lights up for
  * the pages that belong to it, so you always know where you are. Profile opens from your picture in the top bar.
  */
-interface Tab { href: string; label: string; icon: LucideIcon; pages: string[] }
+interface Tab { href: string; label: string; icon: LucideIcon | typeof LotusIcon; pages: string[] }
 const TABS: Tab[] = [
   { href: "/", label: "Today", icon: House, pages: ["/", "/today"] },
   { href: "/library", label: "Workouts", icon: Dumbbell, pages: ["/library", "/routines", "/mobility"] },
+  // Yoga is its own tab (2026-11-26, docs/YOGA_PLAN.md), separate from Stretch & mobility.
+  { href: "/yoga", label: "Yoga", icon: LotusIcon, pages: ["/yoga"] },
   { href: "/progress", label: "Progress", icon: ChartColumn, pages: ["/progress", "/streak", "/recovery", "/report"] },
   { href: "/friends", label: "Together", icon: Users, pages: ["/friends", "/chats", "/feed", "/discover", "/buddies", "/people", "/clients", "/join"] },
 ];
@@ -51,7 +54,7 @@ function tabFor(pathname: string | null): Tab | undefined {
 
 /** Page titles in the top bar. */
 const TITLES: Record<string, string> = {
-  "/": "Today", "/today": "Train", "/library": "Workouts", "/routines": "My routines", "/mobility": "Stretch & mobility",
+  "/": "Today", "/today": "Train", "/library": "Workouts", "/yoga": "Yoga", "/routines": "My routines", "/mobility": "Stretch & mobility",
   "/progress": "Your progress", "/streak": "Your streak", "/recovery": "Recovery", "/report": "Your week",
   "/friends": "Together", "/chats": "Chats", "/feed": "Feed", "/discover": "Find friends", "/buddies": "Train together", "/clients": "My clients",
   "/profile": "Your profile", "/settings": "Settings", "/rozi": "Ask Rozi", "/install": "Install the app", "/sign-in": "Sign in",
@@ -200,7 +203,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     root.classList.remove("bar-hidden");
     return () => { root.classList.remove("bar-hidden"); delete root.dataset.hideBar; window.removeEventListener("scroll", onScroll); document.removeEventListener("transitionend", onBarResized); if (frame) window.cancelAnimationFrame(frame); root.classList.remove("dock-compact"); };
   }, [pathname]);
-  const { state, ready, isDemo, accountLoading, authChecked, currentDate, notice, setNotice, saveError, savingSession, retryPendingSessions, browserClient } = useFitTrack();
+  const { state, ready, isDemo, accountLoading, authChecked, currentDate, notice, setNotice, saveError, savingSession, retryPendingSessions, browserClient, yogaDays } = useFitTrack();
   const router = useRouter();
   // After setup: "First workout: Today" opens Train once, and "Allow notifications" is finished once signed in.
   useEffect(() => {
@@ -242,7 +245,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (!ready || !authChecked || (accountLoading && isDemo)) return <RoziLoader />;
   // Onboarding gets the same sliding glass and press-and-slide as the app (unit switches, sex picker).
   if (!state.onboarded) return <><Welcome /><GlassGlider /><DockScrub /><InstallHint /></>;
-  const missedDays = unexplainedMissedDays(state.profile, state.sessions, currentDate);
+  const missedDays = unexplainedMissedDays(state.profile, state.sessions, currentDate, yogaDays);
 
   const activeTab = tabFor(pathname);
   const pageTitle = titleFor(pathname);
@@ -314,17 +317,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* During a workout the dock slides away; this handle (shown only then) brings it back, or tucks it away again. */}
       <button type="button" className="dock-handle" aria-label="Show or hide the navigation" onClick={() => document.body.classList.toggle("dock-peek")}><ChevronUp aria-hidden="true" /></button>
-      {/* Phone dock (docs/DESIGN.md §7): Today · Workouts · Rozi (raised, centre) · Progress · Together. It hides in Rozi
-          chat and during a workout, and shrinks while you scroll down (see "dock-compact"). */}
+      {/* Phone dock (2026-11-26, option C): the tabs sit evenly in one glass bar, and Rozi has his own round glass button
+          beside it (no longer a big raised circle in the middle). It hides in Rozi chat and during a workout, and shrinks
+          while you scroll down (see "dock-compact"). Yoga joins the bar in yoga Phase 1 (docs/YOGA_PLAN.md). */}
       <nav className="mobile-nav" aria-label="Main" onClick={() => document.body.classList.remove("dock-peek")}>
         <div className="dock-pill">
-          {TABS.slice(0, 2).map((tab) => <DockLink key={tab.href} tab={tab} on={activeTab?.href === tab.href} dot={tab.href === "/" && dueToday && pathname !== "/today"} />)}
-          <Link href="/rozi" className={`dock-rozi dock-center ${pathname === "/rozi" ? "active" : ""}`} aria-label="Ask Rozi" aria-current={pathname === "/rozi" ? "page" : undefined}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- small static Rozi face */}
-            <img src="/rozi/faces/v1/happy.webp" alt="" width={52} height={52} />
-          </Link>
-          {TABS.slice(2).map((tab) => <DockLink key={tab.href} tab={tab} on={activeTab?.href === tab.href} dot={tab.href === "/friends" && unreadChats > 0} chat />)}
+          {TABS.map((tab) => <DockLink key={tab.href} tab={tab} on={activeTab?.href === tab.href} dot={tab.href === "/" ? dueToday && pathname !== "/today" : tab.href === "/friends" && unreadChats > 0} chat={tab.href === "/friends"} />)}
         </div>
+        <Link href="/rozi" className={`dock-round dock-rozi ${pathname === "/rozi" ? "active" : ""}`} aria-label="Ask Rozi" aria-current={pathname === "/rozi" ? "page" : undefined}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- small static Rozi face */}
+          <img src="/rozi/faces/v1/happy.webp" alt="" width={48} height={48} />
+        </Link>
       </nav>
     </div>
   );

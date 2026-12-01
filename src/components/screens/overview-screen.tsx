@@ -8,6 +8,7 @@ import { weeklyReview } from "@/lib/coach-review";
 import { SessionLiveCard } from "@/components/app/session-live-card";
 import { WaterCard } from "@/components/app/water-card";
 import { MobilitySuggestion } from "@/components/app/mobility-suggestion";
+import { YogaSuggestionCard, YogaTodayCard } from "@/components/app/yoga-suggestion";
 import { WeighInCard } from "@/components/app/weigh-in-card";
 import { Rozi } from "@/components/app/rozi";
 import { Avatar } from "@/components/app/avatar";
@@ -37,7 +38,7 @@ function greetingFor(hour: number): string {
  */
 export function OverviewScreen() {
   const router = useRouter();
-  const { state, currentDate, recordedSessions, isDemo } = useFitTrack();
+  const { state, currentDate, recordedSessions, isDemo, yogaDays } = useFitTrack();
   const { session: todaySession, generatedPlan } = useWorkoutDay(currentDate, DEFAULT_CHECK_IN);
   const plan = todaySession?.plan ?? generatedPlan;
   const status = todaySession?.status;
@@ -50,7 +51,7 @@ export function OverviewScreen() {
   const totalSets = plan?.exercises.reduce((sum, exercise) => sum + exercise.sets, 0) ?? 0;
   const openDay = (date: string) => router.push(todayHref(date, currentDate));
   const hour = hourIn(state.profile.timeZone);
-  const streak = calculateStreak(state.profile, recordedSessions, currentDate);
+  const streak = calculateStreak(state.profile, recordedSessions, currentDate, yogaDays);
   const moment = roziMoment({
     streak, todaySession, hour, name: state.profile.displayName, why: state.profile.why,
     wins: status === "completed" ? winsForWorkout(recordedSessions, currentDate, state.profile.sessionsPerWeek) : undefined,
@@ -72,6 +73,8 @@ export function OverviewScreen() {
     <span className="today-streak-text">{streak.repair ? <strong>Win back your {streak.repair.lostStreak}-day streak</strong> : <><strong>{streak.current} in a row</strong>{streak.best > streak.current && <small>Best {streak.best}</small>}</>}</span>
     <ChevronRight aria-hidden="true" />
   </Link>;
+  const yogaOnly = state.profile.trainingStyle === "yoga";
+  const yogaToday = state.profile.trainingStyle === "both" && (state.profile.yogaDays ?? []).includes(weekdayOf(currentDate));
   const cta = status === "completed" ? "View session" : status === "in_progress" ? "Continue workout" : "Start workout";
 
   return (
@@ -89,8 +92,10 @@ export function OverviewScreen() {
         <h2 className="today-hello"><span>{greetingFor(hour)},</span> {firstName}</h2>
       </header>
 
+      {/* Yoga Phase 2: yoga-only people get today's flow as the main card (with the streak); "Both" get it on yoga days. */}
+      {yogaOnly && <YogaTodayCard footer={streakLink} />}
       {/* The streak is the card's footer: a full-width row under a hairline, below the buttons, never touching them. */}
-      <Card padding="lg" className={`today-hero ${status === "completed" ? "is-done" : ""}`} aria-labelledby="today-title">
+      {!yogaOnly && <Card padding="lg" className={`today-hero ${status === "completed" ? "is-done" : ""}`} aria-labelledby="today-title">
         <Rozi mood={moment.mood} size={120} priority className="today-rozi" />
         {plan ? <>
           <div className="today-hero-copy">
@@ -117,7 +122,8 @@ export function OverviewScreen() {
             : <ButtonLink href="/settings?section=plan" variant="primary" size="lg" block>Choose your training days</ButtonLink>}
         </>}
         {streakLink}
-      </Card>
+      </Card>}
+      {!yogaOnly && yogaToday && <YogaTodayCard />}
 
       <SessionLiveCard />
       <WeighInCard />
@@ -135,7 +141,7 @@ export function OverviewScreen() {
           {week.map((date) => {
             const session = sessionForDate(state, date);
             const scheduled = state.profile.trainingDays.includes(weekdayOf(date));
-            const done = session?.status === "completed";
+            const done = session?.status === "completed" || yogaDays.includes(date);
             const mark = done ? "done" : scheduled ? (date < currentDate ? "missed" : "planned") : "rest";
             const description = done ? "completed" : scheduled ? (date < currentDate ? "no session recorded" : "training day") : "rest day";
             return (
@@ -149,7 +155,7 @@ export function OverviewScreen() {
         </div>
       </Card>
 
-      {coach.suggestions.length > 0 && !state.profile.buddyAnchor && <Link href="/progress#coach" className="today-recovery today-coach ui-card ui-card--pad-md">
+      {coach.suggestions.length > 0 && !state.profile.buddyAnchor && !yogaOnly && <Link href="/progress#coach" className="today-recovery today-coach ui-card ui-card--pad-md">
         <span className="today-recovery-icon"><Sparkles aria-hidden="true" /></span>
         <span className="today-recovery-text"><strong>Coach review: {coach.suggestions.length === 1 ? coach.suggestions[0].title : `${coach.suggestions.length} ideas for your plan`}</strong><small>From how your last few weeks went. You approve each one.</small></span>
         <ChevronRight aria-hidden="true" />
@@ -162,6 +168,7 @@ export function OverviewScreen() {
       </Link>
 
       <MobilitySuggestion />
+      {!yogaOnly && !yogaToday && <YogaSuggestionCard label="Yoga · Rozi suggests" unlessMobility />}
     </section>
   );
 }
