@@ -6,7 +6,7 @@ import { deadliftAllowedForPlan } from "@/lib/planner";
 import { getExerciseDefinition } from "@/lib/templates";
 import type { ExerciseDefinition, WorkoutPlan, WorkoutSession } from "@/lib/types";
 import { useCallback, useEffect, useState } from "react";
-import { Clock, Dumbbell, Play, Repeat, ShieldCheck, X } from "lucide-react";
+import { Clock, Dumbbell, Play, Repeat, ShieldCheck, TriangleAlert, X } from "lucide-react";
 import { exerciseVideo, getDemoVideoLink } from "@/lib/exercise-media";
 import { REGION_LABELS, regionsForExercises } from "@/lib/figure";
 import { TurnableFigure } from "./turnable-figure";
@@ -99,20 +99,17 @@ export function ExerciseGuideModal({ exercise, workout, onOpen, onClose }: Exerc
         <div className="guide-head">
           <div><p className="guide-kicker">{exercise.category === "core" ? "Core" : exercise.category === "conditioning" ? "Conditioning" : "Strength"} · {exercise.difficulty}</p><h2 id="exercise-modal-title">{exercise.name}</h2></div>
         </div>
-        {/* The plan for this move at a glance (2026-11-25): three big numbers, then the equipment with a clear status. */}
-        <div className="guide-facts ui-card">
-          <dl className="guide-facts-row">
-            <div><dt><Repeat aria-hidden="true" />Sets</dt><dd>{exercise.sets}</dd></div>
-            <div><dt>Reps</dt><dd>{exercise.reps}</dd></div>
-            <div><dt><Clock aria-hidden="true" />Rest</dt><dd>{exercise.restSeconds ? <>{exercise.restSeconds}<small>s</small></> : "—"}</dd></div>
-          </dl>
-          <p className="guide-facts-gear">
-            <span className="guide-facts-gear-icon"><Dumbbell aria-hidden="true" /></span>
-            <span className="guide-facts-gear-name">{exercise.equipment}</span>
-            <span className={`guide-facts-gear-tag ${ready ? "ok" : "warn"}`}>{ready ? "You have it" : "Check"}</span>
-          </p>
-        </div>
-        {!ready && !restricted && <p className="guide-note warn">This needs equipment that is not ticked in your Settings. Confirm you have it before using this movement.</p>}
+        {/* The plan for this move at a glance, as small chips (option B, 2026-12-01): sets, reps, rest, then the
+            equipment with its status. A missing-gear warning folds into the equipment chip. */}
+        <ul className="guide-chips" aria-label="Plan for this exercise">
+          <li><Repeat aria-hidden="true" />{exercise.sets} sets</li>
+          <li>{/^\d{1,3}(–\d{1,3})?$/.test(exercise.reps) ? `${exercise.reps} reps` : exercise.reps}</li>
+          {exercise.restSeconds ? <li><Clock aria-hidden="true" />{exercise.restSeconds}s rest</li> : null}
+          <li className={`guide-chip-gear ${ready ? "ok" : "warn"}`}>
+            {ready ? <Dumbbell aria-hidden="true" /> : <TriangleAlert aria-hidden="true" />}
+            <span>{exercise.equipment}<span className="guide-chip-status">{!exercise.requiredEquipment?.length ? "" : ready ? " · you have it" : restricted ? "" : " · not in your equipment"}</span></span>
+          </li>
+        </ul>
 
         {!restricted && <div className="segmented guide-tabs" role="tablist" aria-label="Exercise details">
           {([["about", "About"], ["how", "How to"], ["history", "History"], ["charts", "Charts"], ["records", "Records"], ["friends", "Friends"]] as const).map(([id, label]) => (
