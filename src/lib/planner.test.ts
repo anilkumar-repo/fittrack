@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { deadliftAllowedForPlan, generateWorkout, hasDuplicateExerciseIds, preserveManualExerciseChoices, preserveOriginalPlan } from "./planner.ts";
-import { getExerciseDefinition } from "./templates.ts";
+import { EQUIPMENT_OPTIONS, getExerciseDefinition } from "./templates.ts";
+import { hasEquipmentFor, isDeadliftVariation } from "./exercise-library.ts";
+import { AUTO_PICK_BEGINNER_ONLY, BATCH_E_VIDEOS } from "./library-additions.ts";
 import { createExerciseLog } from "./workout-tracking.ts";
 import type { CheckIn, ExerciseLog, Profile, WorkoutPlan, WorkoutSession } from "./types";
 import { DEFAULT_TRAINER_RULE_SETTINGS } from "./trainer-rules.ts";
@@ -301,4 +303,33 @@ test("keeps generated plans deterministic for the same date, profile, history, a
   const first = generateWorkout({ date: "2026-10-27", profile, sessions, checkIn: readyCheckIn });
   const second = generateWorkout({ date: "2026-10-27", profile, sessions, checkIn: readyCheckIn });
   assert.deepEqual(second, first);
+});
+
+test("batch E (2026-12-01): the planner picks the new exercises, within the person's equipment and level", () => {
+  const batchE = new Set(BATCH_E_VIDEOS.map((exercise) => exercise.id));
+  const gym = EQUIPMENT_OPTIONS.map((option) => option.id);
+  const home: Profile["availableEquipment"] = ["dumbbells", "mat", "resistance_band"];
+  const picked = new Map<string, Set<string>>();
+  for (const experience of ["beginner", "intermediate"] as const) {
+    for (const [place, equipment] of [["gym", gym], ["home", home]] as const) {
+      const person: Profile = { ...profile, experience, trainingDays: [1, 2, 3, 4, 5, 6], sessionsPerWeek: 6, equipmentAvailability: "verified", availableEquipment: [...equipment] };
+      const history: WorkoutSession[] = [];
+      const key = `${experience}-${place}`;
+      picked.set(key, new Set());
+      for (let day = 2; day <= 28; day += 1) {
+        const date = `2026-11-${String(day).padStart(2, "0")}`;
+        const plan = generateWorkout({ date, profile: person, sessions: history });
+        if (!plan) continue;
+        for (const exercise of plan.exercises) {
+          picked.get(key)!.add(exercise.id);
+          assert.ok(hasEquipmentFor(exercise, [...equipment]), `${key} ${date}: ${exercise.id} needs equipment they don't have`);
+          assert.ok(!isDeadliftVariation(exercise), `${key} ${date}: ${exercise.id} is a deadlift without approval`);
+          if (experience === "beginner") assert.ok(!AUTO_PICK_BEGINNER_ONLY.has(exercise.id), `${key} ${date}: beginner got intermediate ${exercise.id}`);
+        }
+        // Skip everything, so the next plan has to find replacements.
+        history.unshift({ id: `s-${date}`, date, status: "completed", plan, exerciseLogs: plan.exercises.map((exercise) => ({ ...createExerciseLog(exercise.id, 2, 8), status: "skipped" as const })) });
+      }
+    }
+  }
+  for (const [key, ids] of picked) assert.ok([...ids].some((id) => batchE.has(id)), `${key}: no batch E exercise was ever picked`);
 });

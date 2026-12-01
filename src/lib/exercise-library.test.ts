@@ -86,7 +86,9 @@ test("alternatives respect verified equipment and avoid repeating a session move
 
   const equippedProfile = { ...profile, equipmentAvailability: "verified" as const, availableEquipment: ["bench", "dumbbells"] as Profile["availableEquipment"] };
   const equippedAlternatives = getSafeExerciseAlternatives(benchPress, equippedProfile);
-  assert.ok(equippedAlternatives.some((item) => item.id === "incline_pushup"));
+  // Push-up versions come A–Z after the fallback; since 2026-12-01 the close-grip and wide-grip ones are among them.
+  assert.ok(equippedAlternatives.some((item) => ["incline_pushup", "close_grip_pushup", "wide_pushup"].includes(item.id)));
+  assert.ok(equippedAlternatives.every((item) => (item.requiredEquipment ?? []).every((key) => ["bench", "dumbbells"].includes(key))));
 
   const wallPushup = getExerciseDefinition("wall_pushup");
   assert.ok(wallPushup);

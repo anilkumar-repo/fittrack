@@ -1,0 +1,658 @@
+{
+ "goblet_squat": {
+  "video": "dumbbell goblet squat",
+  "m": "men/Hips/Dumbbell Goblet Squat.mp4",
+  "f": "girl/Hips/Dumbbell Goblet Squat.mp4"
+ },
+ "dumbbell_bench": {
+  "video": "dumbbell bench press",
+  "m": "men/chest/Dumbbell Bench Press.mp4",
+  "f": "girl/Chest/Dumbbell Bench Press.mp4"
+ },
+ "lat_pulldown": {
+  "video": "cable pulldown",
+  "m": "men/back/Cable Pulldown.mp4",
+  "f": "girl/Back/Cable Pulldown.mp4"
+ },
+ "leg_press": {
+  "video": "lever horizontal leg press",
+  "m": "men/Hips/Lever Horizontal Leg Press.mp4",
+  "f": "girl/Hips/Lever Horizontal Leg Press.mp4"
+ },
+ "seated_row": {
+  "video": "cable seated row (normal grip)",
+  "m": "men/back/Cable Seated Row (normal grip).mp4",
+  "f": "girl/Back/Cable Seated Row (normal grip).mp4"
+ },
+ "shoulder_press": {
+  "video": "dumbbell bench seated press",
+  "m": "men/Shoulders/Dumbbell Bench Seated Press.mp4",
+  "f": "girl/Shoulders/Dumbbell Bench Seated Press.mp4"
+ },
+ "hamstring_curl": {
+  "video": "lever lying leg curl",
+  "m": "men/Hips/Lever Lying Leg Curl.mp4",
+  "f": "girl/Hips/Lever Lying Leg Curl.mp4"
+ },
+ "incline_pushup": {
+  "video": "incline push-ups",
+  "m": "men/chest/Incline Push-Ups.mp4",
+  "f": "girl/Chest/Incline Push-Ups.mp4"
+ },
+ "chest_row": {
+  "video": "dumbbell incline row",
+  "m": "men/back/Dumbbell Incline Row.mp4",
+  "f": "girl/Back/Dumbbell Incline Row.mp4"
+ },
+ "dumbbell_rdl": {
+  "video": "dumbbell stiff leg deadlift",
+  "m": "men/back/Dumbbell Stiff Leg Deadlift.mp4",
+  "f": "girl/Back/Dumbbell Stiff Leg Deadlift.mp4"
+ },
+ "bodyweight_squat": {
+  "video": "squat",
+  "m": "men/Hips/Squat.mp4",
+  "f": "girl/Hips/Squat.mp4"
+ },
+ "pushup": {
+  "video": "push-ups",
+  "m": "men/chest/Push-ups.mp4",
+  "f": "girl/Chest/Push-ups.mp4"
+ },
+ "barbell_bench": {
+  "video": "barbell bench press",
+  "m": "men/chest/Barbell Bench Press.mp4",
+  "f": "girl/Chest/Barbell Bench Press.mp4"
+ },
+ "incline_db_press": {
+  "video": "dumbbell incline bench press",
+  "m": "men/chest/Dumbbell Incline Bench Press.mp4",
+  "f": "girl/Chest/Dumbbell Incline Bench Press.mp4"
+ },
+ "machine_shoulder_press": {
+  "video": "lever military press",
+  "m": "men/Shoulders/Lever Military Press.mp4",
+  "f": "girl/Shoulders/Lever Military Press.mp4"
+ },
+ "lateral_raise": {
+  "video": "dumbbell lateral raise",
+  "m": "men/Shoulders/Dumbbell Lateral Raise.mp4",
+  "f": "girl/Shoulders/Dumbbell Lateral Raise.mp4"
+ },
+ "cable_lateral_raise": {
+  "video": "cable lateral raise",
+  "m": "men/Shoulders/Cable Lateral Raise.mp4",
+  "f": "girl/Shoulders/Cable Lateral Raise.mp4"
+ },
+ "cable_fly": {
+  "video": "cable standing fly, crossover fly",
+  "m": "men/chest/Cable Standing Fly, Crossover fly.mp4",
+  "f": "girl/Chest/Cable Standing Fly, Crossover fly.mp4"
+ },
+ "pec_deck": {
+  "video": "lever pec deck fly",
+  "m": "men/chest/Lever Pec Deck Fly.mp4",
+  "f": "girl/Chest/Lever Pec Deck Fly.mp4"
+ },
+ "dumbbell_fly": {
+  "video": "dumbbell fly",
+  "m": "men/chest/Dumbbell Fly.mp4",
+  "f": "girl/Chest/Dumbbell Fly.mp4"
+ },
+ "triceps_pushdown": {
+  "video": "cable triceps pushdown",
+  "m": "men/Triceps/Cable Triceps Pushdown.mp4",
+  "f": "girl/Triceps/Cable Triceps Pushdown.mp4"
+ },
+ "rope_pushdown": {
+  "video": "cable pushdown (rope attachment)",
+  "m": "men/Triceps/Cable Pushdown (rope attachment).mp4",
+  "f": "girl/Triceps/Cable Pushdown (rope attachment).mp4"
+ },
+ "overhead_cable_extension": {
+  "video": "cable overhead triceps extension (rope attachment)",
+  "m": "men/Triceps/Cable Overhead Triceps Extension (rope attachment).mp4",
+  "f": "girl/Triceps/Cable Overhead Triceps Extension (rope attachment).mp4"
+ },
+ "db_triceps_extension": {
+  "video": "dumbbell seated triceps extension",
+  "m": "men/Triceps/Dumbbell Seated Triceps Extension.mp4",
+  "f": "girl/Triceps/Dumbbell Seated Triceps Extension.mp4"
+ },
+ "barbell_row": {
+  "video": "barbell bent-over row overgrip",
+  "m": "men/back/Barbell Bent-over Row Overgrip.mp4",
+  "f": "girl/Back/Barbell Bent-over Row Overgrip.mp4"
+ },
+ "face_pull": {
+  "video": "cable rear delt row (with rope)",
+  "m": "men/Shoulders/Cable Rear Delt Row (with rope).mp4",
+  "f": "girl/Shoulders/Cable Rear Delt Row (with rope).mp4"
+ },
+ "single_arm_cable_row": {
+  "video": "cable one arm twisting seated row",
+  "m": "men/back/Cable One Arm Twisting Seated Row.mp4",
+  "f": "girl/Back/Cable One Arm Twisting Seated Row.mp4"
+ },
+ "one_arm_db_row": {
+  "video": "dumbbell bent-over row",
+  "m": "men/back/Dumbbell Bent-over Row.mp4",
+  "f": "girl/Back/Dumbbell Bent-over Row.mp4"
+ },
+ "straight_arm_pulldown": {
+  "video": "cable straight arm pulldown",
+  "m": "men/back/Cable Straight Arm Pulldown.mp4",
+  "f": "girl/Back/Cable Straight Arm Pulldown.mp4"
+ },
+ "assisted_pullup": {
+  "video": "band assisted pull-up",
+  "m": "men/back/Band Assisted Pull-up.mp4",
+  "f": "girl/Back/Band Assisted Pull-up.mp4"
+ },
+ "ez_curl": {
+  "video": "ez barbell biceps curl",
+  "m": "men/biceps/EZ Barbell Biceps Curl.mp4",
+  "f": "girl/Biceps/EZ Barbell Biceps Curl.mp4"
+ },
+ "db_curl": {
+  "video": "dumbbell biceps curl",
+  "m": "men/biceps/Dumbbell Biceps Curl.mp4",
+  "f": "girl/Biceps/Dumbbell Biceps Curl.mp4"
+ },
+ "incline_db_curl": {
+  "video": "dumbbell incline curl",
+  "m": "men/biceps/Dumbbell Incline Curl.mp4",
+  "f": "girl/Biceps/Dumbbell Incline Curl.mp4"
+ },
+ "wrist_curl": {
+  "video": "dumbbell over bench wrist curl",
+  "m": "men/Forearms/Dumbbell Over Bench Wrist Curl.mp4",
+  "f": "girl/Forearms/Dumbbell Over Bench Wrist Curl.mp4"
+ },
+ "reverse_wrist_curl": {
+  "video": "barbell reverse wrist curl (over-grip)",
+  "m": "men/Forearms/Barbell Reverse Wrist Curl (over-grip).mp4",
+  "f": "girl/Forearms/Barbell Reverse Wrist Curl (over-grip).mp4"
+ },
+ "back_squat": {
+  "video": "classic barbell squat",
+  "m": "men/Hips/Classic Barbell Squat.mp4",
+  "f": "girl/Hips/Classic Barbell Squat.mp4"
+ },
+ "hack_squat": {
+  "video": "sled hack squat",
+  "m": "men/Hips/Sled Hack Squat.mp4",
+  "f": "girl/Hips/Sled Hack Squat.mp4"
+ },
+ "leg_extension": {
+  "video": "lever leg extension",
+  "m": "men/Hips/Lever Leg Extension.mp4",
+  "f": "girl/Hips/Lever Leg Extension.mp4"
+ },
+ "calf_raise": {
+  "video": "lever standing calf raise",
+  "m": "men/calves/Lever Standing Calf Raise.mp4",
+  "f": "girl/Calves/Lever Standing Calf Raise.mp4"
+ },
+ "back_extension": {
+  "video": "45 degree hyperextension",
+  "m": "men/back/45 Degree Hyperextension.mp4",
+  "f": "girl/Back/45 Degree Hyperextension.mp4"
+ },
+ "barbell_rdl": {
+  "video": "barbell straight leg deadlift",
+  "m": "men/back/Barbell Straight Leg Deadlift.mp4",
+  "f": "girl/Back/Barbell Straight Leg Deadlift.mp4"
+ },
+ "floor_plank": {
+  "video": "front plank (female)",
+  "f": "girl/mix/Front Plank (female).mp4"
+ },
+ "side_plank": {
+  "video": "side bridge - side plank",
+  "m": "men/abs/Side Bridge - Side Plank.mp4",
+  "f": "girl/Abs/Side Bridge - Side Plank.mp4"
+ },
+ "cable_crunch": {
+  "video": "cable kneeling crunch",
+  "m": "men/abs/Cable Kneeling Crunch.mp4",
+  "f": "girl/Abs/Cable Kneeling Crunch.mp4"
+ },
+ "hanging_knee_raise": {
+  "video": "hanging leg hip raise",
+  "m": "men/abs/Hanging Leg Hip Raise.mp4",
+  "f": "girl/Abs/Hanging Leg Hip Raise.mp4"
+ },
+ "reverse_crunch": {
+  "video": "reverse crunch (female)",
+  "f": "girl/mix/Reverse Crunch (female).mp4"
+ },
+ "machine_chest_press": {
+  "video": "lever chest press",
+  "m": "men/chest/Lever Chest Press.mp4",
+  "f": "girl/Chest/Lever Chest Press.mp4"
+ },
+ "barbell_incline_bench": {
+  "video": "barbell incline bench press",
+  "m": "men/chest/Barbell Incline Bench Press.mp4",
+  "f": "girl/Chest/Barbell Incline Bench Press.mp4"
+ },
+ "close_grip_bench": {
+  "video": "barbell close grip bench press",
+  "m": "men/Triceps/Barbell Close Grip Bench Press.mp4"
+ },
+ "pullup": {
+  "video": "pull-up (shoulder grip)",
+  "m": "men/back/Pull-up (shoulder grip).mp4",
+  "f": "girl/Back/Pull-up (shoulder grip).mp4"
+ },
+ "chinup": {
+  "video": "reverse grip pull-up",
+  "m": "men/back/Reverse Grip Pull-up.mp4",
+  "f": "girl/Back/Reverse Grip Pull-up.mp4"
+ },
+ "band_row": {
+  "video": "band seated row",
+  "m": "men/back/Band Seated Row.mp4",
+  "f": "girl/Back/Band Seated Row.mp4"
+ },
+ "db_shrug": {
+  "video": "dumbbell shrug",
+  "m": "men/Trapezius/Dumbbell Shrug.mp4",
+  "f": "girl/Trapezius/Dumbbell Shrug.mp4"
+ },
+ "reverse_db_fly": {
+  "video": "dumbbell rear lateral raise",
+  "m": "men/Shoulders/Dumbbell Rear Lateral Raise.mp4",
+  "f": "girl/Shoulders/Dumbbell Rear Lateral Raise.mp4"
+ },
+ "reverse_pec_deck": {
+  "video": "lever seated reverse fly",
+  "m": "men/Shoulders/Lever Seated Reverse Fly.mp4",
+  "f": "girl/Shoulders/Lever Seated Reverse Fly.mp4"
+ },
+ "skull_crusher": {
+  "video": "ez barbell lying triceps extension",
+  "m": "men/Triceps/EZ Barbell Lying Triceps Extension.mp4",
+  "f": "girl/Triceps/EZ Barbell Lying Triceps Extension.mp4"
+ },
+ "bench_dips": {
+  "video": "bench dips",
+  "m": "men/Triceps/Bench Dips.mp4",
+  "f": "girl/Triceps/Bench Dips.mp4"
+ },
+ "single_leg_calf_raise": {
+  "video": "dumbbell single leg calf raise",
+  "m": "men/calves/Dumbbell Single Leg Calf Raise.mp4",
+  "f": "girl/Calves/Dumbbell Single Leg Calf Raise.mp4"
+ },
+ "crunch": {
+  "video": "crunch floor (female)",
+  "f": "girl/mix/Crunch Floor (female).mp4"
+ },
+ "lying_leg_raise": {
+  "video": "lying floor leg raise",
+  "m": "men/abs/Lying Floor Leg Raise.mp4",
+  "f": "girl/Abs/Lying Floor Leg Raise.mp4"
+ },
+ "run": {
+  "video": "running",
+  "m": "men/cardio/Running.mp4",
+  "f": "girl/Cardio/Running.mp4"
+ },
+ "jog": {
+  "video": "running",
+  "m": "men/cardio/Running.mp4",
+  "f": "girl/Cardio/Running.mp4"
+ },
+ "stationary_bike": {
+  "video": "stationary bike",
+  "m": "men/cardio/Stationary Bike.mp4",
+  "f": "girl/Cardio/Stationary Bike.mp4"
+ },
+ "elliptical": {
+  "video": "elliptical",
+  "m": "men/cardio/Elliptical.mp4",
+  "f": "girl/Cardio/Elliptical.mp4"
+ },
+ "jumping_jack": {
+  "video": "jumping jack",
+  "m": "men/cardio/Jumping Jack.mp4",
+  "f": "girl/Cardio/Jumping Jack.mp4"
+ },
+ "burpee": {
+  "video": "burpee",
+  "m": "men/cardio/Burpee.mp4",
+  "f": "girl/Cardio/Burpee.mp4"
+ },
+ "jump_rope": {
+  "video": "jump rope",
+  "m": "men/cardio/Jump Rope.mp4",
+  "f": "girl/Cardio/Jump Rope.mp4"
+ },
+ "decline_bench_press": {
+  "video": "barbell decline bench press",
+  "m": "men/chest/Barbell Decline Bench Press.mp4",
+  "f": "girl/Chest/Barbell Decline Bench Press.mp4"
+ },
+ "decline_db_press": {
+  "video": "decline dumbbell bench press (45 degree)",
+  "m": "men/chest/Decline Dumbbell Bench Press (45 degree).mp4",
+  "f": "girl/Chest/Decline Dumbbell Bench Press (45 degree).mp4"
+ },
+ "chest_dip": {
+  "video": "chest dips",
+  "m": "men/chest/Chest Dips.mp4",
+  "f": "girl/Chest/Chest Dips.mp4"
+ },
+ "arnold_press": {
+  "video": "dumbbell arnold press",
+  "m": "men/Shoulders/Dumbbell Arnold Press.mp4",
+  "f": "girl/Shoulders/Dumbbell Arnold Press.mp4"
+ },
+ "front_raise": {
+  "video": "dumbbell front raise",
+  "m": "men/Shoulders/Dumbbell Front Raise.mp4",
+  "f": "girl/Shoulders/Dumbbell Front Raise.mp4"
+ },
+ "t_bar_row": {
+  "video": "lever t-bar row",
+  "m": "men/back/Lever T-bar Row.mp4",
+  "f": "girl/Back/Lever T-bar Row.mp4"
+ },
+ "seated_calf_raise": {
+  "video": "lever seated calf raise",
+  "m": "men/calves/Lever Seated Calf Raise.mp4",
+  "f": "girl/Calves/Lever Seated Calf Raise.mp4"
+ },
+ "hip_adduction_machine": {
+  "video": "lever seated hip adduction",
+  "m": "men/Hips/Lever Seated Hip Adduction.mp4",
+  "f": "girl/Hips/Lever Seated Hip Adduction.mp4"
+ },
+ "hip_abduction_machine": {
+  "video": "lever seated hip abduction",
+  "m": "men/Hips/Lever Seated Hip Abduction.mp4",
+  "f": "girl/Hips/Lever Seated Hip Abduction.mp4"
+ },
+ "front_squat": {
+  "video": "barbell front chest squat",
+  "m": "men/Hips/Barbell Front Chest Squat.mp4",
+  "f": "girl/Hips/Barbell Front Chest Squat.mp4"
+ },
+ "concentration_curl": {
+  "video": "dumbbell concentration curl",
+  "m": "men/biceps/Dumbbell Concentration Curl.mp4",
+  "f": "girl/Biceps/Dumbbell Concentration Curl.mp4"
+ },
+ "triceps_kickback": {
+  "video": "dumbbell kickback",
+  "m": "men/Triceps/Dumbbell Kickback.mp4",
+  "f": "girl/Triceps/Dumbbell Kickback.mp4"
+ },
+ "wood_chop": {
+  "video": "cable twist (up-down)",
+  "m": "men/abs/Cable Twist (up-down).mp4",
+  "f": "girl/Abs/Cable Twist (up-down).mp4"
+ },
+ "cable_flat_fly": {
+  "video": "cable lying fly, flat bench cable fly",
+  "m": "men/chest/Cable Lying Fly, Flat Bench Cable Fly.mp4",
+  "f": "girl/Chest/Cable Lying Fly, Flat Bench Cable Fly.mp4"
+ },
+ "incline_db_fly": {
+  "video": "dumbbell incline fly",
+  "m": "men/chest/Dumbbell Incline Fly.mp4",
+  "f": "girl/Chest/Dumbbell Incline Fly.mp4"
+ },
+ "incline_machine_press": {
+  "video": "lever incline hammer chest press",
+  "m": "men/chest/Lever Incline Hammer Chest Press.mp4",
+  "f": "girl/Chest/Lever Incline Hammer Chest Press.mp4"
+ },
+ "wide_pushup": {
+  "video": "wide grip push-ups",
+  "m": "men/chest/Wide Grip Push-ups.mp4",
+  "f": "girl/Chest/Wide Grip Push-ups.mp4"
+ },
+ "underhand_barbell_row": {
+  "video": "barbell underhand bent-over row",
+  "m": "men/back/Barbell Underhand Bent-over Row.mp4",
+  "f": "girl/Back/Barbell Underhand Bent-over Row.mp4"
+ },
+ "close_grip_pulldown": {
+  "video": "cable close grip front lat pulldown",
+  "m": "men/back/Cable Close Grip Front Lat Pulldown.mp4",
+  "f": "girl/Back/Cable Close Grip Front Lat Pulldown.mp4"
+ },
+ "wide_seated_row": {
+  "video": "cable seated row (wide-grip)",
+  "m": "men/back/Cable Seated Row (wide-grip).mp4",
+  "f": "girl/Back/Cable Seated Row (wide-grip).mp4"
+ },
+ "db_deadlift": {
+  "video": "dumbbell deadlift",
+  "m": "men/back/Dumbbell Deadlift.mp4",
+  "f": "girl/Back/Dumbbell Deadlift.mp4"
+ },
+ "kettlebell_deadlift": {
+  "video": "kettlebell deadlift",
+  "m": "men/back/Kettlebell Deadlift.mp4",
+  "f": "girl/Back/Kettlebell Deadlift.mp4"
+ },
+ "wide_pullup": {
+  "video": "pull-up (wide front grip)",
+  "m": "men/back/Pull-up (wide front grip).mp4",
+  "f": "girl/Back/Pull-up (wide front grip).mp4"
+ },
+ "neutral_grip_pullup": {
+  "video": "hammer grip pull-up",
+  "m": "men/back/Hammer Grip Pull-up.mp4",
+  "f": "girl/Back/Hammer Grip Pull-up.mp4"
+ },
+ "machine_high_row": {
+  "video": "lever high row",
+  "m": "men/back/Lever High Row.mp4",
+  "f": "girl/Back/Lever High Row.mp4"
+ },
+ "machine_back_extension": {
+  "video": "lever back extension",
+  "m": "men/back/Lever Back Extension.mp4",
+  "f": "girl/Back/Lever Back Extension.mp4"
+ },
+ "suspension_row": {
+  "video": "inverted row with straps",
+  "m": "men/back/Inverted Row With Straps.mp4",
+  "f": "girl/Back/Inverted Row With Straps.mp4"
+ },
+ "barbell_curl": {
+  "video": "barbell curl",
+  "m": "men/biceps/Barbell Curl.mp4",
+  "f": "girl/Biceps/Barbell Curl.mp4"
+ },
+ "alt_db_curl": {
+  "video": "dumbbell alternate biceps curl",
+  "m": "men/biceps/Dumbbell Alternate Biceps Curl.mp4",
+  "f": "girl/Biceps/Dumbbell Alternate Biceps Curl.mp4"
+ },
+ "cross_body_hammer_curl": {
+  "video": "dumbbell cross body hammer curl",
+  "m": "men/biceps/Dumbbell Cross Body Hammer Curl.mp4",
+  "f": "girl/Biceps/Dumbbell Cross Body Hammer Curl.mp4"
+ },
+ "cable_one_arm_curl": {
+  "video": "cable one arm curl",
+  "m": "men/biceps/Cable One Arm Curl.mp4",
+  "f": "girl/Biceps/Cable One Arm Curl.mp4"
+ },
+ "machine_preacher_curl": {
+  "video": "lever preacher curl",
+  "m": "men/biceps/Lever Preacher Curl.mp4",
+  "f": "girl/Biceps/Lever Preacher Curl.mp4"
+ },
+ "db_skull_crusher": {
+  "video": "dumbbell lying triceps extension",
+  "m": "men/Triceps/Dumbbell Lying Triceps Extension.mp4",
+  "f": "girl/Triceps/Dumbbell Lying Triceps Extension.mp4"
+ },
+ "band_pushdown": {
+  "video": "band triceps pushdown",
+  "m": "men/Triceps/Band Triceps Pushdown.mp4",
+  "f": "girl/Triceps/Band Triceps Pushdown.mp4"
+ },
+ "one_arm_overhead_extension": {
+  "video": "dumbbell one arm triceps extension",
+  "m": "men/Triceps/Dumbbell One Arm Triceps Extension.mp4",
+  "f": "girl/Triceps/Dumbbell One Arm Triceps Extension.mp4"
+ },
+ "machine_triceps_extension": {
+  "video": "lever triceps extension",
+  "m": "men/Triceps/Lever Triceps Extension.mp4",
+  "f": "girl/Triceps/Lever Triceps Extension.mp4"
+ },
+ "triceps_dip": {
+  "video": "triceps dips",
+  "m": "men/chest/Triceps Dips.mp4",
+  "f": "girl/Chest/Triceps Dips.mp4"
+ },
+ "close_grip_pushup": {
+  "video": "close grip push-ups",
+  "m": "men/Triceps/Close Grip Push-ups.mp4",
+  "f": "girl/Triceps/Close Grip Push-ups.mp4"
+ },
+ "cable_front_raise": {
+  "video": "cable front raise",
+  "m": "men/Shoulders/Cable Front Raise.mp4",
+  "f": "girl/Shoulders/Cable Front Raise.mp4"
+ },
+ "cable_rear_delt_fly": {
+  "video": "cable crossover reverse fly",
+  "m": "men/Shoulders/Cable Crossover Reverse Fly.mp4",
+  "f": "girl/Shoulders/Cable Crossover Reverse Fly.mp4"
+ },
+ "barbell_upright_row": {
+  "video": "barbell upright row (wide-grip)",
+  "m": "men/Shoulders/Barbell Upright Row (wide-grip).mp4",
+  "f": "girl/Shoulders/Barbell Upright Row (wide-grip).mp4"
+ },
+ "smith_shoulder_press": {
+  "video": "smith seated shoulder press",
+  "m": "men/Shoulders/Smith Seated Shoulder Press.mp4",
+  "f": "girl/Shoulders/Smith Seated Shoulder Press.mp4"
+ },
+ "band_rear_delt_raise": {
+  "video": "band bent-over rear lateral raise",
+  "m": "men/Shoulders/Band Bent-over Rear Lateral Raise.mp4",
+  "f": "girl/Shoulders/Band Bent-over Rear Lateral Raise.mp4"
+ },
+ "machine_lateral_raise": {
+  "video": "lever lateral raise",
+  "m": "men/Shoulders/Lever Lateral Raise.mp4",
+  "f": "girl/Shoulders/Lever Lateral Raise.mp4"
+ },
+ "barbell_shrug": {
+  "video": "barbell shrug",
+  "m": "men/Trapezius/Barbell Shrug.mp4",
+  "f": "girl/Trapezius/Barbell Shrug.mp4"
+ },
+ "barbell_lunge": {
+  "video": "barbell lunge",
+  "m": "men/Hips/Barbell Lunge.mp4",
+  "f": "girl/Hips/Barbell Lunge.mp4"
+ },
+ "db_lunge": {
+  "video": "dumbbell lunge",
+  "m": "men/Hips/Dumbbell Lunge.mp4",
+  "f": "girl/Hips/Dumbbell Lunge.mp4"
+ },
+ "db_squat": {
+  "video": "dumbbell squat",
+  "m": "men/Hips/Dumbbell Squat.mp4",
+  "f": "girl/Hips/Dumbbell Squat.mp4"
+ },
+ "db_sumo_squat": {
+  "video": "dumbbell bar grip sumo squat",
+  "m": "men/Hips/Dumbbell Bar Grip Sumo Squat.mp4",
+  "f": "girl/Hips/Dumbbell Bar Grip Sumo Squat.mp4"
+ },
+ "seated_leg_curl": {
+  "video": "lever seated leg curl",
+  "m": "men/Hips/Lever Seated Leg Curl.mp4",
+  "f": "girl/Hips/Lever Seated Leg Curl.mp4"
+ },
+ "band_leg_curl": {
+  "video": "band leg curl",
+  "m": "men/Hips/Band Leg Curl.mp4",
+  "f": "girl/Hips/Band Leg Curl.mp4"
+ },
+ "band_hip_abduction": {
+  "video": "band hip abduction",
+  "m": "men/Hips/Band Hip Abduction.mp4",
+  "f": "girl/Hips/Band Hip Abduction.mp4"
+ },
+ "machine_glute_kickback": {
+  "video": "lever standing rear kick",
+  "m": "men/Hips/Lever Standing Rear Kick.mp4",
+  "f": "girl/Hips/Lever Standing Rear Kick.mp4"
+ },
+ "leg_press_45": {
+  "video": "sled 45 degree leg wide press",
+  "m": "men/Hips/Sled 45 Degree Leg Wide Press.mp4",
+  "f": "girl/Hips/Sled 45 Degree Leg Wide Press.mp4"
+ },
+ "db_calf_raise": {
+  "video": "dumbbell standing calf raise",
+  "m": "men/calves/Dumbbell Standing Calf Raise.mp4",
+  "f": "girl/Calves/Dumbbell Standing Calf Raise.mp4"
+ },
+ "donkey_calf_raise": {
+  "video": "donkey calf raise",
+  "m": "men/calves/Donkey Calf Raise.mp4",
+  "f": "girl/Calves/Donkey Calf Raise.mp4"
+ },
+ "leg_press_calf_raise": {
+  "video": "sled 45 degree calf press",
+  "m": "men/calves/Sled 45 Degree Calf Press.mp4",
+  "f": "girl/Calves/Sled 45 Degree Calf Press.mp4"
+ },
+ "hanging_leg_raise": {
+  "video": "hanging straight leg raise",
+  "m": "men/abs/Hanging Straight Leg Raise.mp4",
+  "f": "girl/Abs/Hanging Straight Leg Raise.mp4"
+ },
+ "situp": {
+  "video": "sit-ups",
+  "m": "men/abs/Sit-ups.mp4",
+  "f": "girl/Abs/Sit-ups.mp4"
+ },
+ "v_up": {
+  "video": "v-up",
+  "m": "men/abs/V-up.mp4",
+  "f": "girl/Abs/V-up.mp4"
+ },
+ "db_side_bend": {
+  "video": "dumbbell side bend",
+  "m": "men/abs/Dumbbell Side Bend.mp4",
+  "f": "girl/Abs/Dumbbell Side Bend.mp4"
+ },
+ "machine_crunch": {
+  "video": "lever seated crunch",
+  "m": "men/abs/Lever Seated Crunch (1).mp4",
+  "f": "girl/Abs/Lever Seated Crunch.mp4"
+ },
+ "captains_chair_leg_raise": {
+  "video": "vertical leg raise (on parallel bars)",
+  "m": "men/abs/Vertical Leg Raise (on parallel bars).mp4",
+  "f": "girl/Abs/Vertical Leg Raise (on parallel bars).mp4"
+ },
+ "twisting_crunch": {
+  "video": "twisting crunch",
+  "m": "men/abs/Twisting Crunch.mp4",
+  "f": "girl/Abs/Twisting Crunch.mp4"
+ },
+ "battle_ropes": {
+  "video": "battling ropes",
+  "m": "men/cardio/Battling Ropes.mp4",
+  "f": "girl/Cardio/Battling Ropes.mp4"
+ }
+}

@@ -107,3 +107,64 @@ Metadata only (no new exercise): Kettlebell goblet squat → allow a kettlebell 
 ## 9. Not adding (and why)
 
 Upright row (shoulder impingement risk; lateral raises cover it) · Handstand push-up (advanced) · Clean and press, Turkish get-up (technical; low value for beginners) · Sled push/pull, Glute-ham raise, Donkey calf raise, Ski erg (rare equipment) · Sit-up, Toe touch, Frog pump, Plate pinch, Wrist roller (covered by other moves, or niche) · HIIT circuit, Low-impact cardio circuit (workout formats → planner templates, not exercises).
+
+## 10. Batch E: added with the licensed exercise videos (2026-12-01, 52)
+
+Picked from the video pack where it filled a real gap (a grip, machine, band or bodyweight version people ask for).
+Every one has a video. Unlike batches A–D, the planner may pick these automatically; beginners only get the
+beginner ones. Dumbbell and kettlebell deadlifts need trainer approval.
+
+| Exercise | ID | Level |
+|---|---|---|
+| Cable fly on flat bench | `cable_flat_fly` | beginner |
+| Incline dumbbell fly | `incline_db_fly` | beginner |
+| Incline machine chest press | `incline_machine_press` | beginner |
+| Wide-grip push-up | `wide_pushup` | beginner |
+| Underhand barbell row | `underhand_barbell_row` | intermediate |
+| Close-grip lat pulldown | `close_grip_pulldown` | beginner |
+| Wide-grip seated cable row | `wide_seated_row` | beginner |
+| Dumbbell deadlift | `db_deadlift` | intermediate |
+| Kettlebell deadlift | `kettlebell_deadlift` | intermediate |
+| Wide-grip pull-up | `wide_pullup` | intermediate |
+| Neutral-grip pull-up | `neutral_grip_pullup` | intermediate |
+| Machine high row | `machine_high_row` | beginner |
+| Machine back extension | `machine_back_extension` | beginner |
+| Suspension strap row | `suspension_row` | beginner |
+| Barbell curl | `barbell_curl` | beginner |
+| Alternating dumbbell curl | `alt_db_curl` | beginner |
+| Cross-body hammer curl | `cross_body_hammer_curl` | beginner |
+| One-arm cable curl | `cable_one_arm_curl` | beginner |
+| Machine preacher curl | `machine_preacher_curl` | beginner |
+| Dumbbell lying triceps extension | `db_skull_crusher` | beginner |
+| Band triceps pushdown | `band_pushdown` | beginner |
+| One-arm overhead dumbbell extension | `one_arm_overhead_extension` | beginner |
+| Machine triceps extension | `machine_triceps_extension` | beginner |
+| Triceps dip | `triceps_dip` | intermediate |
+| Close-grip push-up | `close_grip_pushup` | beginner |
+| Cable front raise | `cable_front_raise` | beginner |
+| Cable rear delt fly | `cable_rear_delt_fly` | beginner |
+| Wide-grip barbell upright row | `barbell_upright_row` | intermediate |
+| Smith machine shoulder press | `smith_shoulder_press` | intermediate |
+| Band bent-over rear delt raise | `band_rear_delt_raise` | beginner |
+| Machine lateral raise | `machine_lateral_raise` | beginner |
+| Barbell shrug | `barbell_shrug` | beginner |
+| Barbell lunge | `barbell_lunge` | intermediate |
+| Dumbbell lunge | `db_lunge` | beginner |
+| Dumbbell squat | `db_squat` | beginner |
+| Dumbbell sumo squat | `db_sumo_squat` | beginner |
+| Seated leg curl | `seated_leg_curl` | beginner |
+| Standing band leg curl | `band_leg_curl` | beginner |
+| Band hip abduction | `band_hip_abduction` | beginner |
+| Machine glute kickback | `machine_glute_kickback` | beginner |
+| 45° leg press (wide stance) | `leg_press_45` | beginner |
+| Dumbbell standing calf raise | `db_calf_raise` | beginner |
+| Donkey calf raise | `donkey_calf_raise` | intermediate |
+| Leg press calf raise | `leg_press_calf_raise` | beginner |
+| Hanging straight-leg raise | `hanging_leg_raise` | intermediate |
+| Sit-up | `situp` | beginner |
+| V-up | `v_up` | intermediate |
+| Dumbbell side bend | `db_side_bend` | beginner |
+| Machine crunch | `machine_crunch` | beginner |
+| Captain's chair leg raise | `captains_chair_leg_raise` | intermediate |
+| Twisting crunch | `twisting_crunch` | beginner |
+| Battle ropes | `battle_ropes` | beginner |

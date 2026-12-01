@@ -6,6 +6,7 @@ import { validateRoutine } from "./pro-tracking.ts";
 import { EQUIPMENT_OPTIONS, getExerciseDefinition } from "./templates.ts";
 import { createDemoState } from "./demo-data.ts";
 import type { Profile } from "./types";
+import { BATCH_E_VIDEOS } from "./library-additions.ts";
 
 const base: Profile = { ...createDemoState().profile, experience: "beginner", goal: "muscle", preferredSessionMinutes: 45, equipmentAvailability: "unknown", availableEquipment: [], deadliftEnabled: false };
 const gym: Profile = { ...base, experience: "pro", equipmentAvailability: "verified", availableEquipment: EQUIPMENT_OPTIONS.map((item) => item.id) };
@@ -65,5 +66,19 @@ test("every area can be planned and saved", () => {
     assert.ok(plan && plan.routine.exercises.length >= 3, ask);
     assert.deepEqual(validateRoutine(plan.routine), [], ask);
     assert.equal(new Set(plan.routine.exercises.map((item) => item.exerciseId)).size, plan.routine.exercises.length, `${ask}: no repeats`);
+  }
+});
+
+test("Rozi plans with the batch E exercises (2026-12-01), within equipment and never a deadlift without approval", () => {
+  const batchE = new Set(BATCH_E_VIDEOS.map((exercise) => exercise.id));
+  const home: Profile = { ...base, equipmentAvailability: "verified", availableEquipment: ["dumbbells", "mat", "resistance_band"] };
+  for (const person of [{ ...gym, experience: "intermediate" as const }, home]) {
+    const ids = ["back", "arms", "legs", "chest", "core", "shoulders"].flatMap((area) => planWorkout(`${area} workout for 56 minutes`, person)?.routine.exercises.map((item) => item.exerciseId) ?? []);
+    assert.ok(ids.some((id) => batchE.has(id)), `${person.experience}: Rozi picks new exercises`);
+    for (const id of ids) {
+      const exercise = getExerciseDefinition(id)!;
+      assert.ok((exercise.requiredEquipment ?? []).every((key) => person.availableEquipment.includes(key)) || exercise.equipmentAlternatives?.length, `${id}: equipment`);
+      assert.ok(!/deadlift/.test(id), `${id}: no deadlift without approval`);
+    }
   }
 });
