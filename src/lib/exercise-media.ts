@@ -1,4 +1,18 @@
 /** Reference media for the exercise library: demonstration video links. Anatomy pictures live in muscle-images.ts. */
+import { EXERCISE_VIDEO_SIDES } from "./exercise-videos.ts";
+
+export interface ExerciseVideo { src: string; poster: string }
+
+/**
+ * The licensed animated video for an exercise (2026-12-01), shown in the guide. The woman figure gets the woman's video;
+ * the man and neutral figures get the man's. If that one doesn't exist, there is no video and the picture stays.
+ */
+export function exerciseVideo(exerciseId: string, figure: "female" | "male" | "neutral"): ExerciseVideo | null {
+  const side = figure === "female" ? "f" : "m";
+  if (!EXERCISE_VIDEO_SIDES[exerciseId]?.includes(side)) return null;
+  const base = `/exercises/v1/${exerciseId}-${side}`;
+  return { src: `${base}.mp4`, poster: `${base}.jpg` };
+}
 
 /**
  * Demonstration videos chosen by the trainer, keyed by exercise ID. Add a full video address here

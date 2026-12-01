@@ -5,7 +5,8 @@ import { EQUIPMENT_ALTERNATIVES, EXERCISE_ALIASES, muscleKey, TARGET_MUSCLE_LABE
 import { exerciseEquipmentIsAvailable, exerciseSearchRank, filterExerciseLibrary, getExerciseLibraryFilterOptions, MOVEMENT_PATTERN_LABELS } from "./exercise-library.ts";
 import { GYM_OPTIONS } from "./onboarding.ts";
 import { canUseExercise, findNamedExercise, swapChoices } from "./exercise-swap.ts";
-import { BATCH_A_UPPER, BATCH_B_LOWER_CORE, BATCH_C_CARDIO_HOME, NOT_AUTO_PICKED } from "./library-additions.ts";
+import { BATCH_A_UPPER, BATCH_B_LOWER_CORE, BATCH_C_CARDIO_HOME, BATCH_E_VIDEOS, NOT_AUTO_PICKED } from "./library-additions.ts";
+import { EXERCISE_VIDEO_SIDES } from "./exercise-videos.ts";
 import { isTrainerEditableTemplateExercise } from "./trainer-rules.ts";
 import { regionsForExercises } from "./figure.ts";
 import { findExercise } from "./rozi-ai/tools.ts";
@@ -182,7 +183,7 @@ test("equipment alternatives: a kettlebell or band unlocks the exercises that ac
   assert.ok(!exerciseEquipmentIsAvailable(getExerciseDefinition("lat_pulldown")!, only(["resistance_band", "kettlebell"])), "no alternative, no change");
   assert.ok(!exerciseEquipmentIsAvailable(goblet, { ...only(["kettlebell"]), equipmentAvailability: "unknown" }), "unconfirmed equipment still counts as none");
   const kettlebell = filterExerciseLibrary(EXERCISE_LIBRARY, profile, { equipment: "kettlebell" }).map((exercise) => exercise.id).sort();
-  assert.deepEqual(kettlebell, ["farmer_carry", "goblet_squat", "kettlebell_swing"]);
+  assert.deepEqual(kettlebell, ["farmer_carry", "goblet_squat", "kettlebell_deadlift", "kettlebell_swing"]);
   assert.ok(getExerciseLibraryFilterOptions(EXERCISE_LIBRARY, profile).equipment.some((option) => option.key === "resistance_band" && option.label === "Resistance bands"));
   assert.ok(GYM_OPTIONS.find((option) => option.id === "large_gym")?.equipment.includes("kettlebell"));
 });
@@ -277,4 +278,17 @@ test("R6 batch C: 16 cardio and home-conditioning exercises, tracked in the righ
   assert.equal(findExercise("burpees")?.id, "burpee");
   assert.equal(findExercise("skipping")?.id, "jump_rope");
   assert.equal(findExercise("running")?.id, "run");
+});
+
+test("batch E (2026-12-01): 52 exercises with videos, complete, safe and open to the planner", () => {
+  assert.equal(BATCH_E_VIDEOS.length, 52);
+  for (const item of BATCH_E_VIDEOS) {
+    const exercise = getExerciseDefinition(item.id);
+    assert.ok(exercise, item.id);
+    assert.ok(!NOT_AUTO_PICKED.has(item.id), `${item.id}: the planner may pick it`);
+    assert.ok(EXERCISE_VIDEO_SIDES[item.id], `${item.id}: has a video`);
+    assert.ok(item.cues.length >= 3 && item.instructions.length >= 4, `${item.id}: cues and steps`);
+    assert.ok(item.cautions?.at(-1)?.startsWith("Stop if"), `${item.id}: ends with the pain stop`);
+    if (/deadlift/.test(item.id)) assert.equal(item.restriction, "trainer_deadlift_approval", `${item.id}: needs trainer approval`);
+  }
 });

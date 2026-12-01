@@ -7,7 +7,7 @@ import type { CheckIn, ExerciseDefinition, Profile, TrainerRuleSettings, Trainin
 import { DEFAULT_TRAINER_RULE_SETTINGS, normalizeTrainerRuleSettings, profileWithTrainerEquipment } from "./trainer-rules.ts";
 import { regionsForExercises } from "./figure.ts";
 import { FOCUS_OPTIONS, focusRegions } from "./onboarding.ts";
-import { NOT_AUTO_PICKED } from "./library-additions.ts";
+import { AUTO_PICK_BEGINNER_ONLY, NOT_AUTO_PICKED } from "./library-additions.ts";
 
 export interface PlanInput {
   date: string;
@@ -182,8 +182,10 @@ function alternativeForPattern(
   blockedPatterns: Set<string>,
   blockedIds: Set<string>,
 ): ExerciseDefinition | null {
+  const beginner = levelOf(profile) === "beginner";
   const candidates = EXERCISE_LIBRARY
     .filter((item) => item.category === exercise.category && !blockedIds.has(item.id) && !isDeadliftVariation(item) && !NOT_AUTO_PICKED.has(item.id))
+    .filter((item) => !(beginner && AUTO_PICK_BEGINNER_ONLY.has(item.id)))
     .filter((item) => !blockedPatterns.has(item.movementPattern ?? ""))
     .map((item) => adaptEquipment(item, profile))
     .filter((item): item is ExerciseDefinition => item !== null)
