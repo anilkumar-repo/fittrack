@@ -3647,3 +3647,41 @@ Loader).
 - **Checks:** 470 tests pass; lint clean. Preview (390 × 844, speech recorded instead of played): unmuting spoke
   "Mountain pose. Move with your breath." inside the tap, once; ▶ links to the search and the flow showed "Resume"
   (paused) after tapping it. Not checked: real sound on an iPhone.
+
+### 2026-12-01 · Voice cues removed, sheets without a scroll line, taller exercise guide, workout library rows
+
+- **No database change.**
+- **Voice cues removed** (owner: "not required, we have the video"): the speaker button in the yoga and breathing
+  players, `src/lib/voice.ts`, `cueText` and its test, and the speech unlock on the Yoga tab are gone. Deleting the
+  account still clears the old `rozfit-yoga-voice` setting from the phone.
+- **No scroll line** on the exercise guide, the pose sheet and other `.exercise-modal` sheets (they still scroll).
+- **Exercise guide on phones** opens at 96% of the screen height, and the muscle figure is at most 32% of the
+  screen height (it was a fixed 340 px; the picture also overflowed its box when shrunk, so it's sized directly).
+  The details now start much higher.
+- **Workout library** (`library-screen.tsx`, like the yoga pose library): the search pill, two compact shortcuts
+  (Stretch & mobility, My routines), then one swipeable row of exercise tiles per muscle group in body order (Chest
+  23, Upper back 21, Lats 17, Shoulders 36 …; groups with fewer than 3 are left out), each with "See all ›", and an
+  "All 145 exercises A–Z" button. Searching, See all or A–Z opens the existing list with category chips, More
+  filters, the A–Z strip and "‹ All muscle groups". The four big area cards are gone.
+- **Checks:** 469 tests pass (one voice test removed); type check, lint and production build clean. Preview
+  (390 × 844): rows, See all → "23 exercises" with filters, back to rows, search "squat"; guide sheet 810 px tall,
+  figure 270 px with the hint below it; no sideways overflow.
+
+### 2026-12-01 · Workout library redesign reverted
+
+- Owner: the muscle-group rows didn't look good; back to the old design. `library-screen.tsx` restored from the last
+  commit (identical to HEAD) and its row/shortcut styles removed from `globals.css`. The other changes from that
+  round stay (voice cues removed, no scroll line on sheets, taller exercise guide with a smaller figure).
+- Three design samples for the A–Z list (slim rows, two-column cards, rows with a quick ▶ video) were shown; the
+  owner will pick one later. Nothing built for it yet.
+- Checks: type check and lint clean, 469 tests pass.
+
+### 2026-12-01 · Workout library A–Z list: option C (rows with quick video)
+
+- **No database change.** Owner chose option C.
+- `library-screen.tsx`: each row is the exercise button (picture, name, muscles) plus a separate round ▶ that opens
+  the video directly (the trainer's pick or a YouTube search, `getDemoVideoLink`), so you don't have to open the
+  exercise first. The long equipment sentence is now a small badge: green "No gear" / "You have it", amber "Needs …".
+  The row arrow is gone (the ▶ takes its place). The rest of the library page is unchanged.
+- **Checks:** 469 tests pass, type check and lint clean. Preview (390 × 844): 139 rows, ▶ links to the search, badges
+  read "No gear" / "Needs bench + dumbbells", no sideways overflow.

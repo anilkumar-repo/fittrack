@@ -82,11 +82,8 @@ through the usual dry run → your "Yes, apply it" → apply → checks.
 
 ## Phase 4 — Later
 
-- **Voice cues — built 2026-11-30.** A speaker button in the flow and breathing players (off by default, remembered on
-  the phone). It reads the pose name and side, one line on how to do it (the easier version when chosen),
-  "Switch sides" and "Last pose"; breathing says "Breathe in / Hold / Breathe out". It uses the phone's own voice, so
-  it sounds different on each phone and is hidden where the browser has none. **Recorded lines** (one consistent
-  voice) can replace it later: about 40 pose lines plus 6 short phrases.
+- **Voice cues — removed 2026-12-01** (owner: not needed; every pose has a video). Built 2026-11-30 with the
+  phone's own voice, but it stayed silent on iPhone.
 - **Moving pose loops — built 2026-12-01** for downward dog, tree, bridge and chair (woman and man). In the player the
   three frames play once while getting into the pose, then the last frame stays for the hold; the pose sheet loops
   them. More poses can follow with the same 3-panel strips (`node scripts/build-yoga.mjs --frames`).

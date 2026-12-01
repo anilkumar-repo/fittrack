@@ -4,7 +4,6 @@
 import { YOGA_FLOWS, YOGA_POSES } from "./yoga-data.ts";
 import { shiftDate, weekDates } from "./dates.ts";
 import { FLEX_KEY } from "./flexibility.ts";
-import { VOICE_KEY } from "./voice.ts";
 import { YOGA_FRAMES } from "./yoga-frames.ts";
 import { youTubeId, type MoveVideo } from "./mobility.ts";
 
@@ -314,7 +313,7 @@ export function markAllYogaSynced(): void {
  * account. Sign-out clears only what reached the account (see yoga-sync.ts).
  */
 export function clearYogaDevice(everything = false): void {
-  const keys = [DONE_KEY, FLEX_KEY, ...(everything ? [MY_FLOWS_KEY, PREGNANT_KEY, YOGA_OWNER_KEY, VOICE_KEY] : [])];
+  const keys = [DONE_KEY, FLEX_KEY, ...(everything ? [MY_FLOWS_KEY, PREGNANT_KEY, YOGA_OWNER_KEY, "rozfit-yoga-voice"] /* old voice-cue setting, removed 2026-12-01 */ : [])];
   try { for (const key of keys) window.localStorage.removeItem(key); } catch { /* storage blocked: nothing saved to clear */ }
 }
 
@@ -481,19 +480,6 @@ export function buddyFlow(groupId: string, date: string): YogaFlow {
   let hash = 0;
   for (const char of `${groupId}|${date}`) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
   return YOGA_FLOWS[hash % YOGA_FLOWS.length];
-}
-
-/**
- * Voice cue for a pose (Phase 4): the pose name and side, then one line on how to do it (the easier version when
- * chosen). "Switch sides" when the same pose goes on with the other side; "Last pose" before the final rest.
- */
-export function cueText(input: { step: YogaFlowStep; previous?: YogaFlowStep; last: boolean; easier: boolean }): string {
-  const pose = yogaPose(input.step.pose);
-  if (!pose) return "";
-  const switching = Boolean(input.previous && input.previous.pose === input.step.pose && input.previous.side && input.step.side && input.previous.side !== input.step.side);
-  const name = `${pose.name}${input.step.side ? `, ${input.step.side} side` : ""}.`;
-  const how = input.easier ? pose.easier : input.step.cue ?? pose.how[pose.how.length - 1];
-  return [switching ? "Switch sides." : "", input.last ? "Last pose." : "", name, how].filter(Boolean).join(" ");
 }
 
 /**
