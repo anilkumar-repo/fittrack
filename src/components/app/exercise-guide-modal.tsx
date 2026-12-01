@@ -7,7 +7,7 @@ import { getExerciseDefinition } from "@/lib/templates";
 import type { ExerciseDefinition, WorkoutPlan, WorkoutSession } from "@/lib/types";
 import { useCallback, useEffect, useState } from "react";
 import { Clock, Dumbbell, Play, Repeat, ShieldCheck, X } from "lucide-react";
-import { getDemoVideoLink } from "@/lib/exercise-media";
+import { exerciseVideo, getDemoVideoLink } from "@/lib/exercise-media";
 import { REGION_LABELS, regionsForExercises } from "@/lib/figure";
 import { TurnableFigure } from "./turnable-figure";
 import { ExerciseLeaderboard } from "./exercise-leaderboard";
@@ -58,6 +58,9 @@ export function ExerciseGuideModal({ exercise, workout, onOpen, onClose }: Exerc
     : [];
   const instructions = getExerciseReferenceInstructions(exercise);
   const demoVideo = getDemoVideoLink(exercise);
+  const video = exerciseVideo(exercise.id, figure);
+  const [failedVideo, setFailedVideo] = useState<string | null>(null);
+  const showVideo = Boolean(video) && failedVideo !== video?.src;
 
   const swapExercise = useExerciseSwap(workout?.date ?? "");
   function applyAlternative(alternativeId: string) {
@@ -127,11 +130,13 @@ export function ExerciseGuideModal({ exercise, workout, onOpen, onClose }: Exerc
 
         {restricted ? <div className="locked-note">This movement is restricted until your trainer approves it, so its instructions are not shown.</div> : tab === "about" && <>
           <div className="guide-body">
-            <TurnableFigure key={`${figure}-${shownRegion ?? "base"}`} figure={figure} region={shownRegion} />
+            {showVideo && video
+              ? <ExerciseVideoPlayer key={video.src} video={video} name={exercise.name} onError={() => setFailedVideo(video.src)} />
+              : <TurnableFigure key={`${figure}-${shownRegion ?? "base"}`} figure={figure} region={shownRegion} />}
             <div className="guide-works">
               <small>Works</small>
               <strong>{exercise.targetMuscles.join(" · ")}</strong>
-              {regions.length > 1 && <div className="guide-regions" role="group" aria-label="Show muscle group">{regions.map((region) => (
+              {!showVideo && regions.length > 1 && <div className="guide-regions" role="group" aria-label="Show muscle group">{regions.map((region) => (
                 <button key={region} type="button" className={shownRegion === region ? "selected" : ""} aria-pressed={shownRegion === region} onClick={() => setShownRegion(region)}>{REGION_LABELS[region]}</button>
               ))}</div>}
             </div>
@@ -170,6 +175,17 @@ export function ExerciseGuideModal({ exercise, workout, onOpen, onClose }: Exerc
           </a>
         </div>}
       </section>
+    </div>
+  );
+}
+
+/** The exercise's animated video, looping silently in place of the muscle picture. With reduced motion it waits for a tap. */
+function ExerciseVideoPlayer({ video, name, onError }: { video: { src: string; poster: string }; name: string; onError: () => void }) {
+  const [still] = useState(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  return (
+    <div className="guide-anim">
+      <video src={video.src} poster={video.poster} muted loop playsInline autoPlay={!still} controls={still} preload={still ? "none" : "auto"}
+        aria-label={`${name}: animated demonstration`} onError={onError} />
     </div>
   );
 }

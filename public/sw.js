@@ -57,6 +57,8 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   // Sign-in must always reach the server.
   if (url.pathname.startsWith("/auth/")) return;
+  // Exercise videos: Safari asks for byte ranges (206), which can't be cached; let the browser fetch them itself.
+  if (url.pathname.startsWith("/exercises/") || request.headers.has("range")) return;
 
   // Page data for in-app navigation (React Server Components) belongs to one build only. Never cache it, so an
   // older build's data can't be mixed into a newer app (that showed the old Rozi chat).

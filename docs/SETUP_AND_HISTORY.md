@@ -3685,3 +3685,41 @@ Loader).
   The row arrow is gone (the ▶ takes its place). The rest of the library page is unchanged.
 - **Checks:** 469 tests pass, type check and lint clean. Preview (390 × 844): 139 rows, ▶ links to the search, badges
   read "No gear" / "Needs bench + dumbbells", no sideways overflow.
+
+### 2026-12-01 · Exercise videos (licensed) and 52 new exercises
+
+- **Videos in the exercise guide.** The owner bought a pack of animated exercise videos (MP4, man and woman versions).
+  When you open an exercise, the About tab now shows its video looping silently in place of the muscle picture
+  (`exercise-guide-modal.tsx`, `ExerciseVideoPlayer`). The woman figure sees the woman's video; the man and neutral
+  figures see the man's. If that video doesn't exist, the picture stays as before (the region buttons only show with
+  the picture). With "reduce motion" on, the video waits for a tap. If a video fails to load, the picture comes back.
+- **132 exercises have a video:** 80 existing exercises matched to the pack (checked by eye; 4 near-misses were left
+  out: glute_bridge, barbell_ohp, single_leg_rdl, bicycle_crunch) plus the 52 new ones. Women-only videos: floor_plank,
+  reverse_crunch, crunch. Man-only: close_grip_bench.
+- **Files:** `public/exercises/v1/{id}-{m|f}.mp4` (480×480 H.264, about 200 KB each) and a `.jpg` poster for each;
+  260 videos, about 62 MB in total. `src/lib/exercise-videos.ts` lists which exist (generated). `exerciseVideo()` in
+  `exercise-media.ts` picks the file.
+- **How to rebuild:** `scripts/exercise-videos/map.json` (exercise id → source file per figure),
+  `scripts/exercise-videos/convert.swift` (macOS AVFoundation; crops to the centre square, scales, writes MP4 + poster)
+  and `scripts/build-exercise-videos.mjs` (runs it for every entry and regenerates the list). The source pack stays
+  outside the repo.
+- **Service worker** (`public/sw.js`) no longer handles `/exercises/` or any byte-range request, so iPhone Safari can
+  stream the videos directly (a 206 response can't be cached).
+- **52 new exercises** (`BATCH_E_VIDEOS` in `library-additions.ts`; list in `EXERCISE_LIBRARY_COVERAGE.md`). Unlike
+  batches A–D they are **not** in `NOT_AUTO_PICKED`: the planner may use them as automatic replacements (skipped
+  exercise, repeated pattern), always within the person's confirmed equipment. A **beginner** is never given one of the
+  intermediate ones automatically (`AUTO_PICK_BEGINNER_ONLY`, used in `alternativeForPattern`). Dumbbell and kettlebell
+  deadlifts carry the trainer-approval restriction. Rozi's planned workouts pick them too (tested), and swaps and the library
+  list them; logs and progression work by exercise id, so nothing else changed. Workouts already started or finished
+  keep their exercises; today's not-yet-started workout and future days are generated fresh, so they can pick the new
+  ones. Because replacements are taken A–Z, existing users will often see a batch E exercise as a replacement now.
+- Aliases that are now real exercise names were removed: "alternating dumbbell curl" (db_curl), "cross-body hammer
+  curl" (hammer_curl), "seated leg curl" (hamstring_curl).
+- **Tests (474):** video choice per figure and missing-video fallback; every listed video has its files; batch E is
+  complete, safe and open to the planner; a 4-week plan simulation for beginner/intermediate × gym/home where every
+  exercise is skipped each day: always within equipment, never a deadlift, never an intermediate batch E exercise for a
+  beginner, and every profile gets batch E exercises; Rozi's planned workouts include batch E for a gym intermediate
+  and a home beginner. close_grip_pushup is intermediate (harder than a normal push-up), so beginners don't get it
+  automatically.
+- Model routing: Sonnet builder wrote the 52 exercise entries from a spec; Opus matched the videos, reviewed every
+  entry (fixed seated leg curl muscles and the upright row pattern), wrote the video pipeline, planner change and tests.
