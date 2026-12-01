@@ -5,7 +5,8 @@ import { GooeySearch } from "@/components/ui/gooey-search";
 import Link from "next/link";
 import { MOBILITY_MOVES, MOBILITY_ROUTINES } from "@/lib/mobility";
 import { useCallback, useState } from "react";
-import { ChevronRight, ListPlus, SlidersHorizontal, X } from "lucide-react";
+import { ListPlus, Play, SlidersHorizontal, X } from "lucide-react";
+import { getDemoVideoLink } from "@/lib/exercise-media";
 import { Card } from "@/components/ui/card";
 import { ListRow } from "@/components/ui/list-row";
 import { ExerciseGuideModal, toGuideExercise } from "@/components/app/exercise-guide-modal";
@@ -112,12 +113,15 @@ export function LibraryScreen() {
             ? (mixed && (index === 0 || ranked[index - 1].best !== best) ? [<li key={`head-${best ? "best" : "also"}`} className="letter-head">{best ? "Best matches" : "Also matches"}</li>] : [])
             : startsLetter ? [<li key={`head-${letter}`} className="letter-head" id={letterAnchorId("lib", letter)} data-letter={letter} aria-hidden="true">{letter}</li>] : [];
           return [...head, (
-            <li key={exercise.id}>
+            <li key={exercise.id} className="library-row">
+              {/* A–Z list, option C (2026-12-01): the row opens the exercise; the ▶ beside it opens the video directly,
+                  and the equipment line is a small badge. */}
               <button className="exercise-row" onClick={() => setGuideExercise(toGuideExercise(exercise))}>
                 <span className="exercise-thumb"><MuscleThumb exercise={exercise} /></span>
-                <span className="exercise-text"><strong>{exercise.name}</strong><small>{exercise.targetMuscles.slice(0, searching ? 3 : 2).join(" · ")}</small><small className={`library-ready ${equipmentReady ? "ok" : "warn"}`}>{equipmentReady ? (exercise.requiredEquipment?.length ? "You have the equipment" : "No equipment needed") : `Needs ${exercise.equipment.toLowerCase()}`}</small></span>
-                <ChevronRight aria-hidden="true" />
+                <span className="exercise-text"><strong>{exercise.name}</strong><small>{exercise.targetMuscles.slice(0, searching ? 3 : 2).join(" · ")}</small>
+                  <span className={`library-badge ${equipmentReady ? "ok" : "warn"}`}>{equipmentReady ? (exercise.requiredEquipment?.length ? "You have it" : "No gear") : `Needs ${exercise.equipment.toLowerCase()}`}</span></span>
               </button>
+              <a className="library-play" href={getDemoVideoLink(exercise).url} target="_blank" rel="noopener noreferrer" aria-label={`Watch a video of ${exercise.name}`}><Play aria-hidden="true" /></a>
             </li>
           )];
         })}</ul> : <div className="panel"><EmptyState mood="grumpy" title="No matching exercises" text="Rozi looked everywhere. Try a different word or clear the filters." action={{ label: "Clear filters", onClick: clearFilters }} /></div>}

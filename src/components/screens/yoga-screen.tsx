@@ -12,7 +12,6 @@ import { BreathingPlayer, YogaPlayer } from "@/components/app/yoga-player";
 import { SheetGrip } from "@/components/ui/sheet-grip";
 import { useScrollLock } from "@/components/app/use-scroll-lock";
 import { useClosing } from "@/components/app/use-closing";
-import { primeSpeech, readVoice } from "@/lib/voice";
 import {
   BREATH_PATTERNS, poseVideo, CHALLENGE_DAYS, challengeFlow, challengeProgress, CAUTION_LABELS, GOAL_LABELS, GROUP_LABELS, YOGA_FLOWS, YOGA_POSES, flowMinutes, flowsDoneOn, posePicture, readPregnant, safeFlow,
   savePregnant, yogaBody, cleanFlowTitle, decodeFlowSteps, deleteMyFlow, readMyFlows, saveMyFlow, yogaPose, type SavedFlow, type BreathPattern, type YogaFlow, type YogaGroup, type YogaPose,
@@ -28,9 +27,6 @@ const SAFETY_SEEN_KEY = "rozfit-yoga-safety-seen";
  * a calm header with Rozi, breathing, ready-made flows (filter by time), and the pose library.
  * Pictures follow the person's figure setting (male, or female for female and neutral).
  */
-/** Voice cues on iPhone need speech started from the tap that opens the player (Phase 4). */
-function unlockVoice() { if (readVoice()) primeSpeech(); }
-
 export function YogaScreen() {
   const { currentDate, figure, yogaLog } = useFitTrack();
   const body = yogaBody(figure);
@@ -103,7 +99,7 @@ export function YogaScreen() {
 
       <YogaSuggestionCard />
 
-      <ChallengeCard log={yogaLog} today={currentDate} onStart={(item) => { unlockVoice(); setFlow(safeFlow(item, pregnant)); }} />
+      <ChallengeCard log={yogaLog} today={currentDate} onStart={(item) => { setFlow(safeFlow(item, pregnant)); }} />
 
       {!safetySeen && <div className="yoga-safety" role="note">
         <ShieldAlert aria-hidden="true" />
@@ -114,7 +110,7 @@ export function YogaScreen() {
       <div className="yoga-section-head"><h3>Breathe</h3></div>
       <div className="yoga-breaths">
         {BREATH_PATTERNS.map((pattern) => (
-          <button key={pattern.id} type="button" className="panel yoga-breath" onClick={() => { unlockVoice(); setBreath(pattern); }}>
+          <button key={pattern.id} type="button" className="panel yoga-breath" onClick={() => { setBreath(pattern); }}>
             <span className="yoga-breath-icon"><Wind aria-hidden="true" /></span>
             <span><strong>{pattern.title}</strong><small>{pattern.blurb}</small></span>
           </button>
@@ -129,7 +125,7 @@ export function YogaScreen() {
       </div>
       <div className="yoga-flows">
         {flows.map((item) => (
-          <button key={item.id} type="button" className="panel yoga-flow" onClick={() => { unlockVoice(); setFlow(item); }}>
+          <button key={item.id} type="button" className="panel yoga-flow" onClick={() => { setFlow(item); }}>
             <img src={FLOW_ROZI[item.goal]} alt="" width={84} height={84} />
             <span className="yoga-flow-text">
               <small>{GOAL_LABELS[item.goal]}</small>
@@ -150,7 +146,7 @@ export function YogaScreen() {
             const flowOf: YogaFlow = { id: item.id, title: item.title, goal: "full", level: "beginner", blurb: "", steps };
             return (
               <div key={item.id} className="panel yoga-mine">
-                <button type="button" className="yoga-mine-open" onClick={() => { unlockVoice(); setFlow(safeFlow(flowOf, pregnant)); }}>
+                <button type="button" className="yoga-mine-open" onClick={() => { setFlow(safeFlow(flowOf, pregnant)); }}>
                   <span className="yoga-breath-icon"><Sparkles aria-hidden="true" /></span>
                   <span><strong>{item.title}</strong><small>{flowMinutes(flowOf)} min · {new Set(steps.map((step) => step.pose)).size} poses</small></span>
                 </button>
@@ -213,7 +209,7 @@ export function YogaScreen() {
       {breath && <BreathingPlayer pattern={breath} onClose={() => setBreath(null)} />}
       {pose && <PoseSheet pose={pose} body={body} onClose={() => setPose(null)} />}
       {preview && <FlowPreview flow={safeFlow(preview, pregnant)} body={body} pregnant={pregnant}
-        onStart={(item) => { unlockVoice(); setPreview(null); setFlow(item); }}
+        onStart={(item) => { setPreview(null); setFlow(item); }}
         onSave={(item) => { setMyFlows(saveMyFlow(item.title, item.steps)); }}
         onClose={() => setPreview(null)} />}
     </section>

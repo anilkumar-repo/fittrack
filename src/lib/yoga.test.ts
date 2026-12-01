@@ -271,19 +271,6 @@ test("Sign-in sync: confirmed flows never come back, and impossible dates are dr
   assert.equal(cleanYogaEntries([{ date: "2026-02-30", flowId: "hip-opener", minutes: 5 }]).length, 0);
 });
 
-test("Phase 4: voice cues say the pose, the side, how to do it, switching sides and the last pose", async () => {
-  const { cueText } = await import("./yoga.ts");
-  const lunge = { pose: "low-lunge", seconds: 30, side: "left" as const };
-  const first = cueText({ step: lunge, last: false, easier: false });
-  assert.match(first, /^Low lunge, left side\. \S/);
-  const second = cueText({ step: { ...lunge, side: "right" }, previous: lunge, last: false, easier: false });
-  assert.match(second, /^Switch sides\. Low lunge, right side\./);
-  assert.equal(cueText({ step: { pose: "low-lunge", seconds: 30 }, previous: { pose: "low-lunge", seconds: 30 }, last: false, easier: false }).startsWith("Switch"), false);
-  assert.ok(cueText({ step: lunge, last: false, easier: true }).endsWith(yogaPose("low-lunge")!.easier));
-  assert.match(cueText({ step: { pose: "corpse-pose", seconds: 120 }, last: true, easier: false }), /^Last pose\. Corpse pose\./);
-  assert.equal(cueText({ step: { pose: "not-a-pose", seconds: 30 }, last: false, easier: false }), "");
-});
-
 test("Phase 4: the new arm balances and wheel are library-only, and loops are complete for both people", async () => {
   const { CHALLENGE_DAYS, challengeFlow, buildYogaFlow, FLOW_FOCUSES } = await import("./yoga.ts");
   const { YOGA_FRAMES } = await import("./yoga-frames.ts");
