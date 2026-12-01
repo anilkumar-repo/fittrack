@@ -5,8 +5,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { YogaSuggestionCard } from "@/components/app/yoga-suggestion";
 import { YogaPicture } from "@/components/app/yoga-picture";
-import { VideoLink } from "@/components/app/move-video";
-import { Bookmark, Clock, Play, Search, ShieldAlert, Sparkles, Trash2, Wind, X } from "lucide-react";
+import { GooeySearch } from "@/components/ui/gooey-search";
+import { Bookmark, Clock, Play, ShieldAlert, Sparkles, Trash2, Wind, X } from "lucide-react";
 import { useFitTrack } from "@/components/app/fit-track-provider";
 import { BreathingPlayer, YogaPlayer } from "@/components/app/yoga-player";
 import { SheetGrip } from "@/components/ui/sheet-grip";
@@ -21,7 +21,6 @@ const FLOW_ROZI: Record<YogaFlow["goal"], string> = { wake: "/rozi/yoga-tree.web
 const TIME_FILTERS = [0, 5, 10, 20] as const;
 const GROUPS: Array<YogaGroup | "all"> = ["all", "standing", "kneeling", "front", "seated", "back"];
 const SAFETY_SEEN_KEY = "rozfit-yoga-safety-seen";
-const GROUP_CHIPS: Record<YogaGroup, string> = { standing: "Standing", kneeling: "Kneeling", front: "On front", seated: "Seated", back: "On back" };
 
 /**
  * Yoga tab (Phase 1, 2026-11-26; docs/YOGA_PLAN.md). Its own space, separate from Stretch & mobility:
@@ -37,7 +36,10 @@ export function YogaScreen() {
   const [minutes, setMinutes] = useState<(typeof TIME_FILTERS)[number]>(0);
   const [group, setGroup] = useState<YogaGroup | "all">("all");
   const [query, setQuery] = useState("");
-  const [pregnant, setPregnant] = useState(false);
+  const [pregnantSetting, setPregnant] = useState(false);
+  // The pregnancy option is only for women's figures (2026-12-01): hidden, and ignored, when the figure is male.
+  const canBePregnant = figure !== "male";
+  const pregnant = canBePregnant && pregnantSetting;
   const [safetySeen, setSafetySeen] = useState(true);
   const [doneToday, setDoneToday] = useState(0);
   const [flow, setFlow] = useState<YogaFlow | null>(null);
@@ -59,13 +61,13 @@ export function YogaScreen() {
       const steps = decodeFlowSteps(custom);
       if (steps) setPreview({ id: "rozi-custom", title: cleanFlowTitle(params.get("title")), goal: "full", level: "beginner", blurb: "A flow Rozi made for you.", steps });
       const found = flowId ? YOGA_FLOWS.find((item) => item.id === flowId) : undefined;
-      if (found) setFlow(safeFlow(found, readPregnant()));
+      if (found) setFlow(safeFlow(found, figure !== "male" && readPregnant()));
       const pattern = breathId ? BREATH_PATTERNS.find((item) => item.id === breathId) : undefined;
       if (pattern) setBreath(pattern);
       router.replace("/yoga", { scroll: false });
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [params, router]);
+  }, [params, router, figure]);
 
   // Device-only settings load after the first paint (the server can't read them).
   useEffect(() => {
@@ -158,26 +160,53 @@ export function YogaScreen() {
         </div>
       </>}
 
+      {/* Pose library (2026-12-01, option A): the workout library's search, then one swipeable row per body position
+          with "See all". Searching or "See all" shows a grid, with a way back to the rows. */}
       <div className="yoga-section-head"><h3>Pose library</h3><span className="yoga-count">{poses.length} poses</span></div>
-      <label className="yoga-search"><Search aria-hidden="true" /><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search poses or body parts" aria-label="Search poses" /></label>
-      <div className="library-chips yoga-groups" role="radiogroup" aria-label="Pose group">
-        {GROUPS.map((value) => <button key={value} type="button" role="radio" aria-checked={group === value} className={group === value ? "selected" : ""} onClick={() => setGroup(value)}>{value === "all" ? "All" : GROUP_CHIPS[value]}</button>)}
-      </div>
-      <div className="yoga-poses">
-        {poses.map((item) => (
-          <button key={item.id} type="button" className="yoga-pose" onClick={() => setPose(item)}>
-            <img src={posePicture(item.id, body)} alt="" width={720} height={720} loading="lazy" />
-            <strong>{item.name}</strong>
-            <small>{item.targets.join(" · ")}</small>
-          </button>
-        ))}
-        {!poses.length && <p className="yoga-empty">No pose matches that. Try another word.</p>}
-      </div>
+      <GooeySearch value={query} onChange={setQuery} placeholder="Poses or body parts" label="Search poses or body parts" collapsedLabel="Search poses"
+        trailing={query ? <button type="button" className="gooey-clear" onClick={() => setQuery("")} aria-label="Clear search"><X aria-hidden="true" /></button> : null} />
+      {!query.trim() && group === "all"
+        ? <div className="yoga-rows">
+          {GROUPS.filter((value): value is YogaGroup => value !== "all").map((value) => {
+            const inGroup = poses.filter((item) => item.group === value);
+            if (!inGroup.length) return null;
+            return (
+              <section key={value} className="yoga-row" aria-labelledby={`yoga-row-${value}`}>
+                <div className="yoga-row-head">
+                  <h4 id={`yoga-row-${value}`}>{GROUP_LABELS[value]} <span>{inGroup.length}</span></h4>
+                  <button type="button" className="text-button" onClick={() => setGroup(value)}>See all ›</button>
+                </div>
+                <div className="yoga-row-scroll">
+                  {inGroup.map((item) => (
+                    <button key={item.id} type="button" className="yoga-pose yoga-pose-mini" onClick={() => setPose(item)}>
+                      <img src={posePicture(item.id, body)} alt="" width={720} height={720} loading="lazy" />
+                      <strong>{item.name}</strong>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+        : <>
+          <button type="button" className="text-button yoga-back" onClick={() => { setGroup("all"); setQuery(""); }}>‹ All positions</button>
+          {group !== "all" && <h4 className="yoga-grid-title">{GROUP_LABELS[group]}</h4>}
+          <div className="yoga-poses">
+            {poses.map((item) => (
+              <button key={item.id} type="button" className="yoga-pose" onClick={() => setPose(item)}>
+                <img src={posePicture(item.id, body)} alt="" width={720} height={720} loading="lazy" />
+                <strong>{item.name}</strong>
+                <small>{item.targets.join(" · ")}</small>
+              </button>
+            ))}
+            {!poses.length && <p className="yoga-empty">No pose matches that. Try another word.</p>}
+          </div>
+        </>}
 
-      <label className="settings-toggle-row yoga-pregnant">
+      {canBePregnant && <label className="settings-toggle-row yoga-pregnant">
         <span><strong>I’m pregnant</strong><small>Hides poses that aren’t safe in pregnancy, in flows and the library. Check with your doctor or midwife before starting.</small></span>
-        <button type="button" role="switch" aria-checked={pregnant} aria-label="I’m pregnant" className={`toggle ${pregnant ? "on" : ""}`} onClick={() => { setPregnant(!pregnant); savePregnant(!pregnant); }}><span /></button>
-      </label>
+        <button type="button" role="switch" aria-checked={pregnant} aria-label="I’m pregnant" className={`toggle ${pregnant ? "on" : ""}`} onClick={() => { setPregnant(!pregnantSetting); savePregnant(!pregnantSetting); }}><span /></button>
+      </label>}
 
       {flow && <YogaPlayer flow={flow} body={body} date={currentDate} onClose={() => { setFlow(null); setDoneToday(flowsDoneOn(currentDate).reduce((total, item) => total + item.minutes, 0)); }} />}
       {breath && <BreathingPlayer pattern={breath} onClose={() => setBreath(null)} />}
@@ -216,10 +245,11 @@ function ChallengeCard({ log, today, onStart }: { log: Parameters<typeof challen
 
 function PoseSheet({ pose, body, onClose }: { pose: YogaPose; body: "f" | "m"; onClose: () => void }) {
   const video = poseVideo(pose);
+  const [scrolled, setScrolled] = useState(false);
   useScrollLock();
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className="exercise-modal yoga-sheet" role="dialog" aria-modal="true" aria-labelledby="yoga-pose-title">
+      <section className={`exercise-modal yoga-sheet ${scrolled ? "is-scrolled" : ""}`} role="dialog" aria-modal="true" aria-labelledby="yoga-pose-title" onScroll={(event) => { const next = event.currentTarget.scrollTop > 40; if (next !== scrolled) setScrolled(next); }}>
         <SheetGrip onClose={onClose} />
         <button className="modal-close" aria-label="Close" onClick={onClose}>×</button>
         <div className="yoga-sheet-picture"><YogaPicture poseId={pose.id} body={body} alt={pose.name} mode="loop" /></div>
@@ -237,9 +267,12 @@ function PoseSheet({ pose, body, onClose }: { pose: YogaPose; body: "f" | "m"; o
           <ul>{pose.avoid.map((item) => <li key={item}>{CAUTION_LABELS[item]}</li>)}</ul>
           {pose.avoidNote && <p>{pose.avoidNote}</p>}
         </div>}
-        <div className="yoga-video">
-          <VideoLink video={video} name={pose.name} />
-          {!video.curated && <small>Opens a YouTube search in a new tab. Those videos aren’t checked by RozFit; the steps and cautions above come first.</small>}
+        {/* The same floating ▶ as the workout guide, in yoga green (2026-12-01): a small round button at the top of the
+            sheet that widens to "Watch video" once you scroll into the steps. */}
+        <div className="guide-video-fab yoga-video-fab">
+          <a className="button" href={video.url} target="_blank" rel="noopener noreferrer" aria-label={`Watch a video of ${pose.name}`}>
+            <Play aria-hidden="true" /><span>Watch video</span>
+          </a>
         </div>
       </section>
     </div>

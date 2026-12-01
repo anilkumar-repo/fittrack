@@ -3565,3 +3565,52 @@ Loader).
   icons. `LotusIcon` now uses a tighter view box (20.2, centred on the drawing) with the stroke thinned by the same
   factor. Measured in the dock (375 px): lotus 17.4 px wide vs 16.5–18.5 for the others. Also applies on yoga posts
   and the Train together yoga card.
+
+### 2026-12-01 · Fixes from phone testing: workout resume, yoga sheet, cut-outs, pregnancy option
+
+- **No database change.**
+- **Reopening a workout jumped to the end (rating) screen** (`today-screen.tsx`): the step shown on reopening was
+  chosen by "does this workout have a rating saved?". A rating is saved as soon as "Finish" is opened (or the Home
+  card's Finish is tapped, or a rating button touched), even if the person then goes back to log more sets. Now a
+  workout in progress reopens on the sets; the rating screen comes back only when every exercise is done or skipped.
+  Checked in the preview: Rozi's "Core" workout started, 2 sets logged, a rating saved, page reloaded → "Exercise 2
+  of 5", not the rating screen. Demo data restored afterwards.
+- **Yoga pose sheet:**
+  - the "Watch a video (YouTube)" button and note are replaced by the workout guide's floating ▶ in yoga green:
+    small and round at the top of the sheet, widening to "Watch video" once you scroll (still a YouTube search, or a
+    pinned video from `YOGA_VIDEOS`);
+  - the close × stays put at the top-right corner while the sheet scrolls (it used to scroll away and sit unevenly
+    over the picture's edge).
+- **Pregnancy option** (`yoga-screen.tsx`, `flexibility-card.tsx`): hidden, and ignored, when the figure setting is
+  male; shown for female and neutral.
+- **Black patches in cut-outs** (`scripts/build-yoga.mjs`): small gaps the body encloses (between the arms and the
+  head in tree pose, between the arms and body in easy seat, inside the triangle in reverse warrior and side angle)
+  stayed black because they were below the enclosed-patch size. Now an enclosed near-black patch of 300 px or more
+  (120 px in loop frames) is background when what surrounds it is bright (average 20+: skin, top, mat). Dark hair
+  also has near-black patches, but they sit inside more dark hair (10–15), so they stay. All 86 pose pictures and the
+  loop frames were rebuilt; the remaining near-black areas were checked by eye (hair and thin shadows).
+- **Checks:** 470 tests pass, type check and lint clean. Preview (375 px): sheet ▶ 52 px at the top, 166 px
+  "Watch video" after scrolling; × at the top after scrolling; with a male figure the pregnancy option is gone.
+- **Waiting for a choice:** design samples for the workout page and the pose library (A, B or C each).
+
+### 2026-12-01 · Workout page (option B + tabs), yoga pose rows with search, rest timer motion
+
+- **No database change.**
+- **Workout page** (`exercise-log-card.tsx`; owner chose option B with the tabs from option C):
+  - header: the exercise picture on the left (tap for the step-by-step guide) with a round ▶ on its corner (opens
+    the video: the trainer's pick or a YouTube search); beside it "Exercise 2 of 7 · Not started", the name (also opens
+    the guide) and equipment · sets × reps. The old round "02" badge is gone, so number and name no longer sit unevenly;
+  - three tabs (sliding glass like the other segmented bars): **Sets** (last time, the set table, Add set, Plates,
+    Skip), **How to** (guide card, load advice, why this exercise, Notes and form), **Swap** (explains and opens the
+    swap sheet; after the first set it says why it's locked).
+- **Yoga pose library** (`yoga-screen.tsx`, owner chose option A): the workout library's gooey search pill, then one
+  swipeable row per body position (Standing 14, Kneeling and on hands 12, Lying on your front 4, Seated 6, Lying on
+  your back 7) with "See all ›". Searching or See all shows the grid with "‹ All positions" to go back. The old group
+  chips are gone.
+- **Rest timer motion** (`rest-timer.tsx`): shrinking to the pill and growing back now animate. Where the browser
+  supports View Transitions (current Safari and Chrome) the bar morphs into the pill; elsewhere a short scale-and-fade.
+  Reduced motion turns it off.
+- **Checks:** 470 tests pass, type check, lint and production build clean. Preview (375 px): workout header, the
+  three tabs, Swap's button; the timer shrank and grew (View Transitions path); pose rows, See all (14 standing),
+  search "hip"; no sideways overflow (the rows first pushed the page wider; fixed with `min-width: 0`).
+- **Not checked:** how smooth the timer morph looks on a real phone.

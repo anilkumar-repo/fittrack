@@ -89,7 +89,11 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
   const [oneAtATime, setOneAtATime] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 700px)").matches);
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
   const displayReview = todaySession?.review ?? review;
-  const displayFlowStep = todaySession?.status === "in_progress" && (flowStep === "preview" || flowStep === "checkin") ? (todaySession.review ? "review" : "workout") : flowStep;
+  // Reopening a workout in progress goes back to the sets. The rating screen comes back only when every exercise is
+  // done or skipped: a rating is saved as soon as "Finish" is opened, even if the person then went back to log more
+  // (2026-12-01 fix: reopening jumped straight to the end).
+  const allExercisesDone = Boolean(todaySession?.exerciseLogs.length) && (todaySession?.exerciseLogs ?? []).every((log) => log.status === "completed" || log.status === "skipped");
+  const displayFlowStep = todaySession?.status === "in_progress" && (flowStep === "preview" || flowStep === "checkin") ? (todaySession.review && allExercisesDone ? "review" : "workout") : flowStep;
   const exerciseCount = todaySession?.plan.exercises.length ?? 0;
   // Until the person picks one, show the first exercise that still has sets to do.
   const firstOpenIndex = Math.max(0, (todaySession?.plan.exercises ?? []).findIndex((exercise) => {
@@ -392,7 +396,7 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
             {todaySession.plan.exercises.map((exercise, index) => {
               if (oneAtATime && index !== shownIndex) return null;
               const log = todaySession.exerciseLogs.find((item) => item.exerciseId === exercise.id) ?? createExerciseLog(exercise.id, exercise.sets, exercise.reps);
-              return <ExerciseLogCard key={exercise.id} exercise={exercise} index={index} log={log} unit={weightUnit}
+              return <ExerciseLogCard key={exercise.id} exercise={exercise} index={index} count={exerciseCount} log={log} unit={weightUnit}
                 substitutedForName={exercise.substitutedFor ? plan.originalExercises.find((item) => item.id === exercise.substitutedFor)?.name ?? exercise.substitutedFor : undefined}
                 last={lastPerformance(exercise.id, recordedSessions, date)}
                 onUpdate={(updater) => updateExercise(exercise.id, updater)}
