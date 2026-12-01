@@ -31,8 +31,10 @@ const EDGE_BAND = 3;
 const GLOW_BAND = 14; // the teal glow's halo fades out within this many pixels of the background
 const ENCLOSED_MAX = 6; // an enclosed patch this dark…
 const ENCLOSED_MIN = 12000; // …and at least this many pixels is background
+const GAP_MIN = 300; // a smaller enclosed patch is background when its surroundings are bright (see cutOut)
+const GAP_RING = 20; // average brightness just outside the patch: gaps 20–33, dark hair 10–15
 
-async function cutOut(file, enclosedMin = ENCLOSED_MIN) {
+async function cutOut(file, enclosedMin = ENCLOSED_MIN, gapMin = GAP_MIN) {
   // `file` is a path or a PNG buffer (a panel cut from a strip). Strip panels are drawn smaller, so the gaps the body
   // encloses are smaller too: they pass a lower `enclosedMin`.
   const { data, info } = await sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -66,7 +68,16 @@ async function cutOut(file, enclosedMin = ENCLOSED_MIN) {
         if (j >= 0 && !seen[j] && !background[j] && bright(j) <= ENCLOSED_MAX) { seen[j] = 1; queue.push(j); }
       }
     }
-    if (patch.length >= enclosedMin) for (const i of patch) background[i] = 1;
+    // Smaller enclosed patches (2026-12-01): a gap between the arms and the head, or inside a triangle, is background
+    // too when what surrounds it is bright (skin, top, mat: the ring averages 20+). Dark hair also has near-black
+    // patches, but they sit inside more dark hair (ring 10–15), so they stay.
+    let ring = 0, ringCount = 0;
+    if (patch.length < enclosedMin && patch.length >= gapMin) {
+      const inPatch = new Set(patch);
+      for (const i of patch) for (const j of [i - 1, i + 1, i - w, i + w]) if (j >= 0 && j < w * h && !inPatch.has(j)) { ring += bright(j); ringCount++; }
+    }
+    const brightRing = ringCount > 0 && ring / ringCount >= GAP_RING;
+    if (patch.length >= enclosedMin || brightRing) for (const i of patch) background[i] = 1;
   }
   // Distance band from the background: 1 = within EDGE_BAND (soft outline for everything), 2 = within GLOW_BAND
   // (only the teal glow fades out this far, so its halo doesn't leave a dark rim; hair and leggings stay solid).
@@ -113,6 +124,7 @@ const PANELS = 3;
 const PANEL_EDGE = 6;
 // Strips drawn facing the other way from the pose's still picture are mirrored, so the loop matches the library.
 const MIRROR = new Set(["bridge-pose"]);
+const FRAME_GAP_MIN = 120;
 const FRAME_ENCLOSED_MIN = 1200; // panels are ~724 px, so enclosed gaps are far smaller than in the 1024+ px poses // px painted black around each panel, so no divider line survives
 
 async function buildFrames() {
@@ -130,7 +142,7 @@ async function buildFrames() {
       const inner = await sharp(panel).extract({ left: PANEL_EDGE, top: PANEL_EDGE, width: step - PANEL_EDGE * 2, height: meta.height - PANEL_EDGE * 2 }).png().toBuffer();
       const clean = await sharp({ create: { width: step, height: meta.height, channels: 3, background: { r: 0, g: 0, b: 0 } } })
         .composite([{ input: inner, left: PANEL_EDGE, top: PANEL_EDGE }]).png().toBuffer();
-      const cut = await cutOut(clean, FRAME_ENCLOSED_MIN);
+      const cut = await cutOut(clean, FRAME_ENCLOSED_MIN, FRAME_GAP_MIN);
       cuts.push(MIRROR.has(id) ? await sharp(cut).flop().png().toBuffer() : cut);
     }
     // One shared box: the union of the three figures (with the mat).

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowLeftRight, Calculator, Check, Plus } from "lucide-react";
+import { ArrowLeftRight, BookOpen, Calculator, Check, ListChecks, Play, Plus } from "lucide-react";
+import { getDemoVideoLink } from "@/lib/exercise-media";
 import { shortDate } from "@/lib/dates";
 import { setKind, setLabels, SET_KINDS } from "@/lib/pro-tracking";
 import { PlatesSheet } from "./plates-sheet";
@@ -14,6 +15,8 @@ import { formatAmount, trackingOf, UNIT_HEADING, UNIT_WORD, usesLoad } from "@/l
 interface ExerciseLogCardProps {
   exercise: ExerciseDefinition;
   index: number;
+  /** How many exercises the workout has ("Exercise 2 of 7"). */
+  count?: number;
   log: ExerciseLog;
   /** Name of the template exercise this one replaced, if any. */
   substitutedForName?: string;
@@ -31,7 +34,15 @@ interface ExerciseLogCardProps {
 type SetLog = ExerciseLog["sets"][number];
 
 /** One exercise in the workout logger: what to do, what happened last time, and the sets to tick off. */
-export function ExerciseLogCard({ exercise, index, log, substitutedForName, last, unit, onUpdate, onAddSet, onOpenGuide, onSetCompleted, onSwap }: ExerciseLogCardProps) {
+const STATUS_WORDS: Record<ExerciseLog["status"], string> = { not_started: "Not started", partial: "In progress", completed: "Done", skipped: "Skipped" };
+type CardTab = "sets" | "how" | "swap";
+
+export function ExerciseLogCard({ exercise, index, count, log, substitutedForName, last, unit, onUpdate, onAddSet, onOpenGuide, onSetCompleted, onSwap }: ExerciseLogCardProps) {
+  // Workout page redesign (2026-12-01, option B): a header with the exercise picture (tap for the guide, ▶ for a
+  // video) and the name on one even line, then three tabs: Sets, How to, Swap.
+  const [tab, setTab] = useState<CardTab>("sets");
+  const video = getDemoVideoLink(exercise);
+  const canSwap = Boolean(onSwap) && !log.sets.some((set) => set.completed);
   const skipped = log.status === "skipped";
   const hintLoad = lastLoadKg(last);
   const labels = setLabels(log.sets);
@@ -50,14 +61,24 @@ export function ExerciseLogCard({ exercise, index, log, substitutedForName, last
   return (
     <div className={`exercise-log-card ${log.status === "completed" ? "logged" : ""}`}>
       <div className="exercise-log-head">
-        <span className="exercise-index">{String(index + 1).padStart(2, "0")}</span>
+        <span className="exercise-thumb-wrap">
+          <button type="button" className="exercise-thumb-button" onClick={onOpenGuide} aria-label={`Open the guide for ${exercise.name}`}><MuscleThumb exercise={exercise} /></button>
+          <a className="exercise-thumb-play" href={video.url} target="_blank" rel="noopener noreferrer" aria-label={`Watch a video of ${exercise.name}`}><Play aria-hidden="true" /></a>
+        </span>
         <div className="exercise-title">
-          <button className="plain-link" onClick={onOpenGuide}>{exercise.name}</button>
-          <small>{exercise.equipment} · {log.plannedSets} planned {log.plannedSets === 1 ? "set" : "sets"} × {formatAmount(log.plannedReps, counted)}</small>
+          <span className="exercise-kicker">Exercise {index + 1}{count ? ` of ${count}` : ""} · <b className={`exercise-status-word ${log.status}`}>{STATUS_WORDS[log.status]}</b></span>
+          <button type="button" className="plain-link" onClick={onOpenGuide}>{exercise.name}</button>
+          <small>{exercise.equipment} · {log.plannedSets} {log.plannedSets === 1 ? "set" : "sets"} × {formatAmount(log.plannedReps, counted)}</small>
           {substitutedForName && <small>Substituted for {substitutedForName}</small>}
         </div>
-        <span className={`exercise-status ${log.status}`}>{log.status.replaceAll("_", " ")}</span>
       </div>
+      <div className="segmented exercise-tabs" role="tablist" aria-label={`${exercise.name}: sets, how to, swap`}>
+        {([["sets", "Sets", ListChecks], ["how", "How to", BookOpen], ["swap", "Swap", ArrowLeftRight]] as const).map(([id, label, Icon]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? "selected" : ""} onClick={() => setTab(id)}><Icon aria-hidden="true" /> {label}</button>
+        ))}
+      </div>
+
+      {tab === "sets" && <>
       <p className="last-time">{last
         ? <><strong>Last time</strong> ({shortDate(last.date)}): {describeLastPerformance(last, unit, counted)}</>
         : <><strong>First time</strong> logging this movement. Start light and comfortable.</>}</p>
@@ -110,7 +131,6 @@ export function ExerciseLogCard({ exercise, index, log, substitutedForName, last
       <div className="pro-set-actions">
         <button type="button" className="add-set pro-action" disabled={skipped} onClick={onAddSet}><Plus aria-hidden="true" /> Add set</button>
         {counted === "reps" && <button type="button" className="text-button pro-plates-open pro-action" disabled={skipped} onClick={() => setPlates(true)} aria-label="Warm-up sets and plate calculator"><Calculator aria-hidden="true" /> Plates</button>}
-        {onSwap && !log.sets.some((set) => set.completed) && <button type="button" className="text-button pro-plates-open pro-action" onClick={onSwap} aria-label={`Swap ${exercise.name} for another exercise`}><ArrowLeftRight aria-hidden="true" /> Swap</button>}
       </div>
       {plates && <PlatesSheet exerciseName={exercise.name} barbell={/barbell|smith/i.test(`${exercise.equipment} ${exercise.name}`)} unit={unit}
         workKg={log.sets.find((item) => setKind(item) !== "warmup" && item.loadKg)?.loadKg ?? hintLoad}
@@ -125,23 +145,31 @@ export function ExerciseLogCard({ exercise, index, log, substitutedForName, last
         }))}
         onClose={() => setPlates(false)} />}
 
-      {/* Workout mode (Phase 4): the sets come first; how-to and load advice are one tap away. */}
-      <details className="exercise-coach">
-        <summary>How to do it &amp; tips</summary>
-        <button type="button" className="exercise-visual" onClick={onOpenGuide} aria-label={`Open the guide for ${exercise.name}`}><span className="exercise-visual-thumb"><MuscleThumb exercise={exercise} /></span><span className="exercise-visual-text"><strong>How to do it</strong><small>{exercise.targetMuscles.join(" · ")}</small></span></button>
+      </>}
+
+      {tab === "how" && <div className="exercise-tab-panel">
+        <button type="button" className="exercise-visual" onClick={onOpenGuide} aria-label={`Open the guide for ${exercise.name}`}><span className="exercise-visual-thumb"><MuscleThumb exercise={exercise} /></span><span className="exercise-visual-text"><strong>Step-by-step guide</strong><small>{exercise.targetMuscles.join(" · ")}</small></span></button>
         {/* Load and rep advice only fits rep sets; timed moves (planks, cardio) skip it. */}
         {exercise.progressionAdvice && counted === "reps" && <div className="progression-note"><strong>{exercise.progressionAction === "consider_small_load_step" ? "Progression check" : exercise.progressionAction === "hold_load_add_reps" ? "Rep target" : "Load guidance"}</strong><p>{exercise.progressionAdvice} {exercise.loadGuidance}</p></div>}
-      </details>
-      <details className="exercise-more">
-        <summary>Notes, form, and why this exercise</summary>
         {exercise.selectionReason && <p className="exercise-reason">{exercise.selectionReason}</p>}
-        <div className="exercise-extra-fields">
-          <label className="field-label">Substituted movement <input maxLength={120} value={log.substitutionName} disabled={skipped} onChange={(event) => onUpdate((current) => ({ ...current, substitutionName: event.target.value }))} placeholder="Optional movement name" /></label>
-          <label className="field-label">How did your form feel? <select value={log.formQuality} disabled={skipped} onChange={(event) => onUpdate((current) => ({ ...current, formQuality: event.target.value as ExerciseLog["formQuality"] }))}><option value="not_rated">Not rated</option><option value="sound">Controlled and comfortable</option><option value="needs_practice">Needs more practice</option></select><small className="field-hint">Load progression requires controlled form and no pain.</small></label>
-          <label className="field-label">Exercise notes <textarea maxLength={2000} value={log.notes} disabled={skipped} onChange={(event) => onUpdate((current) => ({ ...current, notes: event.target.value }))} placeholder="How it felt, setup changes, or anything to remember" rows={2} /></label>
-        </div>
-      </details>
-      <button className="skip-exercise" onClick={() => onUpdate((current) => ({ ...current, status: current.status === "skipped" ? statusForSets(current.sets) : "skipped", sets: current.status === "skipped" ? current.sets : current.sets.map((set) => ({ ...set, completed: false })) }))}>{skipped ? "Undo skip" : "Skip this exercise"}</button>
+        <details className="exercise-more">
+          <summary>Notes and form</summary>
+          <div className="exercise-extra-fields">
+            <label className="field-label">Substituted movement <input maxLength={120} value={log.substitutionName} disabled={skipped} onChange={(event) => onUpdate((current) => ({ ...current, substitutionName: event.target.value }))} placeholder="Optional movement name" /></label>
+            <label className="field-label">How did your form feel? <select value={log.formQuality} disabled={skipped} onChange={(event) => onUpdate((current) => ({ ...current, formQuality: event.target.value as ExerciseLog["formQuality"] }))}><option value="not_rated">Not rated</option><option value="sound">Controlled and comfortable</option><option value="needs_practice">Needs more practice</option></select><small className="field-hint">Load progression requires controlled form and no pain.</small></label>
+            <label className="field-label">Exercise notes <textarea maxLength={2000} value={log.notes} disabled={skipped} onChange={(event) => onUpdate((current) => ({ ...current, notes: event.target.value }))} placeholder="How it felt, setup changes, or anything to remember" rows={2} /></label>
+          </div>
+        </details>
+      </div>}
+
+      {tab === "swap" && <div className="exercise-tab-panel exercise-swap-panel">
+        {canSwap
+          ? <><p>Machine busy, or this one doesn’t feel right today? Pick another exercise for the same muscles.</p>
+            <button type="button" className="button button-primary" onClick={onSwap}><ArrowLeftRight aria-hidden="true" /> Choose another exercise</button></>
+          : <p>{onSwap ? "You’ve logged a set of this one, so it stays. Swap works before the first set." : "This exercise can’t be swapped here."}</p>}
+      </div>}
+
+      {tab === "sets" && <button className="skip-exercise" onClick={() => onUpdate((current) => ({ ...current, status: current.status === "skipped" ? statusForSets(current.sets) : "skipped", sets: current.status === "skipped" ? current.sets : current.sets.map((set) => ({ ...set, completed: false })) }))}>{skipped ? "Undo skip" : "Skip this exercise"}</button>}
     </div>
   );
 }
