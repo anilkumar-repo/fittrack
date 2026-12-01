@@ -22,8 +22,9 @@ export const MISSED_DAY_LOOKBACK = 7;
  * Planned training days before today, within the last week, with no workout logged and no reason given.
  * Oldest first. Today never counts: there is still time to train.
  */
-export function unexplainedMissedDays(profile: Pick<Profile, "trainingDays" | "trainingStartDate">, sessions: WorkoutSession[], today: string): string[] {
-  const handled = new Set(sessions.filter((session) => !session.sampleData && session.status !== "planned").map((session) => session.date));
+/** A training day with a finished yoga flow (`yogaDays`) isn't "missed": the person did something. */
+export function unexplainedMissedDays(profile: Pick<Profile, "trainingDays" | "trainingStartDate">, sessions: WorkoutSession[], today: string, yogaDays: string[] = []): string[] {
+  const handled = new Set([...sessions.filter((session) => !session.sampleData && session.status !== "planned").map((session) => session.date), ...yogaDays]);
   const days: string[] = [];
   for (let back = MISSED_DAY_LOOKBACK; back >= 1; back--) {
     const date = shiftDate(today, -back);

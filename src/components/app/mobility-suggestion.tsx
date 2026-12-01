@@ -25,15 +25,20 @@ export function RoutineSuggestionCard({ routine, label, reason, then, quick = fa
  * travel day, breathing when sore or unwell, a rest-day routine, or a wind-down in the evening.
  */
 export function MobilitySuggestion() {
+  const pick = useMobilityPick();
+  if (!pick) return null;
+  return <RoutineSuggestionCard routine={pick.routine} label="Mobility for today" reason={pick.reason} />;
+}
+
+/** Today's mobility pick (or null); also used so Home doesn't show a yoga card saying the same thing. */
+export function useMobilityPick() {
   const { state, currentDate } = useFitTrack();
   const recent = [0, 1, 2].map((back) => sessionForDate(state, shiftDate(currentDate, -back)));
   const missed = recent.find((session) => session?.missedReason)?.missedReason?.reason ?? null;
   const lastDone = [...state.sessions].filter((session) => session.status === "completed" && session.date <= currentDate).sort((a, b) => b.date.localeCompare(a.date))[0];
   const discomfort = Boolean(lastDone && (lastDone.review?.discomfort || lastDone.checkIn?.pain) && lastDone.date >= shiftDate(currentDate, -3));
   const restDay = !state.profile.trainingDays.includes(weekdayOf(currentDate));
-  const pick = suggestionForDay({ hour: hourIn(state.profile.timeZone), restDay, recentMissedReason: missed, discomfort, seatedDay: state.profile.dailyActivity === "seated" });
-  if (!pick) return null;
-  return <RoutineSuggestionCard routine={pick.routine} label="Mobility for today" reason={pick.reason} />;
+  return suggestionForDay({ hour: hourIn(state.profile.timeZone), restDay, recentMissedReason: missed, discomfort, seatedDay: state.profile.dailyActivity === "seated" });
 }
 
 /** Train: a warm-up before starting, matched to the workout. */

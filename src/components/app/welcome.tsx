@@ -25,9 +25,17 @@ import { SignInForm } from "./sign-in-form";
 import { WheelPicker } from "@/components/ui/wheel-picker";
 import { RulerPicker } from "@/components/ui/ruler-picker";
 
-type Step = "hero" | "slides" | "name" | "height" | "weight" | "activity" | "birth" | "stats" | "why" | "fact" | "level" | "goal" | "focus" | "figure"
+type Step = "hero" | "slides" | "name" | "style" | "yogadays" | "height" | "weight" | "activity" | "birth" | "stats" | "why" | "fact" | "level" | "goal" | "focus" | "figure"
   | "days" | "length" | "gym" | "equipment" | "firstday" | "reminders" | "building" | "program" | "account";
-const BASE_QUESTIONS: Step[] = ["name", "height", "weight", "activity", "birth", "stats", "why", "fact", "level", "goal", "focus", "figure", "days", "length", "gym", "equipment", "firstday", "reminders", "building", "program"];
+const BASE_QUESTIONS: Step[] = ["name", "style", "height", "weight", "activity", "birth", "stats", "why", "fact", "level", "goal", "focus", "figure", "days", "yogadays", "length", "gym", "equipment", "firstday", "reminders", "building", "program"];
+/** Yoga Phase 2: strength-only questions that yoga-only people skip ("days" become their yoga days). */
+const STRENGTH_ONLY = new Set<Step>(["level", "goal", "focus", "length", "gym", "equipment", "building", "program"]);
+type TrainingStyle = NonNullable<Profile["trainingStyle"]>;
+const STYLE_OPTIONS: Array<{ id: TrainingStyle; title: string; note: string }> = [
+  { id: "strength", title: "Strength", note: "Workouts with weights or your body weight, planned for your week" },
+  { id: "yoga", title: "Yoga", note: "Calm flows, poses and breathing. No gym questions" },
+  { id: "both", title: "Both", note: "Strength workouts, plus yoga on the days you choose" },
+];
 /** Steps that can be skipped with the top-right "Skip". */
 const SKIPPABLE = new Set<Step>(["activity", "fact", "focus", "figure", "gym", "equipment", "firstday", "reminders"]);
 const LENGTHS = [
@@ -53,7 +61,10 @@ const HEIGHTS_IN = Array.from({ length: 43 }, (_, i) => 48 + i);
 export function Welcome() {
   const { state, isDemo, completeOnboarding, stageOnboarding, figure, setFigure, setWeightUnit } = useFitTrack();
   // With account sync available, the last step creates the account (or signs in) by email code.
-  const QUESTIONS: Step[] = isDemo && hasSupabaseConfig() ? [...BASE_QUESTIONS, "account"] : BASE_QUESTIONS;
+  const [style, setStyle] = useState<TrainingStyle | null>(state.profile.trainingStyle ?? null);
+  const [yogaDays, setYogaDays] = useState<number[]>(state.profile.yogaDays ?? []);
+  const asked = BASE_QUESTIONS.filter((item) => style === "yoga" ? !STRENGTH_ONLY.has(item) && item !== "yogadays" : style === "both" ? true : item !== "yogadays");
+  const QUESTIONS: Step[] = isDemo && hasSupabaseConfig() ? [...asked, "account"] : asked;
   const [step, setStep] = useState<Step>("hero");
   const [slide, setSlide] = useState(0);
   // After signing out or deleting the account the app opens here with the sign-in form showing (?signin=1).
@@ -79,7 +90,7 @@ export function Welcome() {
   const daysValid = trainingDaysValid(days);
   const daysHint = trainingDaysHint(days.length);
   const metric = body.unit === "metric";
-  const canContinue = step === "name" ? Boolean(name.trim()) : step === "stats" ? Boolean(plan) : step === "why" ? whyDraftValid(body) : step === "days" ? daysValid : step === "activity" ? Boolean(activity) : step === "gym" ? Boolean(gym) : step === "building" ? built >= 100 : true;
+  const canContinue = step === "style" ? Boolean(style) : step === "yogadays" ? yogaDays.length > 0 : step === "name" ? Boolean(name.trim()) : step === "stats" ? Boolean(plan) : step === "why" ? whyDraftValid(body) : step === "days" ? daysValid : step === "activity" ? Boolean(activity) : step === "gym" ? Boolean(gym) : step === "building" ? built >= 100 : true;
 
   // "Building your plan": a short progress animation, then on to the summary.
   useEffect(() => {
@@ -115,6 +126,9 @@ export function Welcome() {
       levelSince: undefined,
       trainingDays: days,
       sessionsPerWeek: days.length,
+      trainingStyle: style ?? "strength",
+      // Yoga only: the chosen days are the yoga days. Both: the extra step. Strength: none.
+      yogaDays: style === "yoga" ? days : style === "both" ? yogaDays : [],
       preferredSessionMinutes: minutes,
       equipmentAvailability: knowsEquipment ? "verified" : "unknown",
       availableEquipment: knowsEquipment ? equipment : [],
@@ -375,9 +389,22 @@ export function Welcome() {
           </div>
         </>}
 
+        {step === "style" && <>
+          <h1 id="onb-title">What brings you here{name.trim() ? `, ${name.trim()}` : ""}?</h1>
+          <p className="onb-lead">You can change this any time in Settings.</p>
+          <div className="onb-options" role="radiogroup" aria-label="What brings you here">{STYLE_OPTIONS.map((option) => <button key={option.id} type="button" role="radio" aria-checked={style === option.id} className={`onb-option ${style === option.id ? "selected" : ""}`} onClick={() => setStyle(option.id)}><span><strong>{option.title}</strong><small>{option.note}</small></span><span className="onb-check">{style === option.id && <Check aria-hidden="true" />}</span></button>)}</div>
+        </>}
+
+        {step === "yogadays" && <>
+          <h1 id="onb-title">Which days for yoga?</h1>
+          <p className="onb-lead">A short flow on these days. Rest days from weights are a great fit.</p>
+          <div className="onb-days">{WEEKDAY_LABELS.map((label, day) => <button key={label} type="button" className={yogaDays.includes(day) ? "selected" : ""} aria-pressed={yogaDays.includes(day)} onClick={() => setYogaDays((current) => current.includes(day) ? current.filter((value) => value !== day) : [...current, day].sort((a, b) => a - b))}>{label}</button>)}</div>
+          <p className="onb-hint" role="status">{yogaDays.length} {yogaDays.length === 1 ? "day" : "days"} chosen</p>
+        </>}
+
         {step === "days" && <>
-          <h1 id="onb-title">Which days suit you{name.trim() ? `, ${name.trim()}` : ""}?</h1>
-          <p className="onb-lead">Pick {MIN_TRAINING_DAYS} to {MAX_TRAINING_DAYS} days. Rest days help your muscles recover.</p>
+          <h1 id="onb-title">{style === "yoga" ? "Which days for yoga" : "Which days suit you"}{name.trim() ? `, ${name.trim()}` : ""}?</h1>
+          <p className="onb-lead">{style === "yoga" ? `Pick ${MIN_TRAINING_DAYS} to ${MAX_TRAINING_DAYS} days for a flow. Short and often works best.` : `Pick ${MIN_TRAINING_DAYS} to ${MAX_TRAINING_DAYS} days. Rest days help your muscles recover.`}</p>
           <div className="onb-days">{WEEKDAY_LABELS.map((label, day) => <button key={label} type="button" className={days.includes(day) ? "selected" : ""} aria-pressed={days.includes(day)} onClick={() => setDays((current) => current.includes(day) ? current.filter((value) => value !== day) : [...current, day].sort((a, b) => a - b))}>{label}</button>)}</div>
           <p className={`onb-hint ${daysValid ? "" : "warn"}`} role="status">{days.length} {days.length === 1 ? "day" : "days"} chosen{daysHint ? ` · ${daysHint}` : ""}</p>
         </>}

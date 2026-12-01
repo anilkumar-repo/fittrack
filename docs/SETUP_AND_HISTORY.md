@@ -3171,3 +3171,397 @@ Loader).
   saving closes it. Not tested here: signing out and deleting an account (both need a real signed-in account); the
   delete route refuses before doing anything when the server key is missing. 449 tests pass, type check clean, lint
   (1 old warning).
+
+### 2026-11-26 — Phone dock option C
+
+- The owner found the big raised Rozi circle in the middle of the dock too large next to the small tabs (it looked
+  worse with six). Of five sketched designs they chose **C**: the tabs sit evenly in the glass bar, and Rozi has his
+  own round glass button beside it on the right (`app-shell.tsx`, CSS "Phone dock option C"; it reuses the existing
+  `.dock-round` glass style).
+- Bar and Rozi button are the same height (66 px) and line up on one middle line; the button shrinks with the bar
+  while scrolling. Rozi's face is 48 px, with an orange ring when Ask Rozi is open.
+- Checked at 375 px and 360 px, dark and light, plus scroll shrink: today's four tabs are 66 px each. With Yoga added
+  (previewed in the browser, not in code yet) five tabs are 53 px at 375 px and 51 px at 360 px, no label cut.
+- The app tour now visits Rozi after Together, matching the left-to-right order on the phone.
+- 449 tests pass, type check clean, lint (1 old warning).
+
+### 2026-11-26 — Yoga Phase 1 (docs/YOGA_PLAN.md)
+
+- **Pictures:** the owner made all 40 poses in a female and a male version, plus 6 Rozi yoga pictures.
+  - Originals renamed into `design/yoga-incoming/{pose id}-{f|m}.png`; 3 spare alternates in `design/yoga-incoming/spare/`.
+    The Rozi pictures went to `design/rozi-incoming/yoga-*.png`.
+  - `scripts/build-yoga.mjs` builds `public/yoga/v1/{id}-{f|m}.webp` (720 px squares, 2 MB for all 80) and
+    `public/rozi/yoga-*.webp`.
+  - Cutting out the black background took three fixes, found by checking every picture on a light background:
+    - background enclosed by the body and mat (under downward dog, between the legs) is removed when it is a large
+      patch of pure black;
+    - the background is pure black (brightness 0–3), so the threshold is 6. At 26 it ate into black hair;
+    - the teal glow's halo fades out over 14 px, so it leaves no dark rim.
+- **Content** (`src/lib/yoga-data.ts`, written by the Sonnet builder from the plan; reviewed): 40 poses, each with
+  name, Sanskrit, group, level, targets, steps, feel, breath, easier version, cautions ("avoid if") and a hold time.
+  Five flows: Morning wake-up (10 min), Desk reset (5), Legs and hips recovery (14), Beginner full body (19) and Calm
+  before bed (10). `src/lib/yoga.ts` has the types and helpers. `src/lib/yoga.test.ts` has 6 tests, added to `npm test`
+  (the builder had missed that the test list is explicit).
+- **Yoga tab** (`/yoga`, `yoga-screen.tsx`): its own tab in the phone dock and the side menu (lotus icon,
+  `ui/lotus-icon.tsx`), separate from Stretch & mobility, with a calm mint accent (the existing `--tint`). Sections:
+  - header with Rozi in tree pose and today's yoga minutes;
+  - a one-time safety note: move within comfort, pain means stop;
+  - Breathe: box breathing and 4-7-8 for sleep;
+  - Flows, with a filter for All, 5, 10 or 20 minutes;
+  - the pose library: search, groups, 40 tiles, and a pose sheet with how, feel, breath, easier and cautions;
+  - an "I'm pregnant" switch that hides the 10 poses unsafe in pregnancy from the library and the flows.
+  - Pictures follow the figure setting: male shows the male set; female and neutral show the female set.
+- **Players** (`yoga-player.tsx`):
+  - flows: a 5 s "get into it", then the hold; next pose shown, soft chime between poses, Easier version, and
+    "It hurts · stop" (ends gently with a see-a-professional line); the screen stays awake;
+  - breathing: Rozi's breathe-in and breathe-out pictures swell and soften with the count.
+- **Saving:** a finished flow is remembered **on this device only** (`rozfit-yoga-done`) and shows as "N minutes of
+  yoga today". Counting toward the streak and syncing across devices needs a small database table: next step, after
+  the owner's approval of a dry run.
+- Checked at 375 px (dark) and 1180 px (light): page, chips, pose sheet, Desk reset end to end (done screen, minutes
+  recorded), box breathing phases, male pictures, the pregnancy switch, no console errors. 455 tests pass, type check
+  clean, lint (1 old warning).
+- **Yoga counts toward the streak (database change, owner approved: "Yes, apply it"):**
+  - Migration `20261126120000_yoga_sessions.sql`, applied as `yoga_sessions`.
+  - It adds the table `public.yoga_sessions`: one row per finished flow (`done_on`, `flow_id`, `minutes`); user_id is
+    set by the database; deleted with the account (cascade).
+  - Row security: a person can read, add and remove only their own rows, with no update; signed-out visitors get
+    nothing.
+  - `delete_my_workout_data()` now also clears yoga sessions.
+  - **Process:**
+    - trial run rolled back, 11/11 checks passed;
+    - approval, then apply;
+    - verified live: row security on, 3 policies, grants only select/insert/delete for signed-in users, delete
+      function updated;
+    - advisors: nothing new for this table except "unused index" (expected for a new table); everything else was
+      already there;
+    - rolled-back live test as two real accounts: own row added, read and removed; the other person saw 0; anon was
+      refused;
+    - no rows left behind.
+  - **App:** `src/lib/yoga-repository.ts` (`saveYogaSession`, `loadYogaDays`). The provider keeps `yogaDays` (this
+    device plus the account's last ~13 months) and `recordYoga()`: it saves on the device and, when signed in, to the
+    account, and says plainly if the account save failed.
+  - `buildStreakTimeline`, `calculateStreak`, `unexplainedMissedDays` and `computeFriendStats` take an optional
+    `yogaDays`. A yoga day keeps the streak going and is never asked about as "missed". Passed in from Today, Profile,
+    Overview, Streak, the workout celebration, Ask Rozi's local streak and the app shell.
+  - Not yet: Rozi AI's server-side streak tool (`rozi-ai/tools.ts`) still counts workouts only (Phase 2).
+  - Checked in the preview (device only): today's Desk reset shows as "1 In a row" with 0 workouts. Saving to a real
+    signed-in account was tested at database level (above), not in the app. 456 tests pass (new: the yoga streak test),
+    type check clean, lint (1 old warning).
+
+### 2026-11-26 — Yoga Phase 2, part 1 (owner: "start phase 2")
+
+- **Rozi suggests a flow** (`yogaSuggestion()` in `src/lib/yoga.ts`, tested; card `yoga-suggestion.tsx`).
+  - The rules, in order:
+    - pain in the last 3 days → box breathing only (never stretching through pain);
+    - already did yoga today → nothing;
+    - after 8 pm → Calm before bed, or 4-7-8 when stressed or low on energy;
+    - soreness 4–5 or a leg day yesterday → Legs and hips recovery;
+    - low energy → gentle;
+    - "Manage stress" → box breathing;
+    - sitting all day (11–6) → Desk reset;
+    - before 10 am → Morning wake-up;
+    - rest day → Beginner full body.
+  - Shown at the top of the Yoga tab and on Home. On Home only when there's no "Mobility for today" card, so the two
+    never say the same thing; "Strength · Yoga · Both" will decide properly.
+  - The link opens the flow or breathing straight away (`/yoga?flow=…`, `/yoga?breath=…`).
+- **Rozi AI knows yoga:**
+  - `loadOwnTrainingData` also reads the person's `yoga_sessions` dates. A failed read just means no yoga.
+  - `roziContext` carries `yogaDays`, so `get_streak` counts yoga days.
+  - New read-only tool `get_yoga_suggestion`: the same pick, the flow list and yoga days this week, with a card
+    linking to the flow. Offered for yoga, breathing, calm, relax, stress, sleep or sore questions.
+  - Rozi now has 16 tools. The privacy end-to-end test runs them over two questions, because one answer can use at
+    most 15 (5 per round × 3 rounds; that limit is unchanged). Every tool still goes through the no-personal-data
+    checks.
+- **Prepared, not applied:** migration `20261126150000_training_style_yoga_days.sql`. It adds `profiles.training_style`
+  (strength, yoga or both, default strength) and `profiles.yoga_days` (weekdays 0–6). Existing owner-only profile
+  rules; no new grants. The trial run was rolled back and every check passed:
+  - existing rows unchanged;
+  - owner can set both and their days;
+  - bad style and bad day refused;
+  - can't change someone else's row;
+  - nothing left behind.
+- 457 tests pass, type check clean, lint (1 old warning).
+- **Applied (owner: "Yes, apply it"): `training_style_yoga_days`.**
+  - Verified live: both columns and both checks present; 0 existing rows changed; owner can update their own row.
+  - Rolled-back live test: owner update 1 row, someone else's row 0, invalid style refused.
+  - Security advisors: nothing new.
+- **App (Phase 2, part 2):**
+  - `Profile.trainingStyle` (`strength` when absent) and `Profile.yogaDays` are loaded and saved
+    (`supabase-repository.ts`).
+  - **Onboarding** (`welcome.tsx`): new step "What brings you here?" (Strength · Yoga · Both) after the name.
+    - Yoga skips level, goal, focus, session length, gym, equipment and the strength plan builder, and "Which days"
+      become yoga days.
+    - Both adds "Which days for yoga?".
+  - **Settings → Your plan:** "What you train" (Strength / Yoga / Both), and "Yoga days" for Both. For Yoga, the
+    training days are the yoga days.
+  - **Home** (`overview-screen.tsx`, `YogaTodayCard` in `yoga-suggestion.tsx`):
+    - yoga-only people see "Today's yoga" as the main card, with the streak under it: Rozi's pick, or a different
+      flow each day; "Done" after a flow. Coach review is hidden for them;
+    - "Both" get the yoga card under the workout on their yoga days;
+    - "This week" ticks yoga days.
+  - Checked in the preview (375 px):
+    - switching to Yoga in Settings saved the style and the yoga days;
+    - Home showed "Today's yoga · Beginner full body · 19 min" with no strength card and no coach review;
+    - Both + Thursday showed the workout card and "Today's yoga" under it.
+  - Not checked in the browser: the new onboarding step end to end. Onboarding needs a fresh device; on the preview
+    browser it would clear the demo data again.
+  - 457 tests pass, type check clean, lint (1 old warning).
+
+### 2026-11-30 · Yoga Phase 2, part 3: Rozi builds a custom flow, you approve it
+
+- **No database change.** Saved flows live on this phone only (localStorage `rozfit-my-flows`, at most 30).
+  Syncing them to the account would need a new table and is a later item.
+- **Flow builder** (`src/lib/yoga.ts`): `buildYogaFlow({ focus, minutes, beginner?, pregnant? })`.
+  - Focuses: hips, back, hamstrings, shoulders, core, balance, calm, morning, full.
+  - Fills pose by pose from the focus pool (left and right sides stay together), then lengthens holds (max 90 s),
+    and always ends in corpse pose. Lands within a minute or two of the minutes asked for.
+  - Beginners get beginner poses only; pregnancy mode drops unsafe poses (`safeFlow`).
+- **Safe link format:** `encodeFlowSteps` / `decodeFlowSteps` (`pose[.l|.r].seconds`, comma-separated).
+  Decoding refuses anything that isn't a real pose, a wrong side, holds outside 10–180 s, more than 40 steps or more
+  than 2000 characters. `cleanFlowTitle` strips anything but plain words from the title.
+- **Rozi AI** (`src/lib/rozi-ai/tools.ts`): new tool `plan_yoga_flow(focus, minutes 5–40)`, now 17 tools. Its card
+  links to `/yoga?custom=…&title=…` with "Preview flow". `tool-select.ts` maps yoga questions to
+  `get_yoga_suggestion` and `plan_yoga_flow`. The e2e privacy test now asks two questions so every tool runs inside
+  the 15-calls-per-answer limit; production limits are unchanged.
+- **Approval step** (`yoga-screen.tsx`, `FlowPreview`): the link opens a preview (every pose, side and hold). Nothing
+  starts or saves until the person taps Start or Save. Saved flows show under "My flows" with Start and Delete.
+- **Checked in the preview (375 px):** "Hips flow · 12 min · 17 steps" previewed; Save added it to My flows; Start
+  opened the player at "Low lunge" 1/17; a tampered link (`not-a-pose`, `tree-pose.999`, a `<script>` title) showed
+  no preview and cleared the address bar. No console errors.
+- 458 tests pass, type check clean, lint clean (quiet).
+
+### 2026-11-30 · Yoga Phase 3, part 1: 30-day challenge, yoga progress, yoga badges
+
+- **No database change.** Everything is worked out from finished flows (`yoga_sessions` plus this phone's
+  `rozfit-yoga-done`). The challenge days are saved as flow ids `challenge-1` … `challenge-30`, which the existing
+  `flow_id` check already allows.
+- **Yoga log** (`yoga.ts`, `yoga-repository.ts`, `fit-track-provider.tsx`):
+  - the provider now keeps `yogaLog` (date, flow, minutes) instead of only the dates; `yogaDays` is derived from it,
+    so the streak works as before;
+  - `loadYogaLog` replaces `loadYogaDays`; `localYogaLog` replaces `localYogaDays`;
+  - `mergeYogaLogs`: a flow saved both on the phone and in the account counts once.
+- **30-day beginner challenge** (`challengeFlow`, `challengeProgress`; `ChallengeCard` on the Yoga tab):
+  - one flow a day, beginner poses only, 5 → 15 minutes, a repeating week (wake up, hips, back, legs, shoulders,
+    balance, calm) and a full-body day 30;
+  - days count only in order; the next day opens the day after the last one was finished ("Day 2 opens tomorrow");
+  - pregnancy mode still applies (`safeFlow`).
+- **Progress → Yoga** (`yogaStats`): minutes this week, flows finished, all yoga minutes, favourite flow, and a
+  chart of minutes per week for 8 weeks. Shown once someone has done yoga or chose Yoga / Both.
+- **Yoga badges** (`yogaAchievements` in `achievements.ts`): First flow, 7-day yoga streak, 100 yoga minutes,
+  30-day challenge. Yoga-only people see only the yoga badges.
+- **Checked in the preview (375 px):**
+  - the card shows "Day 1 · Morning · 5 min"; Start opens the player (Mountain pose, 1/9);
+  - with a test Day 1 entry for today: "Day 1 of 30 done … Day 2 opens tomorrow"; Progress showed 5 min / 1 flow /
+    favourite "30-day challenge", and "First flow" earned. The test entry was removed afterwards.
+- 460 tests pass, type check clean, lint clean (quiet).
+- **Still to do in Phase 3 (each needs a migration, approval first):** yoga feed posts, Train together flows, monthly
+  "touch your toes?" check-in. Rozi AI's badge tool still lists strength badges only.
+
+### 2026-11-30 · Yoga Phase 3, part 2: yoga feed posts and Train together yoga
+
+- **Migration `20261130120000_yoga_posts_buddy_yoga`** (owner: "Yes, apply it" after a rolled-back dry run).
+  - `posts.kind` (`workout` | `yoga`, every existing post = workout); one post per person per day per kind
+    (`posts_one_per_day_kind_idx` replaces `posts_one_per_day_idx`).
+  - `create_yoga_post(date, flow_id, title, caption, photo)`: the card is built by the database from the person's
+    own finished flow in `yoga_sessions` (minutes included). A flow that wasn't finished that day is refused.
+    Caption, photo, rate limit and 7-day window as `create_post`. The card keeps an empty `exercises` list so older
+    app versions don't break.
+  - `create_post` only checks for an earlier *workout* post that day; `my_post_dates` lists workout posts only;
+    new `my_yoga_post_dates`.
+  - `buddy_yoga(since)`: finished flows of the active members of your own buddy group (90 days at most). Same
+    audience as `buddy_overview`.
+  - Grants: the 3 new functions for `authenticated` only; `anon` can't call them.
+  - Verified live: 1 existing post kept as workout; new index on, old index gone; 3 functions; grants as above.
+  - Rolled-back live test: an unfinished flow refused; a finished flow posted with minutes from the database (12);
+    a like works on it; a buddy sees the flow. Nothing left behind (0 test posts, flows or groups).
+  - Security advisors: only the 3 new functions in the existing "signed-in users can run SECURITY DEFINER" list,
+    the same pattern as every other app function. Nothing new otherwise.
+- **App:**
+  - `feed-repository.ts`: `readYogaCard`, `FeedPost.yoga`, `createYogaPost`; photo upload shared with workout posts
+    (`uploadPhoto` / `createWithPhoto`); `loadPostedDates(…, "yoga")`.
+  - `feed-screen.tsx`: `YogaCardView` on yoga posts; `PostWorkoutSheet` and new `PostYogaSheet` share one
+    `PostSheet` (same photo, caption and "Nothing is shared until you tap Post").
+  - `yoga-player.tsx`: after a flow, **Post to feed** appears once the flow reached the account (`recordYoga` now
+    resolves true when saved there). The post sheet opens above the player.
+  - `buddies-screen.tsx`: **Yoga together today** card: the same flow for the whole group (`buddyFlow`, picked from
+    the group and the date, nothing stored), a Start link, and who finished it. Hidden for strength-only groups.
+- **Checks:** 461 tests pass (new: same flow per group and day; yoga posts read back without a workout card), type
+  check and lint clean. Pages load without errors in the preview.
+- **Not checked in the browser:** posting and the Train together card. Both need a signed-in account; the preview
+  runs on device data only.
+
+### 2026-11-30 · Yoga Phase 3, part 3: monthly "touch your toes?" check-in
+
+- **Migration `20261130150000_flexibility_checkins`** (owner: "Yes, apply it" after a rolled-back dry run).
+  - Table `flexibility_checkins` (`user_id` default `auth.uid()`, cascade; `checked_on`; `reach` 1–5 =
+    knees · mid-shin · ankles · toes · palms flat; unique per person per day). Owner-only select / insert / update
+    policies with `(select auth.uid())`; `anon` has no access; no direct delete.
+  - `delete_my_workout_data()` rebuilt from the live definition plus one line for these answers.
+  - Not reused: `rozi_checkin_settings` only stores when the weekly Rozi notification goes out, not answers.
+  - Dry run and live test (both rolled back): two answers on one day leave 1 row; another person's `user_id` is
+    refused; reach 0 / 6 refused; another user reads 0 rows; "Delete my workout data" leaves workouts, weights,
+    yoga and check-ins at 0. Live: RLS on, 3 policies, delete function has both the yoga and the new line, 0 rows
+    left. Security advisors: nothing new.
+- **App:**
+  - `src/lib/flexibility.ts` (scale, `checkinDue` every 28 days, `nextCheckin`, `mergeFlex`, `reachChange`, this
+    phone's copy `rozfit-flex`) and `src/lib/flexibility-repository.ts` (load, upsert with `user_id` passed).
+  - `FlexibilityCard` (Progress → Yoga): Rozi asks "Can you touch your toes?" when due, with 5 answers and the
+    safety line (no bouncing, stop if it hurts; seated version in pregnancy mode). Otherwise the last answer, the
+    change since the first check-in, a trend chart (2+ answers), the next date and "Answer now".
+  - Signed in, answers go to the account; before signing in they stay on this phone.
+- **Fixed in passing (from Phase 1):** "Delete my workout data" didn't clear this phone's yoga. New
+  `clearYogaDevice()` in `yoga.ts`: "Delete my workout data" now clears this phone's finished flows and check-in
+  answers; deleting the account also clears My flows and the pregnancy setting. The on-screen yoga numbers refresh
+  on the next app load after "Delete my workout data".
+  - **Deliberately not at sign-out:** sign-in moves workouts and weights into the account, but not yoga flows or
+    check-in answers made before signing in, and My flows live only on the phone. Clearing them at sign-out would
+    lose them. (Done the same day; see the next entry.)
+  - Also open: the data export (`buildDataExport`) doesn't include the yoga log or check-in answers yet.
+- **Checks:** 462 tests pass, type check and lint clean. Preview (375 px): the question card; answering "Ankles"
+  saved it and switched to "Last time you reached ankles… Rozi asks again around Dec 28"; with an older answer the
+  chart and "1 step further" showed. No console errors. Test entries removed afterwards.
+- **Phase 3 is complete.** Not done: Rozi AI's badge answer still lists strength badges only; check-in answers
+  aren't in Rozi AI's tools (kept at 17 on purpose).
+
+### 2026-11-30 · Yoga and check-ins from this phone move into the account
+
+- **No database change** (the existing owner-only rules cover these inserts).
+- **`src/lib/yoga-sync.ts` → `syncYogaToAccount(client, userId)`:**
+  - reads the phone's finished flows and "touch your toes?" answers first (a flow finished meanwhile is saved
+    directly, so it can't be sent twice), drops anything the database wouldn't accept (`cleanYogaEntries`, reach 1–5);
+  - compares with the account rows for exactly those dates and uploads only the gap: per date + flow + minutes, the
+    extra copies (`missingFromAccount`); answers only for days the account has none (`missingFlex`,
+    `ignoreDuplicates`), so an answer already in the account wins;
+  - returns true only when the account now has everything. Rows refused for good (Postgres 22xxx / 23xxx) count as
+    handled; connection or server errors return false.
+- **Owner note (`rozfit-yoga-owner`):** set to the account at sign-in. If this phone's yoga belongs to a different
+  account, it is neither uploaded nor shown (provider yoga log and `FlexibilityCard` both check `deviceYogaFor`).
+  Deleting the account removes the note.
+- **Provider:** one queue for every yoga upload (sign-in sync, each finished flow, the last sync at sign-out), so
+  two never run at once. Sign-in runs the sync after workouts and weights. Sign-out runs it once more (4 s at most)
+  and clears the phone's flows, answers and owner note (`clearSyncedYoga`) only if it returned true; offline,
+  sign-out still finishes and the phone keeps its copy. My flows stay on the phone.
+- **Safeguards added after the advisor's review:**
+  - **Never into the wrong account:** while someone is signed in, a finished flow is written to the phone only if the
+    phone's yoga is theirs (`deviceYogaFor`); otherwise it goes to the account only ("That flow didn't save" if that
+    fails), so it can't later be uploaded into the previous owner's account.
+  - **Deleted stays deleted across phones:** phone copies the account confirmed are marked `synced`
+    (`markFlowSynced` after each save, `markAllYogaSynced` after a full sync) and are never uploaded again;
+    `missingFromAccount` only sends unconfirmed copies. Signed in, confirmed copies aren't shown either (the account's
+    rows are). After a full sync, the phone's check-in answers are removed (the card reads the account).
+  - **Impossible dates** (e.g. 2026-02-30) are dropped before upload (`isRealDate`), so one bad row can't sink a
+    batch.
+- **Checks:** 465 tests pass (new: the gap count, confirmed copies not re-sent, impossible dates, another owner
+  skipped, and the whole sync against a fake account: only the missing flow and answer sent, answers leave the phone,
+  a second sync sends nothing, offline keeps the copy). Type check and lint clean. Pages load without errors.
+- **Not checked in the browser:** sign-in and sign-out need a real account; the preview runs signed out. To check on
+  a phone after deploying: do a flow and a check-in signed out, sign in, and see both on Progress; sign out and in
+  again and see nothing doubled.
+- **Still open:** the data export (`buildDataExport`) doesn't include the yoga log or check-in answers.
+
+### 2026-11-30 · Yoga Phase 4, part 1: voice cues (+ prompts for new poses and loops)
+
+- **No database change.**
+- **Voice cues** (`src/lib/voice.ts`, `cueText` in `yoga.ts`, `yoga-player.tsx`):
+  - speaker button in the flow and breathing players; off by default; remembered on this phone
+    (`rozfit-yoga-voice`, cleared with the account by `clearYogaDevice(true)`); hidden when the browser has no voice;
+  - flows: one line as each pose starts, 0.4 s after the chime: pose name and side, then how to do it (or the easier
+    version); "Switch sides" for the second side; "Last pose" before the final rest; said again after a pause or
+    when "Easier version" is chosen. Breathing: "Breathe in / Hold / Breathe out" at each phase;
+  - speech stops on pause, skip, previous, close, "It hurts · stop", finishing and when the player closes;
+  - iPhone only speaks after speech starts from a tap: the toggle and every Start tap on the Yoga tab unlock it.
+    Flows opened from a Rozi link start without a tap, so there the first cue needs the speaker tapped once.
+  - Uses the phone's own voice (sounds different per phone). Recorded lines can replace it later.
+- **Prompts** in `docs/YOGA_PLAN.md` → Phase 4: crow, side crow, wheel (woman and man, intermediate, with cautions)
+  and a 4-pose loop pilot (downward dog, tree, bridge, chair) as 3-panel strips. No code or data until pictures
+  arrive, so nothing without a picture ever shows.
+- **Prenatal:** waits for a qualified prenatal teacher's review; nothing built.
+- **Checks:** 466 tests pass (new: cue text for side, switching sides, easier version, last pose). Type check and lint
+  clean. Preview (375 px) with speech recorded instead of played: turning the voice on said "Low lunge, left side.
+  Reach your arms up…"; skipping said "Switch sides. Low lunge, right side…" then "Half splits, left side…"; pause
+  stopped speech; breathing said "Breathe in", "Hold"; close stopped speech; turned off, nothing more was said.
+  Not checked: how it actually sounds on a phone (especially iPhone from the home screen).
+
+### 2026-12-01 · Yoga Phase 4, part 2: crow, side crow, wheel and moving loops
+
+- **No database change.**
+- **Pictures received** (`~/Downloads/new yoga`, 20 files). Chosen and copied to `design/yoga-incoming/`:
+  crow (both), side crow (woman: "…Glowing Core-5"; man: the only one), wheel (both). The 6 other side-crow
+  versions are in `design/yoga-incoming/spare/`. The 8 loop strips are in `design/yoga-incoming/frames/`.
+- **`scripts/build-yoga.mjs`:**
+  - `node scripts/build-yoga.mjs <pose ids>` builds only those poses (so the 80 existing pictures weren't rewritten);
+  - `--frames`: each strip is cut into thirds (thin edges painted black so no divider survives), each panel gets the
+    same cut-out as the poses (with a smaller enclosed-gap size, 1200 px, for the smaller panels), and the 3 frames
+    of one pose and person share one crop box, so the body and the mat never jump. Writes
+    `public/yoga/frames/v1/{id}-{f|m}-{n}.webp` and `src/lib/yoga-frames.ts` (only poses with both people).
+  - `split-strip.mjs` was not used: its background limit (26) would have cut away dark hair and leggings.
+  - Checked on dark and light backgrounds: no specks in hair, no dark glow rim, no leftover black under the body.
+- **New poses** (`yoga-data.ts`, now 43): crow (`crow-pose`), side crow (`side-crow`, both sides), wheel
+  (`wheel-pose`). All intermediate, all avoid pregnancy plus wrists / shoulders / lower back etc. Library only: not in
+  any ready-made flow, the challenge or `FOCUS_POOLS` (so Rozi's custom flows never pick them).
+- **Loops** (`src/components/app/yoga-picture.tsx`, `yogaFrames` in `yoga.ts`): downward dog, tree, bridge, chair.
+  - Player: frames 1 → 2 → 3 once during "Get into it" (1.2 s each), then frame 3 stays for the whole hold. The
+    frames are drawn smaller than the stills, and the bridge still faces the other way, so the picture never switches
+    back to the still mid-pose. The next pose's frames load during the current one.
+  - Pose sheet: 1 → 2 → 3 → 2 → 1, like the moving stretches. Paused holds the frame; reduced motion shows the still.
+  - Reuses `loopOrder` and the reduced-motion hook from `move-loop.tsx` (now exported).
+  - A frame that fails to load (offline before it was ever seen; the service worker caches pictures as they're used,
+    not ahead) falls back to the still picture.
+- **Checks:** 467 tests pass (new: the 3 poses are intermediate, avoid pregnancy, have both pictures and appear in
+  no flow, challenge day or custom flow; every loop pose is real and has all frames for both people). Type check and
+  lint clean. Preview (375 px): crow and side crow in the library, crow's sheet picture loads; player on downward dog
+  showed frame 1 at 0.3 s, 2 at 1.5 s, 3 at 2.7 s, and frame 3 still during the hold; with reduced motion, bridge
+  showed only the still.
+- **Note:** crow's glowing wrists look a little like bracelets; kept, as they mark where the weight goes.
+- **Bridge mirrored** (owner: "Yes, mirror it"): the bridge strips were drawn facing left while the bridge pictures
+  face right. `build-yoga.mjs` now mirrors the poses listed in `MIRROR` (just `bridge-pose`) after the cut-out, so
+  the loop faces the same way as the library picture. Rebuilt with `--frames`; checked side by side.
+- The preview's console still lists compile errors from 2026-11-30, from the moment three functions were missing
+  in `yoga.ts`; the current build compiles cleanly.
+
+### 2026-12-01 · Yoga: "Watch a video" on every pose
+
+- **No database change.**
+- Every pose sheet on the Yoga tab now has **Watch a video (YouTube)**, the same button stretches and moves already
+  have. It opens a YouTube search in a new tab for the pose's English and Sanskrit name ("Tree pose Vrikshasana yoga
+  pose tutorial for beginners"; "for beginners" only on beginner poses), with the note that those videos aren't
+  checked by RozFit and the steps and cautions come first.
+- `YOGA_VIDEOS` in `yoga.ts` works like `MOBILITY_VIDEOS`: paste a YouTube address for a pose id after watching it and
+  checking it matches; that video then plays inside RozFit (privacy-friendly youtube-nocookie player) instead of the
+  search. Empty for now: no link is ever invented.
+- `MoveVideo` now uses a shared `VideoLink` (`move-video.tsx`), so stretches and yoga use one button. Stretch sheets
+  checked: their button still opens the same search.
+- **Checks:** 468 tests pass (new: search address and wording, beginner wording, a pinned video plays in the app).
+  Type check and lint clean. Preview: Tree pose's button opens the search in a new tab (`noopener noreferrer`).
+
+### 2026-12-01 · Yoga in the data export, and in Rozi's badge answer
+
+- **No database change.**
+- **Export** (Settings → Your data → Download; `buildDataExport` in `account-data.ts`, `DataCard` in
+  `account-cards.tsx`): the file now has a `yoga` section:
+  - `finishedFlows` (date, flow, minutes; this phone + the account, oldest first),
+  - `flexibilityCheckIns` (date, reach 1–5; this phone + the account),
+  - `savedFlowsOnThisPhone` (My flows: title, steps, saved at).
+  Download now waits for the account's check-in answers before building the file.
+- **Rozi AI badges** (`get_achievements` in `src/lib/rozi-ai/tools.ts`): the same badges as Progress. Yoga badges
+  (First flow, 7-day yoga streak, 100 yoga minutes, 30-day challenge) join once the person has done yoga or chose
+  Yoga / Both; yoga-only people get the yoga badges only. `loadOwnTrainingData` now reads `flow_id` and `minutes`
+  from `yoga_sessions` too (`yogaLog`, still owner-only through the person's own sign-in), and `roziContext` passes
+  it on. The tool count is unchanged (17).
+- **Checks:** 470 tests pass (new: the export's yoga section; Rozi's badges for strength-only, yoga and yoga-only),
+  including the Rozi privacy test. Type check and lint clean. Preview: the downloaded file (captured in the page, not
+  saved) has the `yoga` section with the saved "Hips flow".
+- **Not checked:** Rozi's answer in a real chat (needs a signed-in account with the AI keys).
+
+### 2026-12-01 · Rozi "champ" profile picture, and an even-sized yoga icon
+
+- **No database change** (profile pictures are saved as `face:<name>`, which the existing check already allows).
+- **New Rozi face `champ`:** the standing Rozi with the "R" headband (`~/Downloads/new rozi/Rozi’s Cheerful Victory
+  Pose.png` → `design/rozi-incoming/avatars/avatar-champ.png` → `public/rozi/faces/v1/champ.webp`). Added to
+  `ROZI_FACES` after "strong"; shows in Profile → Change your picture → Rozi faces. `scripts/build-avatars.mjs` now
+  takes names (`node scripts/build-avatars.mjs champ`) so the other faces weren't rewritten.
+- **Dock lotus:** the lotus drawing filled only 16 × 12.5 of its 24 grid, so it looked smaller than the other dock
+  icons. `LotusIcon` now uses a tighter view box (20.2, centred on the drawing) with the stroke thinned by the same
+  factor. Measured in the dock (375 px): lotus 17.4 px wide vs 16.5–18.5 for the others. Also applies on yoga posts
+  and the Train together yoga card.

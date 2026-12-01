@@ -4646,3 +4646,178 @@ img.coach-rozi { flex: none; width: 56px; height: 56px; }
 .missed-label { padding-right: 0; }
 .missed-reasons .missed-tile:last-child:nth-child(odd) { display: flex; min-height: 58px; }
 .missed-reasons { grid-auto-rows: auto; }
+
+/* Phone dock option C (2026-11-26): even tabs in the glass bar, Rozi in his own round glass button on the right.
+   The round button matches the bar's height so both read as one family (the old raised 62 px circle looked too big). */
+@media (max-width: 700px) {
+  .mobile-nav .dock-pill { min-height: 64px; }
+  .mobile-nav a.dock-round.dock-rozi { width: 66px; height: 66px; overflow: hidden; }
+  .mobile-nav a.dock-rozi img { width: 48px; height: 48px; }
+  .mobile-nav a.dock-rozi.active img { box-shadow: 0 0 0 2px var(--accent); }
+}
+
+/* Yoga tab (Phase 1, 2026-11-26, yoga-screen.tsx / yoga-player.tsx). Calm mint accent (--tint) instead of coral. */
+.yoga-page { display: grid; gap: 14px; width: 100%; max-width: 760px; }
+.yoga-hero { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 18px 8px !important; overflow: hidden; background: linear-gradient(150deg, var(--tint-soft), transparent 70%), var(--surface-solid) !important; }
+.yoga-hero h2 { margin: 2px 0 4px; color: var(--ink); font-size: var(--text-3xl); letter-spacing: -.4px; line-height: 1.1; }
+.yoga-hero p { margin: 0 0 10px; color: var(--muted); font-size: var(--text-base); }
+.yoga-hero img { width: 128px; height: 128px; flex: none; object-fit: contain; align-self: flex-end; }
+.yoga-eyebrow { color: var(--tint-ink); font-size: var(--text-sm); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.yoga-safety { display: flex; align-items: flex-start; gap: 10px; padding: 12px 12px 12px 14px; border-radius: var(--radius-md); color: var(--ink); background: var(--tint-soft); }
+.yoga-safety svg { width: 20px; height: 20px; flex: none; margin-top: 2px; color: var(--tint-ink); }
+.yoga-safety p { flex: 1; margin: 0; font-size: var(--text-md); line-height: 1.5; }
+.yoga-safety .icon-button { width: 32px; height: 32px; }
+.yoga-section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.yoga-section-head h3 { margin: 0; color: var(--ink); font-size: var(--text-xl); }
+.yoga-count { color: var(--muted); font-size: var(--text-sm); font-weight: 700; }
+.yoga-time button { min-height: 36px; padding: 0 12px; font-size: var(--text-sm); }
+.yoga-breaths { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.yoga-breath { display: flex; align-items: center; gap: 12px; padding: 14px !important; border: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.yoga-breath > span:last-child { display: grid; gap: 2px; min-width: 0; }
+.yoga-breath strong { font-size: var(--text-base); }
+.yoga-breath small { color: var(--muted); font-size: var(--text-sm); line-height: 1.4; }
+.yoga-breath-icon { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; color: var(--tint-ink); background: var(--tint-soft); }
+.yoga-breath-icon svg { width: 22px; height: 22px; }
+.yoga-flows { display: grid; gap: 10px; }
+.yoga-flow { display: flex; align-items: center; gap: 12px; padding: 12px !important; border: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.yoga-flow img { width: 84px; height: 84px; flex: none; object-fit: contain; border-radius: var(--radius-md); background: var(--tint-soft); }
+.yoga-flow-text { display: grid; gap: 2px; min-width: 0; }
+.yoga-flow-text small { color: var(--tint-ink); font-size: var(--text-xs); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.yoga-flow-text strong { font-size: var(--text-lg); }
+.yoga-flow-text > span { color: var(--muted); font-size: var(--text-md); line-height: 1.4; }
+.yoga-flow-text em { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-2); font-size: var(--text-sm); font-style: normal; font-weight: 700; }
+.yoga-flow-text em svg { width: 14px; height: 14px; }
+.yoga-search { display: flex; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface-2); }
+.yoga-search svg { width: 18px; height: 18px; flex: none; color: var(--muted); }
+:root .yoga-search.yoga-search input:not([type="range"]):not([type="checkbox"]):not([type="radio"]) { flex: 1; min-width: 0; height: 46px; padding: 0; border: 0 !important; background: transparent !important; box-shadow: none; font-size: var(--text-lg); }
+.yoga-search input:focus-visible { outline: none !important; }
+.yoga-search:focus-within { box-shadow: 0 0 0 3px var(--tint-soft); }
+.yoga-poses { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.yoga-pose { display: grid; gap: 2px; padding: 8px 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-lg); color: var(--ink); background: var(--surface-2); font: inherit; text-align: left; cursor: pointer; }
+.yoga-pose img { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; border-radius: var(--radius-md); background: linear-gradient(160deg, var(--tint-soft), transparent); }
+.yoga-pose strong { padding: 4px 4px 0; font-size: var(--text-md); line-height: 1.25; }
+.yoga-pose small { padding: 0 4px; color: var(--muted); font-size: var(--text-xs); }
+.yoga-empty { grid-column: 1 / -1; margin: 0; padding: 18px; color: var(--muted); text-align: center; }
+.yoga-pregnant { margin-top: 6px; padding: 14px; border-radius: var(--radius-md); background: var(--surface-2); }
+.yoga-sheet-picture { margin: 6px 0 10px; border-radius: var(--radius-lg); background: linear-gradient(160deg, var(--tint-soft), transparent); }
+.yoga-sheet-picture img { display: block; width: 100%; height: auto; }
+.yoga-sheet h3 { margin: 14px 0 6px; color: var(--ink); font-size: var(--text-lg); }
+.yoga-sheet p { margin: 8px 0; color: var(--ink-2); font-size: var(--text-base); line-height: 1.5; }
+.yoga-targets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.yoga-targets span { padding: 4px 10px; border-radius: var(--radius-pill); color: var(--tint-ink); background: var(--tint-soft); font-size: var(--text-sm); font-weight: 700; }
+.yoga-how { margin: 0; padding-left: 20px; color: var(--ink-2); font-size: var(--text-base); line-height: 1.55; }
+.yoga-avoid { display: grid; gap: 4px; margin-top: 12px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--surface-2); }
+.yoga-avoid strong { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); }
+.yoga-avoid strong svg { width: 17px; height: 17px; color: var(--accent); }
+.yoga-avoid ul { margin: 0; padding-left: 20px; color: var(--ink-2); font-size: var(--text-md); }
+.yoga-avoid p { margin: 2px 0 0; font-size: var(--text-md); }
+/* Player */
+.yoga-player .player-picture.yoga-picture { background: linear-gradient(160deg, var(--tint-soft), transparent); }
+.yoga-player .player-ring .value { stroke: var(--tint); }
+.yoga-sanskrit { color: var(--muted); font-size: var(--text-md); font-weight: 600; }
+.yoga-player-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; }
+.yoga-player-links .text-button { font-size: var(--text-md); }
+.yoga-pain { color: var(--danger-ink) !important; }
+.yoga-next { margin: 8px 0 0; color: var(--muted); font-size: var(--text-sm); font-weight: 700; text-align: center; }
+.yoga-player .player-done img { width: 170px; height: 170px; object-fit: contain; }
+/* Breathing */
+.breath-card .player-top { align-items: center; }
+.breath-title { flex: 1; color: var(--ink); font-size: var(--text-lg); text-align: center; }
+.breath-rozi { position: relative; display: grid; place-items: center; width: min(280px, 80vw); aspect-ratio: 1; margin: 18px auto 6px; }
+.breath-rozi img { position: relative; width: 78%; height: auto; transition: transform var(--breath-time, 4s) ease-in-out; }
+.breath-rozi.in img { transform: scale(1.08); }
+.breath-rozi.out img { transform: scale(.92); }
+.breath-ring { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, var(--tint-soft) 40%, transparent 70%); transition: transform var(--breath-time, 4s) ease-in-out; }
+.breath-rozi.in .breath-ring { transform: scale(1.12); }
+.breath-rozi.out .breath-ring { transform: scale(.85); }
+.breath-words { display: grid; justify-items: center; gap: 2px; margin-bottom: 12px; }
+.breath-words strong { color: var(--ink); font-size: var(--text-3xl); }
+.breath-words span { color: var(--tint-ink); font-size: var(--text-2xl); font-weight: 800; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .breath-rozi img, .breath-ring { transition: none; } }
+.yoga-time { width: 100%; }
+.yoga-time button { flex: 1; white-space: nowrap; }
+.yoga-groups { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.yoga-groups::-webkit-scrollbar { display: none; }
+.yoga-groups > button { flex: none; padding: 0 16px; white-space: nowrap; }
+.yoga-sanskrit { display: block; margin-top: 2px; }
+.breath-card .player-controls { justify-content: center; }
+/* Rozi's yoga suggestion card (Phase 2): same card as the mobility one, with Rozi on a mint tile. */
+.yoga-suggest .suggest-art { background: var(--tint-soft); }
+.yoga-suggest .suggest-art img { width: 100%; height: 100%; object-fit: contain; }
+.yoga-suggest .suggest-copy small { color: var(--tint-ink); }
+/* Today's yoga card (Phase 2): main card for yoga-only people, extra card on yoga days for "Both". */
+.yoga-today { position: relative; display: grid; gap: 12px; overflow: hidden; background: linear-gradient(150deg, var(--tint-soft), transparent 70%), var(--surface-solid); }
+.yoga-today-rozi { position: absolute; top: 10px; right: 8px; width: 108px; height: 108px; object-fit: contain; }
+.yoga-today-copy { display: grid; gap: 4px; padding-right: 110px; min-height: 96px; }
+.yoga-today-tag { margin: 0; color: var(--tint-ink); font-size: var(--text-sm); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.yoga-today h3 { margin: 0; color: var(--ink); font-size: var(--text-3xl); letter-spacing: -.4px; line-height: 1.1; }
+.yoga-today-meta { margin: 0; color: var(--muted); font-size: var(--text-base); line-height: 1.45; }
+.yoga-today-cta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; }
+.yoga-today-cta svg { width: 18px; height: 18px; }
+/* Rozi's custom flow preview and My flows (Yoga Phase 2). */
+.yoga-preview-list { display: grid; gap: 8px; margin: 12px 0; padding: 0; list-style: none; max-height: 42vh; overflow-y: auto; }
+.yoga-preview-list li { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: var(--radius-md); background: var(--surface-2); }
+.yoga-preview-list img { width: 52px; height: 52px; flex: none; object-fit: contain; border-radius: var(--radius-sm); background: var(--tint-soft); }
+.yoga-preview-list span { display: grid; min-width: 0; }
+.yoga-preview-list strong { color: var(--ink); font-size: var(--text-base); }
+.yoga-preview-list small { color: var(--muted); font-size: var(--text-sm); }
+.yoga-preview-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.yoga-preview-actions .button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.yoga-preview-actions svg { width: 17px; height: 17px; }
+.yoga-preview-note { margin: 10px 0 0 !important; color: var(--muted) !important; font-size: var(--text-sm) !important; text-align: center; }
+.yoga-mine { display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 12px !important; }
+.yoga-mine-open { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; padding: 4px 0; border: 0; color: var(--ink); background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.yoga-mine-open > span:last-child { display: grid; min-width: 0; }
+.yoga-mine-open strong { font-size: var(--text-base); }
+.yoga-mine-open small { color: var(--muted); font-size: var(--text-sm); }
+
+/* Yoga Phase 3 (2026-11-30): 30-day challenge card on the Yoga tab, yoga stats on Progress. */
+.yoga-challenge { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: center; margin-bottom: 18px; }
+.yoga-challenge img { width: 84px; height: 84px; object-fit: contain; }
+.yoga-challenge-copy { display: grid; gap: 4px; min-width: 0; }
+.yoga-challenge-copy h3 { margin: 0; font-size: var(--text-lg); }
+.yoga-challenge-copy p { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+.yoga-challenge-bar { overflow: hidden; height: 8px; margin-top: 4px; border-radius: var(--radius-pill); background: var(--surface-2); }
+.yoga-challenge-bar span { display: block; height: 100%; border-radius: inherit; background: var(--tint); transition: width 0.4s ease; }
+.yoga-challenge-cta { grid-column: 1 / -1; justify-content: center; }
+.yoga-challenge-wait { grid-column: 1 / -1; margin: 4px 0 0; color: var(--muted); font-size: var(--text-sm); text-align: center; }
+.yoga-progress { display: grid; gap: 12px; }
+.yoga-progress-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.yoga-progress-stats div { display: grid; gap: 2px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--tint-soft); }
+.yoga-progress-stats small { color: var(--muted); font-size: var(--text-xs); }
+.yoga-progress-stats strong { color: var(--tint-ink); font-size: var(--text-lg); }
+.yoga-progress-fav { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+/* Yoga Phase 3 part 2: yoga posts in the feed; the post sheet opens above the yoga player. */
+.player-backdrop ~ .modal-backdrop { z-index: 1010; }
+.yoga-post-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--tint-soft); }
+.yoga-post-icon { display: grid; flex: none; width: 40px; height: 40px; place-items: center; border-radius: var(--radius-pill); color: var(--tint-ink); background: var(--surface-2); }
+.yoga-post-icon svg { width: 22px; height: 22px; }
+.yoga-post-card > span:last-child { display: grid; gap: 1px; min-width: 0; }
+.yoga-post-card small { color: var(--tint-ink); font-size: var(--text-xs); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.yoga-post-card strong { font-size: var(--text-base); }
+.yoga-post-card em { color: var(--muted); font-size: var(--text-sm); font-style: normal; }
+/* Yoga Phase 3 part 2: "Yoga together today" on Train together. */
+.buddy-yoga { display: grid; gap: 12px; }
+.buddy-yoga-flow { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radius-md); color: var(--ink); background: var(--tint-soft); text-decoration: none; }
+.buddy-yoga-flow > span:nth-child(2) { display: grid; flex: 1; min-width: 0; }
+.buddy-yoga-flow small { color: var(--muted); font-size: var(--text-sm); }
+.buddy-yoga-start { padding: 6px 14px; border-radius: var(--radius-pill); color: var(--tint-ink); background: var(--surface-2); font-size: var(--text-sm); font-weight: 700; }
+.buddy-yoga-who { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.buddy-yoga-who li { display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: var(--radius-pill); background: var(--surface-2); font-size: var(--text-sm); }
+.buddy-yoga-who li.done { color: var(--tint-ink); background: var(--tint-soft); }
+.buddy-yoga-who li svg { width: 16px; height: 16px; }
+.buddy-yoga-who small { color: var(--muted); font-size: var(--text-xs); }
+/* Yoga Phase 3 part 3: monthly "touch your toes?" check-in on Progress. */
+.flex-card { display: grid; gap: 12px; }
+.flex-ask { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; }
+.flex-ask img { width: 84px; height: 84px; object-fit: contain; }
+.flex-ask h3 { margin: 2px 0 4px; font-size: var(--text-lg); }
+.flex-ask p { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+.flex-options { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.flex-option { display: grid; justify-items: center; gap: 6px; padding: 10px 4px; border: 1px solid var(--line); border-radius: var(--radius-md); color: var(--ink); background: var(--surface-2); font: inherit; font-size: var(--text-xs); font-weight: 600; cursor: pointer; }
+.flex-option.selected, .flex-option:hover { border-color: var(--tint); color: var(--tint-ink); background: var(--tint-soft); }
+.flex-dot { display: grid; width: 28px; height: 28px; place-items: center; border-radius: var(--radius-pill); color: var(--tint-ink); background: var(--tint-soft); font-size: var(--text-sm); }
+.flex-summary { margin: 0; font-size: var(--text-md); }
+/* Yoga pose sheet: "Watch a video" (2026-12-01), the same button as stretches. */
+.yoga-video { display: grid; gap: 6px; margin-top: 12px; }
+.yoga-video small { color: var(--muted); font-size: var(--text-xs); }

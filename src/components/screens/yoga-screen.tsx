@@ -1,0 +1,284 @@
+"use client";
+
+/* eslint-disable @next/next/no-img-element -- static pose and Rozi pictures, sized by CSS */
+import { useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { YogaSuggestionCard } from "@/components/app/yoga-suggestion";
+import { YogaPicture } from "@/components/app/yoga-picture";
+import { VideoLink } from "@/components/app/move-video";
+import { Bookmark, Clock, Play, Search, ShieldAlert, Sparkles, Trash2, Wind, X } from "lucide-react";
+import { useFitTrack } from "@/components/app/fit-track-provider";
+import { BreathingPlayer, YogaPlayer } from "@/components/app/yoga-player";
+import { SheetGrip } from "@/components/ui/sheet-grip";
+import { useScrollLock } from "@/components/app/use-scroll-lock";
+import { primeSpeech, readVoice } from "@/lib/voice";
+import {
+  BREATH_PATTERNS, poseVideo, CHALLENGE_DAYS, challengeFlow, challengeProgress, CAUTION_LABELS, GOAL_LABELS, GROUP_LABELS, YOGA_FLOWS, YOGA_POSES, flowMinutes, flowsDoneOn, posePicture, readPregnant, safeFlow,
+  savePregnant, yogaBody, cleanFlowTitle, decodeFlowSteps, deleteMyFlow, readMyFlows, saveMyFlow, yogaPose, type SavedFlow, type BreathPattern, type YogaFlow, type YogaGroup, type YogaPose,
+} from "@/lib/yoga";
+
+const FLOW_ROZI: Record<YogaFlow["goal"], string> = { wake: "/rozi/yoga-tree.webp", desk: "/rozi/yoga-breathe-in.webp", hips: "/rozi/yoga-done.webp", full: "/rozi/yoga-challenge.webp", bed: "/rozi/yoga-bedtime.webp" };
+const TIME_FILTERS = [0, 5, 10, 20] as const;
+const GROUPS: Array<YogaGroup | "all"> = ["all", "standing", "kneeling", "front", "seated", "back"];
+const SAFETY_SEEN_KEY = "rozfit-yoga-safety-seen";
+const GROUP_CHIPS: Record<YogaGroup, string> = { standing: "Standing", kneeling: "Kneeling", front: "On front", seated: "Seated", back: "On back" };
+
+/**
+ * Yoga tab (Phase 1, 2026-11-26; docs/YOGA_PLAN.md). Its own space, separate from Stretch & mobility:
+ * a calm header with Rozi, breathing, ready-made flows (filter by time), and the pose library.
+ * Pictures follow the person's figure setting (male, or female for female and neutral).
+ */
+/** Voice cues on iPhone need speech started from the tap that opens the player (Phase 4). */
+function unlockVoice() { if (readVoice()) primeSpeech(); }
+
+export function YogaScreen() {
+  const { currentDate, figure, yogaLog } = useFitTrack();
+  const body = yogaBody(figure);
+  const [minutes, setMinutes] = useState<(typeof TIME_FILTERS)[number]>(0);
+  const [group, setGroup] = useState<YogaGroup | "all">("all");
+  const [query, setQuery] = useState("");
+  const [pregnant, setPregnant] = useState(false);
+  const [safetySeen, setSafetySeen] = useState(true);
+  const [doneToday, setDoneToday] = useState(0);
+  const [flow, setFlow] = useState<YogaFlow | null>(null);
+  const [breath, setBreath] = useState<BreathPattern | null>(null);
+  const [pose, setPose] = useState<YogaPose | null>(null);
+  const [preview, setPreview] = useState<YogaFlow | null>(null);
+  const [myFlows, setMyFlows] = useState<SavedFlow[]>([]);
+  const params = useSearchParams();
+  const router = useRouter();
+
+  // Opened from Rozi's suggestion (?flow=… or ?breath=…): start it straight away, then tidy the address.
+  useEffect(() => {
+    const flowId = params.get("flow");
+    const breathId = params.get("breath");
+    const custom = params.get("custom");
+    if (!flowId && !breathId && !custom) return;
+    const timer = window.setTimeout(() => {
+      // A flow Rozi made (?custom=…&title=…): checked strictly, then shown as a preview to start or save.
+      const steps = decodeFlowSteps(custom);
+      if (steps) setPreview({ id: "rozi-custom", title: cleanFlowTitle(params.get("title")), goal: "full", level: "beginner", blurb: "A flow Rozi made for you.", steps });
+      const found = flowId ? YOGA_FLOWS.find((item) => item.id === flowId) : undefined;
+      if (found) setFlow(safeFlow(found, readPregnant()));
+      const pattern = breathId ? BREATH_PATTERNS.find((item) => item.id === breathId) : undefined;
+      if (pattern) setBreath(pattern);
+      router.replace("/yoga", { scroll: false });
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [params, router]);
+
+  // Device-only settings load after the first paint (the server can't read them).
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setPregnant(readPregnant());
+      try { setSafetySeen(window.localStorage.getItem(SAFETY_SEEN_KEY) === "1"); } catch { setSafetySeen(false); }
+      setDoneToday(flowsDoneOn(currentDate).reduce((total, item) => total + item.minutes, 0));
+      setMyFlows(readMyFlows());
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [currentDate]);
+
+  const flows = useMemo(() => YOGA_FLOWS.map((item) => safeFlow(item, pregnant))
+    .filter((item) => !minutes || Math.abs(flowMinutes(item) - minutes) <= (minutes === 20 ? 5 : 2)), [minutes, pregnant]);
+  const poses = useMemo(() => {
+    const words = query.trim().toLowerCase();
+    return YOGA_POSES.filter((item) => (group === "all" || item.group === group)
+      && (!pregnant || !item.avoid.includes("pregnancy"))
+      && (!words || `${item.name} ${item.sanskrit ?? ""} ${item.targets.join(" ")}`.toLowerCase().includes(words)));
+  }, [group, query, pregnant]);
+
+  return (
+    <section className="yoga-page">
+      <header className="panel yoga-hero">
+        <div>
+          <span className="yoga-eyebrow">Yoga</span>
+          <h2>Breathe, move, unwind</h2>
+          <p>{doneToday ? `${doneToday} minutes of yoga today. Lovely.` : "Pick a flow and follow along, pose by pose."}</p>
+        </div>
+        <img src="/rozi/yoga-tree.webp" alt="" width={140} height={140} />
+      </header>
+
+      <YogaSuggestionCard />
+
+      <ChallengeCard log={yogaLog} today={currentDate} onStart={(item) => { unlockVoice(); setFlow(safeFlow(item, pregnant)); }} />
+
+      {!safetySeen && <div className="yoga-safety" role="note">
+        <ShieldAlert aria-hidden="true" />
+        <p><strong>Move within comfort.</strong> Never force a stretch. If something hurts, stop: pain means stop, every time.</p>
+        <button type="button" className="icon-button" aria-label="Got it" onClick={() => { setSafetySeen(true); try { window.localStorage.setItem(SAFETY_SEEN_KEY, "1"); } catch { /* shown again next time */ } }}><X aria-hidden="true" /></button>
+      </div>}
+
+      <div className="yoga-section-head"><h3>Breathe</h3></div>
+      <div className="yoga-breaths">
+        {BREATH_PATTERNS.map((pattern) => (
+          <button key={pattern.id} type="button" className="panel yoga-breath" onClick={() => { unlockVoice(); setBreath(pattern); }}>
+            <span className="yoga-breath-icon"><Wind aria-hidden="true" /></span>
+            <span><strong>{pattern.title}</strong><small>{pattern.blurb}</small></span>
+          </button>
+        ))}
+      </div>
+
+      <div className="yoga-section-head">
+        <h3>Flows</h3>
+        <div className="segmented yoga-time" role="radiogroup" aria-label="Flow length">
+          {TIME_FILTERS.map((value) => <button key={value} type="button" role="radio" aria-checked={minutes === value} className={minutes === value ? "selected" : ""} onClick={() => setMinutes(value)}>{value ? `${value} min` : "All"}</button>)}
+        </div>
+      </div>
+      <div className="yoga-flows">
+        {flows.map((item) => (
+          <button key={item.id} type="button" className="panel yoga-flow" onClick={() => { unlockVoice(); setFlow(item); }}>
+            <img src={FLOW_ROZI[item.goal]} alt="" width={84} height={84} />
+            <span className="yoga-flow-text">
+              <small>{GOAL_LABELS[item.goal]}</small>
+              <strong>{item.title}</strong>
+              <span>{item.blurb}</span>
+              <em><Clock aria-hidden="true" /> {flowMinutes(item)} min · {item.steps.length} poses</em>
+            </span>
+          </button>
+        ))}
+        {!flows.length && <p className="yoga-empty">No flow that long yet. Try another time.</p>}
+      </div>
+
+      {myFlows.length > 0 && <>
+        <div className="yoga-section-head"><h3>My flows</h3></div>
+        <div className="yoga-flows">
+          {myFlows.map((item) => {
+            const steps = decodeFlowSteps(item.steps) ?? [];
+            const flowOf: YogaFlow = { id: item.id, title: item.title, goal: "full", level: "beginner", blurb: "", steps };
+            return (
+              <div key={item.id} className="panel yoga-mine">
+                <button type="button" className="yoga-mine-open" onClick={() => { unlockVoice(); setFlow(safeFlow(flowOf, pregnant)); }}>
+                  <span className="yoga-breath-icon"><Sparkles aria-hidden="true" /></span>
+                  <span><strong>{item.title}</strong><small>{flowMinutes(flowOf)} min · {new Set(steps.map((step) => step.pose)).size} poses</small></span>
+                </button>
+                <button type="button" className="icon-button" aria-label={`Delete ${item.title}`} onClick={() => setMyFlows(deleteMyFlow(item.id))}><Trash2 aria-hidden="true" /></button>
+              </div>
+            );
+          })}
+        </div>
+      </>}
+
+      <div className="yoga-section-head"><h3>Pose library</h3><span className="yoga-count">{poses.length} poses</span></div>
+      <label className="yoga-search"><Search aria-hidden="true" /><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search poses or body parts" aria-label="Search poses" /></label>
+      <div className="library-chips yoga-groups" role="radiogroup" aria-label="Pose group">
+        {GROUPS.map((value) => <button key={value} type="button" role="radio" aria-checked={group === value} className={group === value ? "selected" : ""} onClick={() => setGroup(value)}>{value === "all" ? "All" : GROUP_CHIPS[value]}</button>)}
+      </div>
+      <div className="yoga-poses">
+        {poses.map((item) => (
+          <button key={item.id} type="button" className="yoga-pose" onClick={() => setPose(item)}>
+            <img src={posePicture(item.id, body)} alt="" width={720} height={720} loading="lazy" />
+            <strong>{item.name}</strong>
+            <small>{item.targets.join(" · ")}</small>
+          </button>
+        ))}
+        {!poses.length && <p className="yoga-empty">No pose matches that. Try another word.</p>}
+      </div>
+
+      <label className="settings-toggle-row yoga-pregnant">
+        <span><strong>I’m pregnant</strong><small>Hides poses that aren’t safe in pregnancy, in flows and the library. Check with your doctor or midwife before starting.</small></span>
+        <button type="button" role="switch" aria-checked={pregnant} aria-label="I’m pregnant" className={`toggle ${pregnant ? "on" : ""}`} onClick={() => { setPregnant(!pregnant); savePregnant(!pregnant); }}><span /></button>
+      </label>
+
+      {flow && <YogaPlayer flow={flow} body={body} date={currentDate} onClose={() => { setFlow(null); setDoneToday(flowsDoneOn(currentDate).reduce((total, item) => total + item.minutes, 0)); }} />}
+      {breath && <BreathingPlayer pattern={breath} onClose={() => setBreath(null)} />}
+      {pose && <PoseSheet pose={pose} body={body} onClose={() => setPose(null)} />}
+      {preview && <FlowPreview flow={safeFlow(preview, pregnant)} body={body} pregnant={pregnant}
+        onStart={(item) => { unlockVoice(); setPreview(null); setFlow(item); }}
+        onSave={(item) => { setMyFlows(saveMyFlow(item.title, item.steps)); }}
+        onClose={() => setPreview(null)} />}
+    </section>
+  );
+}
+
+/** A pose's page, as a sheet: big picture, how to do it, what to feel, breath, easier version and cautions. */
+/**
+ * 30-day beginner challenge (Phase 3, 2026-11-30): one flow a day, 5 → 15 minutes, beginner poses only. Each day opens
+ * the day after the last one was finished; finishing all 30 earns the "30-day challenge" badge.
+ */
+function ChallengeCard({ log, today, onStart }: { log: Parameters<typeof challengeProgress>[0]; today: string; onStart: (flow: YogaFlow) => void }) {
+  const progress = challengeProgress(log, today);
+  const next = progress.next ? challengeFlow(progress.next) : undefined;
+  return (
+    <section className="panel yoga-challenge" aria-labelledby="yoga-challenge-title">
+      <img src={progress.finished ? "/rozi/yoga-done.webp" : "/rozi/yoga-challenge.webp"} alt="" width={96} height={96} />
+      <div className="yoga-challenge-copy">
+        <span className="yoga-eyebrow">30-day beginner challenge</span>
+        <h3 id="yoga-challenge-title">{progress.finished ? "You did all 30 days!" : progress.done ? `Day ${progress.done} of ${CHALLENGE_DAYS} done` : "A little yoga every day"}</h3>
+        <p>{progress.finished ? "The badge is yours. Keep going with any flow you like." : next ? `Next: ${next.title} · ${flowMinutes(next)} min` : ""}</p>
+        <div className="yoga-challenge-bar" role="progressbar" aria-label="Challenge progress" aria-valuemin={0} aria-valuemax={CHALLENGE_DAYS} aria-valuenow={progress.done}><span style={{ width: `${(progress.done / CHALLENGE_DAYS) * 100}%` }} /></div>
+      </div>
+      {next && (progress.unlocked
+        ? <button type="button" className="button button-primary yoga-challenge-cta" onClick={() => onStart(next)}><Play aria-hidden="true" /> {progress.done ? `Start day ${progress.next}` : "Start day 1"}</button>
+        : <p className="yoga-challenge-wait">Day {progress.next} opens tomorrow. One day at a time.</p>)}
+    </section>
+  );
+}
+
+function PoseSheet({ pose, body, onClose }: { pose: YogaPose; body: "f" | "m"; onClose: () => void }) {
+  const video = poseVideo(pose);
+  useScrollLock();
+  return (
+    <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section className="exercise-modal yoga-sheet" role="dialog" aria-modal="true" aria-labelledby="yoga-pose-title">
+        <SheetGrip onClose={onClose} />
+        <button className="modal-close" aria-label="Close" onClick={onClose}>×</button>
+        <div className="yoga-sheet-picture"><YogaPicture poseId={pose.id} body={body} alt={pose.name} mode="loop" /></div>
+        <span className="modal-kicker">{GROUP_LABELS[pose.group]} · {pose.level === "beginner" ? "Beginner" : "Intermediate"}{pose.sides ? " · each side" : ""}</span>
+        <h2 id="yoga-pose-title">{pose.name}</h2>
+        {pose.sanskrit && <p className="modal-subtitle">{pose.sanskrit}</p>}
+        <div className="yoga-targets">{pose.targets.map((target) => <span key={target}>{target}</span>)}</div>
+        <h3>How to do it</h3>
+        <ol className="yoga-how">{pose.how.map((line) => <li key={line}>{line}</li>)}</ol>
+        <p><strong>Feel:</strong> {pose.feel}</p>
+        <p><strong>Breathe:</strong> {pose.breath}</p>
+        <p><strong>Easier:</strong> {pose.easier}</p>
+        {pose.avoid.length > 0 && <div className="yoga-avoid">
+          <strong><ShieldAlert aria-hidden="true" /> Take care if you have</strong>
+          <ul>{pose.avoid.map((item) => <li key={item}>{CAUTION_LABELS[item]}</li>)}</ul>
+          {pose.avoidNote && <p>{pose.avoidNote}</p>}
+        </div>}
+        <div className="yoga-video">
+          <VideoLink video={video} name={pose.name} />
+          {!video.curated && <small>Opens a YouTube search in a new tab. Those videos aren’t checked by RozFit; the steps and cautions above come first.</small>}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+
+/**
+ * A flow Rozi made, before anything happens: every pose with its side and hold, the total time, and two choices.
+ * This is the approval step: nothing starts or saves until the person taps.
+ */
+function FlowPreview({ flow, body, pregnant, onStart, onSave, onClose }: { flow: YogaFlow; body: "f" | "m"; pregnant: boolean; onStart: (flow: YogaFlow) => void; onSave: (flow: YogaFlow) => void; onClose: () => void }) {
+  const [saved, setSaved] = useState(false);
+  useScrollLock();
+  return (
+    <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section className="exercise-modal yoga-sheet" role="dialog" aria-modal="true" aria-labelledby="yoga-preview-title">
+        <SheetGrip onClose={onClose} />
+        <button className="modal-close" aria-label="Close" onClick={onClose}>×</button>
+        <span className="modal-kicker">Rozi made this for you</span>
+        <h2 id="yoga-preview-title">{flow.title}</h2>
+        <p className="modal-subtitle">{flowMinutes(flow)} min · {flow.steps.length} steps{pregnant ? " · poses unsafe in pregnancy left out" : ""}</p>
+        <ol className="yoga-preview-list">
+          {flow.steps.map((step, index) => {
+            const pose = yogaPose(step.pose);
+            return pose && (
+              <li key={index}>
+                <img src={posePicture(pose.id, body)} alt="" width={720} height={720} loading="lazy" />
+                <span><strong>{pose.name}</strong><small>{step.side ? `${step.side === "left" ? "Left" : "Right"} side · ` : ""}{step.seconds} s</small></span>
+              </li>
+            );
+          })}
+        </ol>
+        <div className="yoga-preview-actions">
+          <button type="button" className="button button-primary" onClick={() => onStart(flow)}><Play aria-hidden="true" /> Start</button>
+          <button type="button" className="button button-subtle" disabled={saved} onClick={() => { onSave(flow); setSaved(true); }}><Bookmark aria-hidden="true" /> {saved ? "Saved" : "Save"}</button>
+        </div>
+        <p className="yoga-preview-note">Saving keeps it in My flows on this phone. Move within comfort; pain means stop.</p>
+      </section>
+    </div>
+  );
+}

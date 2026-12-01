@@ -53,7 +53,7 @@ export function TodayScreen() {
 
 function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { date: string; extraDay?: boolean; startAtReview?: boolean }) {
   const router = useRouter();
-  const { state, getState, currentDate, recordedSessions, trainerRuleSettings, planningProfile, upsertSession, savingSession, saveError, weightUnit, figure, browserClient, isDemo } = useFitTrack();
+  const { state, getState, currentDate, recordedSessions, trainerRuleSettings, planningProfile, upsertSession, savingSession, saveError, weightUnit, figure, browserClient, isDemo, yogaDays } = useFitTrack();
   const [flowStep, setFlowStep] = useState<FlowStep>(startAtReview ? "review" : "preview");
   const [checkIn, setCheckIn] = useState<CheckIn>(emptyCheckIn);
   const [checkInEdited, setCheckInEdited] = useState(false);
@@ -239,7 +239,7 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
     return () => { document.removeEventListener("visibilitychange", onHide); window.removeEventListener("pagehide", refresh); };
   }, [workoutMode, workoutTitle, date, setsDone, setsPlanned, restEndsAt, restName]);
   const doneMoment = todaySession?.status === "completed"
-    ? roziMoment({ streak: calculateStreak(state.profile, recordedSessions, date), todaySession, hour: 12, name: state.profile.displayName, wins: winsForWorkout(recordedSessions, date, state.profile.sessionsPerWeek) })
+    ? roziMoment({ streak: calculateStreak(state.profile, recordedSessions, date, yogaDays), todaySession, hour: 12, name: state.profile.displayName, wins: winsForWorkout(recordedSessions, date, state.profile.sessionsPerWeek) })
     : null;
   const whyLines = useMemo(() => (plan ? explainWorkout(plan, date, recordedSessions, state.profile, currentDate) : []), [plan, date, recordedSessions, state.profile, currentDate]);
   const saveNote = savingSession ? "Saving…" : saveError ? "Saved on this device; sync needs attention" : "Saved as you go";

@@ -65,6 +65,10 @@ export interface Profile {
   focusArea?: import("./onboarding").FocusArea;
   /** How active a typical day is, outside workouts (onboarding question; see onboarding.ts ACTIVITY_OPTIONS). */
   dailyActivity?: import("./onboarding").DailyActivity;
+  /** What the person came for (Yoga Phase 2): absent = "strength", the app as before. */
+  trainingStyle?: "strength" | "yoga" | "both";
+  /** Weekdays (0 = Sunday … 6) for a yoga flow; used by "both" and "yoga". */
+  yogaDays?: number[];
   /** Where the person usually trains; sets the starting equipment list. */
   gymType?: import("./onboarding").GymType;
   /**

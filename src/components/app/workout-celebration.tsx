@@ -21,12 +21,12 @@ const WEEKDAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
  * workout's numbers. A workout that repairs a broken streak gets its own message.
  */
 export function WorkoutCelebration({ session, setsDone, roziMood }: { session: WorkoutSession; setsDone: number; roziMood: RoziMood }) {
-  const { state, recordedSessions } = useFitTrack();
+  const { state, recordedSessions, yogaDays } = useFitTrack();
   const key = `${SEEN_PREFIX}${session.date}`;
   const [open, setOpen] = useState(false);
   useScrollLock(open);
   const [shown, setShown] = useState(0);
-  const timeline = useMemo(() => buildStreakTimeline(state.profile, recordedSessions, session.date), [state.profile, recordedSessions, session.date]);
+  const timeline = useMemo(() => buildStreakTimeline(state.profile, recordedSessions, session.date, yogaDays), [state.profile, recordedSessions, session.date, yogaDays]);
   const recap = useMemo(() => workoutRecap(recordedSessions, session.date, state.profile), [recordedSessions, session.date, state.profile]);
   const recapItems = recap ? [...recap.records, ...recap.compared.filter((item) => item.change === "up").map((item) => item.text)].slice(0, 3) : [];
   const streak = timeline.current;

@@ -22,8 +22,8 @@ function shortDay(date: string): string {
 
 /** The streak calendar: every day marked, the repair offer when a streak breaks, and repairs left. */
 export function StreakScreen() {
-  const { state, recordedSessions, currentDate } = useFitTrack();
-  const timeline = useMemo(() => buildStreakTimeline(state.profile, recordedSessions, currentDate), [state.profile, recordedSessions, currentDate]);
+  const { state, recordedSessions, currentDate, yogaDays } = useFitTrack();
+  const timeline = useMemo(() => buildStreakTimeline(state.profile, recordedSessions, currentDate, yogaDays), [state.profile, recordedSessions, currentDate, yogaDays]);
   const [nowYear, nowMonth] = currentDate.split("-").map(Number);
   const [firstYear, firstMonth] = timeline.firstDate.split("-").map(Number);
   const [view, setView] = useState({ year: nowYear, month: nowMonth });

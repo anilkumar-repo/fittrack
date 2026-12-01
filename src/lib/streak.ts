@@ -46,9 +46,10 @@ function daysBetween(later: string, earlier: string): number {
   return Math.round((Date.parse(`${later}T12:00:00Z`) - Date.parse(`${earlier}T12:00:00Z`)) / 86_400_000);
 }
 
-export function buildStreakTimeline(profile: Pick<Profile, "trainingDays" | "trainingStartDate">, sessions: WorkoutSession[], today: string): StreakTimeline {
+/** `yogaDays`: dates with a finished yoga flow (2026-11-26); they keep the streak going like a workout does. */
+export function buildStreakTimeline(profile: Pick<Profile, "trainingDays" | "trainingStartDate">, sessions: WorkoutSession[], today: string, yogaDays: string[] = []): StreakTimeline {
   const real = sessions.filter((session) => !session.sampleData);
-  const done = new Set(real.filter((session) => session.status === "completed" && session.date <= today).map((session) => session.date));
+  const done = new Set([...real.filter((session) => session.status === "completed" && session.date <= today).map((session) => session.date), ...yogaDays.filter((date) => date <= today)]);
   const reasons = new Map(real.filter((session) => session.missedReason).map((session) => [session.date, session.missedReason!.reason]));
   const firstDone = [...done].sort()[0];
   const firstDate = firstDone && firstDone < profile.trainingStartDate ? firstDone : profile.trainingStartDate;
