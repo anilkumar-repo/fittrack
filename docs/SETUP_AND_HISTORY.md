@@ -3723,3 +3723,20 @@ Loader).
   automatically.
 - Model routing: Sonnet builder wrote the 52 exercise entries from a spec; Opus matched the videos, reviewed every
   entry (fixed seated leg curl muscles and the upright row pattern), wrote the video pipeline, planner change and tests.
+
+### 2026-12-01 · Exercise guide header fix (phones)
+
+- On phones the sets / reps / rest / equipment card in the exercise guide had shrunk to a thin line. The sheet's
+  fixed phone height (96dvh, added earlier today) made its grid squeeze that card, which hides its overflow. The
+  sheet's rows now keep their own height (`grid-auto-rows: max-content`), and the sheet scrolls as before.
+- The top is tighter: the title starts closer to the grip, and the × sits level with the title. It stays pinned
+  while the guide scrolls. Desktop is unchanged apart from the tighter top. (`app/globals.css`, last block.)
+
+### 2026-12-01 · Exercise guide header: option B (chips)
+
+- Chosen from three samples. The sets / reps / rest card and the separate yellow "needs equipment" box are replaced
+  by one row of small chips under the title: "3 sets", "12–15 reps" ("reps" is added when the text is only numbers),
+  "60s rest", and the equipment. The equipment chip shows "· you have it" or, in amber with a warning icon, "· not in
+  your equipment" (renamed from "not in your Settings", which was unclear); bodyweight moves just say "No equipment". Long equipment names wrap inside the chip.
+- The video / picture and the steps now start about 200 px higher on a phone. Tabs, the pinned ×, and everything
+  below are unchanged. (`exercise-guide-modal.tsx`; `app/globals.css` `.guide-chips`, which replaces `.guide-facts*`.)
