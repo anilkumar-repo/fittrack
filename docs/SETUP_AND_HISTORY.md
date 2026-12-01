@@ -3614,3 +3614,36 @@ Loader).
   three tabs, Swap's button; the timer shrank and grew (View Transitions path); pose rows, See all (14 standing),
   search "hip"; no sideways overflow (the rows first pushed the page wider; fixed with `min-width: 0`).
 - **Not checked:** how smooth the timer morph looks on a real phone.
+
+### 2026-12-01 · Yoga: × in the corner, closing motion, the player fits one screen
+
+- **No database change.** From the owner's screen recording (frames pulled with macOS AVFoundation; ffmpeg isn't
+  installed).
+- **Pose sheet ×:** now exactly 10 px inside the picture's top-right corner, and it stays pinned there while the sheet
+  scrolls. (The base `.modal-close` style's `right: 14px` was also pushing the sticky button inwards; cleared.)
+- **Closing with motion** (`src/components/app/use-closing.ts`): the pose sheet and the flow preview slide down while
+  the backdrop fades (like the exercise guide); the flow player and the breathing player shrink a little and fade.
+  The × , "Done", "Close" and a tap outside all use it; swiping the grip down already animates itself. Reduced motion
+  closes at once.
+- **Yoga player fits one screen:** the pose picture (and the moving loop frames) shrink with the phone's height
+  (`max(150px, 100dvh − 520px)`), the card's scrollbar is hidden, and on short screens the gaps and the timer ring are a
+  little smaller. Checked at 390 × 760 and 375 × 667 (iPhone SE size): no scrolling, Pause fully visible (bottom at
+  668 / 579 px).
+- **Checks:** 470 tests pass; type check and lint clean. Preview: player shows `is-closing` and then closes; sheet ×
+  10 px / 10 px from the picture corner, still at the top after scrolling 400 px; sheet closes with the slide.
+
+### 2026-12-01 · Yoga player: unmuting speaks on iPhone, quick video ▶ on the picture
+
+- **No database change.**
+- **Unmuting stayed silent** (`yoga-player.tsx`, `voice.ts`): iPhone only lets a page speak when speech starts inside a
+  tap. Turning the voice on used to "unlock" with an empty line and say the real cue 0.4 s later, outside the tap.
+  Now the tap itself says the current cue (pose and how to do it; in breathing, the current phase), and it isn't
+  repeated afterwards. `speak()` only cancels when something is actually playing (on iPhone a cancel right before a
+  new line can swallow it), and the language falls back to `en-US` when iPhone has no voice list yet.
+  If it's still silent on a phone: iPhone mutes web speech when the ring/silent switch is on silent, so check that
+  and the media volume.
+- **Quick video ▶** on the bottom-right corner of the player picture, in yoga green: opens the pose's video (YouTube
+  search or a pinned `YOGA_VIDEOS` link) in a new tab and pauses the flow so no time is lost.
+- **Checks:** 470 tests pass; lint clean. Preview (390 × 844, speech recorded instead of played): unmuting spoke
+  "Mountain pose. Move with your breath." inside the tap, once; ▶ links to the search and the flow showed "Resume"
+  (paused) after tapping it. Not checked: real sound on an iPhone.

@@ -31,11 +31,12 @@ export function speak(text: string): void {
   if (!canSpeak() || !text.trim()) return;
   try {
     const synth = window.speechSynthesis;
-    synth.cancel();
+    // Only cancel what is actually playing: on iPhone a cancel() right before speak() can swallow the new line.
+    if (synth.speaking || synth.pending) synth.cancel();
     const line = new window.SpeechSynthesisUtterance(text);
     const voice = synth.getVoices().find((item) => item.lang?.toLowerCase().startsWith("en"));
     if (voice) line.voice = voice;
-    line.lang = voice?.lang ?? "en";
+    line.lang = voice?.lang ?? "en-US"; // iPhone often has no voice list yet; a full language tag still picks one
     line.rate = 0.9;
     synth.speak(line);
   } catch { /* no voice */ }

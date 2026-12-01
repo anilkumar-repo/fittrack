@@ -4881,3 +4881,31 @@ img.coach-rozi { flex: none; width: 56px; height: 56px; }
 .yoga-grid-title { margin: var(--space-2) 0; color: var(--ink); font-size: var(--text-base); }
 .yoga-rows, .yoga-row { min-width: 0; }
 .yoga-page > * { min-width: 0; }
+/* Yoga sheets and players close with motion (2026-12-01): the sheet slides down and the backdrop fades, like the
+   exercise guide; the player shrinks a little and fades. useClosing waits for it before unmounting. */
+.yoga-sheet-backdrop.is-closing { animation: guide-fade-out .28s ease-in both; }
+.yoga-sheet-backdrop.is-closing > .exercise-modal { animation: guide-sheet-out .28s cubic-bezier(.4, 0, 1, 1) both; }
+.player-backdrop.yoga-player.is-closing { animation: guide-fade-out .28s ease-in both; }
+.player-backdrop.yoga-player.is-closing > .player-card { animation: yoga-player-out .28s cubic-bezier(.4, 0, 1, 1) both; }
+@keyframes yoga-player-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(24px) scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .yoga-sheet-backdrop.is-closing, .yoga-sheet-backdrop.is-closing > .exercise-modal, .player-backdrop.yoga-player.is-closing, .player-backdrop.yoga-player.is-closing > .player-card { animation: none; } }
+
+/* Pose sheet × (2026-12-01): sits 10 px inside the picture's top-right corner, and stays there while the sheet scrolls. */
+.yoga-sheet .modal-close { position: sticky; top: 10px; right: auto; z-index: 3; float: right; width: 36px; height: 36px; margin: 16px 10px -52px 0; box-shadow: 0 4px 14px var(--shadow-tint); }
+
+/* Yoga player fits one screen (2026-12-01): the picture shrinks with the phone's height so the cue, the timer and
+   Pause are always visible without scrolling; no scrollbar on the card. */
+.yoga-player .player-card { scrollbar-width: none; }
+.yoga-player .player-card::-webkit-scrollbar { display: none; }
+.yoga-player .player-picture.yoga-picture { display: grid; place-items: center; }
+.yoga-player .player-picture.yoga-picture > img, .yoga-player .player-picture .move-loop > img { width: auto; max-width: 100%; height: auto; max-height: max(150px, calc(100dvh - 520px)); margin: 0 auto; }
+.yoga-player .player-picture .move-loop { width: auto; max-width: 100%; justify-items: center; }
+@media (max-height: 760px) {
+  .yoga-player .player-card { gap: 8px; padding: 12px; }
+  .yoga-player .player-ring { width: 104px; height: 104px; }
+}
+/* Yoga player: quick video ▶ on the picture's bottom-right corner (2026-12-01), in yoga green. */
+.player-video-play { position: absolute; right: 12px; bottom: 12px; z-index: 2; display: grid; width: 44px; height: 44px; place-items: center; border-radius: var(--radius-pill); color: white; background: linear-gradient(145deg, var(--tint), var(--tint-ink)); box-shadow: 0 8px 20px color-mix(in srgb, var(--tint) 45%, transparent); text-decoration: none; }
+:root[data-theme="dark"] .player-video-play { color: var(--page); background: linear-gradient(145deg, var(--tint-ink), var(--tint)); }
+.player-video-play svg { width: 18px; height: 18px; margin-left: 2px; fill: currentColor; }
+.player-video-play:active { transform: scale(.94); }

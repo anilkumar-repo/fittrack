@@ -11,6 +11,7 @@ import { useFitTrack } from "@/components/app/fit-track-provider";
 import { BreathingPlayer, YogaPlayer } from "@/components/app/yoga-player";
 import { SheetGrip } from "@/components/ui/sheet-grip";
 import { useScrollLock } from "@/components/app/use-scroll-lock";
+import { useClosing } from "@/components/app/use-closing";
 import { primeSpeech, readVoice } from "@/lib/voice";
 import {
   BREATH_PATTERNS, poseVideo, CHALLENGE_DAYS, challengeFlow, challengeProgress, CAUTION_LABELS, GOAL_LABELS, GROUP_LABELS, YOGA_FLOWS, YOGA_POSES, flowMinutes, flowsDoneOn, posePicture, readPregnant, safeFlow,
@@ -246,12 +247,13 @@ function ChallengeCard({ log, today, onStart }: { log: Parameters<typeof challen
 function PoseSheet({ pose, body, onClose }: { pose: YogaPose; body: "f" | "m"; onClose: () => void }) {
   const video = poseVideo(pose);
   const [scrolled, setScrolled] = useState(false);
+  const [closing, close] = useClosing(onClose);
   useScrollLock();
   return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className={`modal-backdrop yoga-sheet-backdrop ${closing ? "is-closing" : ""}`} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
       <section className={`exercise-modal yoga-sheet ${scrolled ? "is-scrolled" : ""}`} role="dialog" aria-modal="true" aria-labelledby="yoga-pose-title" onScroll={(event) => { const next = event.currentTarget.scrollTop > 40; if (next !== scrolled) setScrolled(next); }}>
         <SheetGrip onClose={onClose} />
-        <button className="modal-close" aria-label="Close" onClick={onClose}>×</button>
+        <button className="modal-close" aria-label="Close" onClick={() => close()}>×</button>
         <div className="yoga-sheet-picture"><YogaPicture poseId={pose.id} body={body} alt={pose.name} mode="loop" /></div>
         <span className="modal-kicker">{GROUP_LABELS[pose.group]} · {pose.level === "beginner" ? "Beginner" : "Intermediate"}{pose.sides ? " · each side" : ""}</span>
         <h2 id="yoga-pose-title">{pose.name}</h2>
@@ -286,12 +288,13 @@ function PoseSheet({ pose, body, onClose }: { pose: YogaPose; body: "f" | "m"; o
  */
 function FlowPreview({ flow, body, pregnant, onStart, onSave, onClose }: { flow: YogaFlow; body: "f" | "m"; pregnant: boolean; onStart: (flow: YogaFlow) => void; onSave: (flow: YogaFlow) => void; onClose: () => void }) {
   const [saved, setSaved] = useState(false);
+  const [closing, close] = useClosing(onClose);
   useScrollLock();
   return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className={`modal-backdrop yoga-sheet-backdrop ${closing ? "is-closing" : ""}`} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
       <section className="exercise-modal yoga-sheet" role="dialog" aria-modal="true" aria-labelledby="yoga-preview-title">
         <SheetGrip onClose={onClose} />
-        <button className="modal-close" aria-label="Close" onClick={onClose}>×</button>
+        <button className="modal-close" aria-label="Close" onClick={() => close()}>×</button>
         <span className="modal-kicker">Rozi made this for you</span>
         <h2 id="yoga-preview-title">{flow.title}</h2>
         <p className="modal-subtitle">{flowMinutes(flow)} min · {flow.steps.length} steps{pregnant ? " · poses unsafe in pregnancy left out" : ""}</p>

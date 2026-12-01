@@ -6,8 +6,9 @@ import { createPortal } from "react-dom";
 import { Check, ChevronLeft, Pause, Play, Send, SkipForward, Volume2, VolumeX, X } from "lucide-react";
 import { PostYogaSheet } from "@/components/screens/feed-screen";
 import { Button } from "@/components/ui/button";
-import { cueText, flowMinutes, yogaPose, type BreathPattern, type YogaBody, type YogaFlow } from "@/lib/yoga";
+import { cueText, flowMinutes, poseVideo, yogaPose, type BreathPattern, type YogaBody, type YogaFlow } from "@/lib/yoga";
 import { useScrollLock } from "./use-scroll-lock";
+import { useClosing } from "./use-closing";
 import { canSpeak, primeSpeech, readVoice, saveVoice, speak, stopSpeaking } from "@/lib/voice";
 import { useFitTrack } from "./fit-track-provider";
 import { preloadYogaFrames, YogaPicture } from "./yoga-picture";
@@ -44,9 +45,10 @@ function useWakeLock() {
 
 /**
  * Voice cues (Phase 4): on/off on this phone, hidden when the browser has no voice. Speech stops whenever the player
- * closes. Turning it on happens in a tap, which also unlocks speech on iPhone.
+ * closes. Turning it on happens in a tap: iPhone only lets a page speak when speech starts inside a tap, so turning it
+ * on says the current cue right then (`sayNow`), not a moment later (2026-12-01 fix: unmuting stayed silent).
  */
-function useVoice() {
+function useVoice(sayNow: () => void) {
   const [voice, setVoice] = useState(false);
   const [available, setAvailable] = useState(false);
   useEffect(() => {
@@ -55,10 +57,10 @@ function useVoice() {
   }, []);
   const toggle = useCallback(() => {
     const on = !voice;
-    if (on) primeSpeech(); else stopSpeaking();
+    if (on) sayNow(); else stopSpeaking();
     saveVoice(on);
     setVoice(on);
-  }, [voice]);
+  }, [voice, sayNow]);
   return { voice, available, toggle };
 }
 
@@ -90,7 +92,14 @@ export function YogaPlayer({ flow, body, date, onClose }: { flow: YogaFlow; body
   const pose = step ? yogaPose(step.pose) : undefined;
   const minutes = useMemo(() => flowMinutes(flow), [flow]);
   const { recordYoga } = useFitTrack();
-  const voiceControl = useVoice();
+  const [closing, close] = useClosing(onClose);
+  const spokenFor = useRef("");
+  const sayNow = useCallback(() => {
+    if (!step) { primeSpeech(); return; }
+    spokenFor.current = `${index}-${easier}`;
+    speak(cueText({ step, previous: steps[index - 1], last: index === steps.length - 1, easier }));
+  }, [step, steps, index, easier]);
+  const voiceControl = useVoice(sayNow);
   const { voice } = voiceControl;
   useScrollLock();
   useWakeLock();
@@ -99,7 +108,6 @@ export function YogaPlayer({ flow, body, date, onClose }: { flow: YogaFlow; body
   useEffect(() => { const upcoming = steps[index + 1]; if (upcoming) preloadYogaFrames(upcoming.pose, body); }, [steps, index, body]);
 
   // One spoken cue as each pose starts (and again if "Easier version" is chosen), a moment after the chime.
-  const spokenFor = useRef("");
   useEffect(() => {
     if (!voice || finished || paused || !step) return;
     const key = `${index}-${easier}`;
@@ -160,10 +168,10 @@ export function YogaPlayer({ flow, body, date, onClose }: { flow: YogaFlow; body
   const next = steps[index + 1] ? yogaPose(steps[index + 1].pose) : undefined;
 
   return createPortal(
-    <div className="player-backdrop yoga-player" role="dialog" aria-modal="true" aria-label={flow.title} onPointerDown={wakeAudio}>
+    <div className={`player-backdrop yoga-player ${closing ? "is-closing" : ""}`} role="dialog" aria-modal="true" aria-label={flow.title} onPointerDown={wakeAudio}>
       <section className="player-card">
         <header className="player-top">
-          <button type="button" className="icon-button" aria-label="Close" onClick={() => { stopSpeaking(); onClose(finished); }}><X aria-hidden="true" /></button>
+          <button type="button" className="icon-button" aria-label="Close" onClick={() => { stopSpeaking(); close(finished); }}><X aria-hidden="true" /></button>
           <div className="player-bars" aria-hidden="true">{steps.map((_, i) => <span key={i} className={i < index || finished ? "done" : i === index ? "now" : ""} />)}</div>
           <span className="player-count">{finished ? steps.length : index + 1}/{steps.length}</span>
           <VoiceToggle {...voiceControl} />
@@ -174,14 +182,14 @@ export function YogaPlayer({ flow, body, date, onClose }: { flow: YogaFlow; body
             <img src="/rozi/yoga-bedtime.webp" alt="" width={160} height={160} />
             <h2>Good call to stop</h2>
             <p>Pain means stop. Rest, breathe slowly, and try a gentler flow another day. If pain is new, strong or getting worse, please see a health professional.</p>
-            <button type="button" className="button button-primary full-width" onClick={() => onClose(false)}>Close</button>
+            <button type="button" className="button button-primary full-width" onClick={() => close(false)}>Close</button>
           </div>
         ) : finished ? (
           <div className="player-done">
             <img src="/rozi/yoga-done.webp" alt="" width={180} height={180} />
             <h2>{flow.title} done</h2>
             <p>{minutes} calm minutes. Thank your body, and notice how you feel.</p>
-            <button type="button" className="button button-primary full-width" onClick={() => onClose(true)}><Check aria-hidden="true" /> Done</button>
+            <button type="button" className="button button-primary full-width" onClick={() => close(true)}><Check aria-hidden="true" /> Done</button>
             {synced && <Button variant="glass" block icon={<Send aria-hidden="true" />} onClick={() => setPosting(true)}>Post to feed</Button>}
             {posting && <PostYogaSheet flowId={flow.id} title={flow.title} minutes={minutes} date={date} onClose={() => setPosting(false)} />}
           </div>
@@ -189,6 +197,9 @@ export function YogaPlayer({ flow, body, date, onClose }: { flow: YogaFlow; body
           <div className="player-picture yoga-picture">
             <YogaPicture key={index} poseId={pose.id} body={body} alt={pose.name} mode="intro" paused={paused} />
             {step.side && <span className="player-side">{step.side === "left" ? "Left side" : "Right side"}</span>}
+            {/* Quick video check (2026-12-01): opens the pose's video in a new tab and pauses the flow meanwhile. */}
+            <a className="player-video-play" href={poseVideo(pose).url} target="_blank" rel="noopener noreferrer" aria-label={`Watch a video of ${pose.name} (pauses the flow)`}
+              onClick={() => { stopSpeaking(); if (!paused) togglePause(); }}><Play aria-hidden="true" /></a>
           </div>
           <div className="player-info">
             <h2>{pose.name}{pose.sanskrit && <small className="yoga-sanskrit">{pose.sanskrit}</small>}</h2>
@@ -234,13 +245,15 @@ export function BreathingPlayer({ pattern, onClose }: { pattern: BreathPattern; 
   while (into >= pattern.phases[phaseIndex].seconds) { into -= pattern.phases[phaseIndex].seconds; phaseIndex++; }
   const phase = pattern.phases[phaseIndex];
   const left = phase.seconds - into;
-  const voiceControl = useVoice();
+  const spokenFor = useRef("");
+  const sayNow = useCallback(() => { spokenFor.current = `${round}-${phaseIndex}`; speak(phase.label); }, [round, phaseIndex, phase.label]);
+  const voiceControl = useVoice(sayNow);
   const { voice } = voiceControl;
+  const [closing, close] = useClosing(onClose);
   useScrollLock();
   useWakeLock();
 
   // Says "Breathe in", "Hold" or "Breathe out" as each phase starts, so it works with eyes closed.
-  const spokenFor = useRef("");
   useEffect(() => {
     if (!voice || paused || finished) return;
     const key = `${round}-${phaseIndex}`;
@@ -259,10 +272,10 @@ export function BreathingPlayer({ pattern, onClose }: { pattern: BreathPattern; 
   if (typeof document === "undefined") return null;
   const inhaling = phase.label === "Breathe in" || (phase.label === "Hold" && pattern.phases[phaseIndex - 1]?.label === "Breathe in");
   return createPortal(
-    <div className="player-backdrop yoga-player" role="dialog" aria-modal="true" aria-label={pattern.title}>
+    <div className={`player-backdrop yoga-player ${closing ? "is-closing" : ""}`} role="dialog" aria-modal="true" aria-label={pattern.title}>
       <section className="player-card breath-card">
         <header className="player-top">
-          <button type="button" className="icon-button" aria-label="Close" onClick={() => { stopSpeaking(); onClose(); }}><X aria-hidden="true" /></button>
+          <button type="button" className="icon-button" aria-label="Close" onClick={() => { stopSpeaking(); close(); }}><X aria-hidden="true" /></button>
           <strong className="breath-title">{pattern.title}</strong>
           <span className="player-count">{finished ? pattern.rounds : round + 1}/{pattern.rounds}</span>
           <VoiceToggle {...voiceControl} />
@@ -272,7 +285,7 @@ export function BreathingPlayer({ pattern, onClose }: { pattern: BreathPattern; 
             <img src="/rozi/yoga-done.webp" alt="" width={180} height={180} />
             <h2>Nicely done</h2>
             <p>{pattern.rounds} calm rounds. Notice how your body feels now.</p>
-            <button type="button" className="button button-primary full-width" onClick={onClose}><Check aria-hidden="true" /> Done</button>
+            <button type="button" className="button button-primary full-width" onClick={() => close()}><Check aria-hidden="true" /> Done</button>
           </div>
         ) : <>
           <div className={`breath-rozi ${inhaling ? "in" : "out"}`} style={{ "--breath-time": `${phase.seconds}s` } as React.CSSProperties}>
