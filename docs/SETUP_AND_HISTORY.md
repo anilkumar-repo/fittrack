@@ -3740,3 +3740,23 @@ Loader).
   your equipment" (renamed from "not in your Settings", which was unclear); bodyweight moves just say "No equipment". Long equipment names wrap inside the chip.
 - The video / picture and the steps now start about 200 px higher on a phone. Tabs, the pinned ×, and everything
   below are unchanged. (`exercise-guide-modal.tsx`; `app/globals.css` `.guide-chips`, which replaces `.guide-facts*`.)
+
+### 2026-12-02 · Play buttons, guide Close, workout log on one screen
+
+- **Stretch player:** "Watch a video" is now a round ▶ beside the move's name (it still pauses the timer). It is not on
+  the picture, because it covered the feet in wide poses. (`mobility-player.tsx`, `.player-info.has-video`)
+- **Play buttons** in the stretch lists and player are orange like the workout ones. Yoga keeps its green.
+- **Exercise guide:** the bottom Close button is gone (the pinned × and the grip close it); there is room at the end so
+  the ▶ never covers the last option.
+- **Workout log on a phone:** one exercise with 3 sets now fits without scrolling. The space kept for the hidden dock is
+  gone, the steps stay on one row, "Last time" is one line (the Previous column has the same numbers), gaps are tighter,
+  and "Show all exercises" moved to the bottom next to "Finish workout early". While the rest timer shows, its room is
+  still added. (`today-screen.tsx`, `exercise-log-card.tsx`, end of `app/globals.css`)
+
+### 2026-12-02 · Start workout: option B
+
+- Chosen from three samples. On the Train page "Start workout" now sits inside the "Today's targets" card, so it no
+  longer covers the exercise list at the top. Once it's scrolled out of view, a small round ▶ floats on the right above
+  the dock; it disappears when the card's button is back. Recovery days show the button under their card; future days
+  keep their "Train today instead" note. (`today-screen.tsx` watches the button with an IntersectionObserver;
+  `.train-start` and `.train-cta.float` in `app/globals.css` replace the old growing/shrinking button.)

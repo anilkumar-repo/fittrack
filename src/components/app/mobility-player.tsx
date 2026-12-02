@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronLeft, Pause, Play, SkipForward, Video, X } from "lucide-react";
+import { Check, ChevronLeft, Pause, Play, SkipForward, X } from "lucide-react";
 import { markRoutineDone, moveVideo, routineMinutes, routineSteps, sideSeconds, type MobilityRoutine } from "@/lib/mobility";
 import { MoveLoop } from "./move-loop";
 import { Rozi } from "./rozi";
@@ -89,12 +89,13 @@ export function MobilityPlayer({ routine, date, onClose }: { routine: MobilityRo
             <MoveLoop id={step.move.id} alt={step.move.name} priority paused={paused} sizes="(max-width: 700px) 100vw, 640px" />
             {step.side && <span className="player-side">{step.side === "left" ? "Left side" : "Right side"}</span>}
           </div>
-          <div className="player-info">
+          <div className="player-info has-video">
+            {/* Opening a video pauses the timer, so the move isn't missed. */}
+            <a className="player-video-play orange" href={moveVideo(step.move).url} target="_blank" rel="noopener noreferrer" aria-label={`Watch a video of ${step.move.name} (pauses the timer)`}
+              onClick={() => { if (!paused) togglePause(); }}><Play aria-hidden="true" /></a>
             <h2>{step.move.name}</h2>
             <p>{step.move.how}</p>
             <small>{step.move.works}</small>
-            {/* Opening a video pauses the timer, so the move isn't missed. */}
-            <a className="text-button player-video" href={moveVideo(step.move).url} target="_blank" rel="noopener noreferrer" onClick={() => { if (!paused) togglePause(); }}><Video aria-hidden="true" /> Watch a video</a>
           </div>
           <div className="player-clock">
             {phase === "ready" ? (
