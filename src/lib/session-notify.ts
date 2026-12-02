@@ -6,6 +6,8 @@
  * It is shown by the app itself (no server), so it works for device-only accounts too.
  * Android shows Rozi as the big picture; iPhone (Home Screen app, iOS 16.4+) shows the text and app icon.
  */
+import type { ExerciseLog } from "./types";
+
 const TAG = "rozfit-session";
 const ASKED_KEY = "rozfit-session-notify-asked";
 const STARTED_PREFIX = "rozfit-started-";
@@ -49,6 +51,23 @@ export async function clearWorkoutNotification(date?: string): Promise<void> {
 /** When this device started the workout (ms), if it did. */
 export function workoutStartedAt(date: string): number | null {
   try { const value = Number(window.localStorage.getItem(`${STARTED_PREFIX}${date}`)); return value > 0 ? value : null; } catch { return null; }
+}
+
+/** "12:40" or "1:05:09" since the start; null when unknown, or after 6 hours (a workout left open). */
+export function elapsedLabel(startedAt: number | null, now: number): string | null {
+  if (!startedAt || now < startedAt || now - startedAt > 6 * 3_600_000) return null;
+  const total = Math.floor((now - startedAt) / 1000);
+  const two = (value: number) => String(value).padStart(2, "0");
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  return hours ? `${hours}:${two(minutes)}:${two(total % 60)}` : `${two(minutes)}:${two(total % 60)}`;
+}
+
+/** Where a running workout is: the first exercise not finished or skipped, and its next set ("Set 2 of 3"). */
+export function runningSetLabel(logs: Pick<ExerciseLog, "exerciseId" | "plannedSets" | "status" | "sets">[]): { exerciseId?: string; label: string } {
+  const log = logs.find((item) => item.status !== "skipped" && item.sets.filter((set) => set.completed).length < Math.max(item.plannedSets, item.sets.length));
+  if (!log) return { label: "All sets done" };
+  return { exerciseId: log.exerciseId, label: `Set ${log.sets.filter((set) => set.completed).length + 1} of ${Math.max(log.plannedSets, log.sets.length)}` };
 }
 
 export interface WorkoutNotificationInput {

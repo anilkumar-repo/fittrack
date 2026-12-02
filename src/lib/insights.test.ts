@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { explainWorkout, findPlateaus, PLATEAU_RULES, workoutRecap } from "./insights.ts";
+import { explainWorkout, findPlateaus, PLATEAU_RULES, trainSay, workoutRecap } from "./insights.ts";
 import { getExerciseDefinition } from "./templates.ts";
 import type { Profile, WorkoutPlan, WorkoutSession } from "./types.ts";
 
@@ -90,4 +90,16 @@ test("why this workout: goal and week, lighter weeks, muscles and recovery, pers
   assert.match(recovery[0], /next in your 3-day rotation/);
   assert.match(recovery[1], /recovery session/);
   assert.ok(explainWorkout({ ...plan, recoveryWeek: false, generationReasons: [] } as WorkoutPlan, "2026-11-24", stalled, profile, "2026-11-24").some((line) => /hasn't gone up/.test(line)), "stalled lift in today's plan");
+});
+
+test("Rozi's Train line only says what the logs show", () => {
+  const plan = { exercises: [getExerciseDefinition(BENCH)!], sessionType: "strength" } as unknown as WorkoutPlan;
+  const done = (date: string, extra: Record<string, unknown> = {}) => lift(date, BENCH, [[5, 60]], { plan, ...extra } as unknown as Partial<WorkoutSession>);
+  const say = (sessions: WorkoutSession[], date = "2026-11-20", extra: Partial<WorkoutPlan> = {}) => trainSay({ ...plan, ...extra }, date, sessions, "2026-11-20", "Maya");
+  assert.match(say([]), /no earlier sets/);
+  assert.match(say([done("2026-11-16")]), /4 days ago, Maya\. Ready/);
+  assert.match(say([done("2026-11-19")]), /yesterday, Maya\. Take it easy/);
+  assert.match(say([done("2026-11-18", { review: { discomfort: true } })]), /reported soreness/);
+  assert.match(say([], "2026-11-22"), /planned/);
+  assert.match(say([], "2026-11-20", { sessionType: "recovery" }), /Easy movement/);
 });

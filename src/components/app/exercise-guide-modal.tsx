@@ -15,6 +15,7 @@ import { MuscleThumb } from "./muscle-thumb";
 import { useFitTrack } from "./fit-track-provider";
 import { SheetGrip } from "@/components/ui/sheet-grip";
 import { useExerciseSwap } from "./swap-sheet";
+import { ExerciseVideoPlayer } from "./exercise-video-player";
 import { ExerciseStats } from "./exercise-stats";
 
 /** The library guide for an exercise, keeping the sets, reps, and reasons from the plan it was opened from. */
@@ -171,17 +172,6 @@ export function ExerciseGuideModal({ exercise, workout, onOpen, onClose }: Exerc
           </a>
         </div>}
       </section>
-    </div>
-  );
-}
-
-/** The exercise's animated video, looping silently in place of the muscle picture. With reduced motion it waits for a tap. */
-function ExerciseVideoPlayer({ video, name, onError }: { video: { src: string; poster: string }; name: string; onError: () => void }) {
-  const [still] = useState(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  return (
-    <div className="guide-anim">
-      <video src={video.src} poster={video.poster} muted loop playsInline autoPlay={!still} controls={still} preload={still ? "none" : "auto"}
-        aria-label={`${name}: animated demonstration`} onError={onError} />
     </div>
   );
 }

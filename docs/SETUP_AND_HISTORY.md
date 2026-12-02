@@ -3768,3 +3768,180 @@ Loader).
   into the app. Still once per app open, skipped with reduced motion, follows light/dark, and `/?opening` replays it.
 - `rozi-opening.tsx`; `.ro-barbell` in `app/globals.css` replaces all the old `.ro-*` rules. The app no longer uses
   `public/rozi/peek.webp`; the file is kept.
+
+### 2026-12-02 · Premium feel, phase 1: haptics everywhere, Settings → Feel, library tweaks
+
+- **One light tick** for every choice, tab, switch, set tick, set-type menu and main button, from one place:
+  `tap-haptics.tsx` (in `app/(app)/layout.tsx`) listens for real taps on the controls listed in `TAP_HAPTIC`
+  (`src/lib/haptics.ts`). Keyboard and scripted clicks are ignored. The pickers and rest timer keep their own ticks, so
+  nothing ticks twice. A stronger one plays when a finished workout is saved.
+- **Settings → Feel** (`feel-card.tsx`): haptics on/off and "Feel it". Saved on this device (`rozfit-haptics`), on by default.
+  Motion and tab light switches join this page when those phases are built. The dock drag and the A–Z rail respect it too.
+- **iPhone:** still the hidden-switch workaround (iOS 18+). Its click no longer reaches outside-click listeners. Browsers
+  can't vibrate before the first tap, so nothing plays when the app opens. Not tested on a real iPhone yet.
+- **Workout library**, design kept, dark theme only: flat coral play buttons and selected filter, and readable small text
+  on the Stretch & mobility card. The light theme is unchanged.
+- New test file `haptics.test.ts` (475 tests in total).
+- The full plan and approved design rules: `docs/PREMIUM_FEEL_PLAN.md`.
+
+### 2026-12-02 · Premium feel, phase 2: the live workout
+
+Built twice the same day. The first version put the new parts into the old layout and did not match the approved preview
+(screen 5 of the final preview). The owner pointed it out, and the screen was rebuilt to match. This describes the rebuilt one.
+
+- **When it shows:** during a workout in "one at a time" mode (`live` in `today-screen.tsx`). "Show all exercises" in the menu
+  opens the list view with the old workout bar; "One at a time" goes back.
+- **Header:** a round button to leave (the workout stays saved), the title with the workout time under it
+  (`workout-time.tsx`; only on the device that started it, hidden after 6 hours, otherwise the sets done), and Finish.
+  Under it a full-width **timeline**, one piece per exercise, filled by its finished sets.
+- **Round pictures** of the exercises with a small coral play mark, or a tick when done. The current one scrolls into view.
+- **Picture header** (`exercise-log-card.tsx`, `hero`): the silent video, or the muscle picture when there's no video or it
+  fails. Tap it for the guide. The coral play button opens the full video, or the YouTube search when there is none.
+  Name, muscles, "Instead of ..." and "First time" sit centred below it.
+- **Sets card:** its own glass card with Set, Last time, kg, Reps, Done. Notes open in the same card, with "Back to sets".
+- **"..." menu** (`exercise-menu.tsx`) replaces the Sets / How to / Swap tabs: How to do it, Swap exercise (off once a set is
+  done, with the reason), Plates and warm-up, Notes and tips, Skip exercise, rest timer on/off, Show all exercises. Keyboard:
+  arrows, Escape, focus returns. Nearly solid, because browsers don't blur glass inside glass.
+- **Next button:** satin coral in the dark theme, dark in the light theme. "Next: name", then "Finish and review". The rest
+  timer sits below it.
+- The video player moved to `exercise-video-player.tsx`, shared with the guide. `MuscleThumb` takes `sizes`.
+- **Fixed on the way (older bug):** on phones under 370 px wide every page left an empty strip on the right, because
+  `max-width: 100vw` ignores the `zoom` used there. It is now 100%.
+- **Also fixed:** "Instead of ..." could show an internal id (a swap in a recovery session, or the deadlift practice); it now
+  uses the library name. Muscle pictures no longer stick out of the round exercise pictures.
+- **Checked in the browser with demo data:** 402 x 874 (4 sets, "Instead of" and "First time" lines fit without scrolling),
+  320 x 640, desktop; dark, and light at 402 px; swap, skip and undo, notes, list view, rest timer, no-video exercise, finish
+  and save.
+- **Not checked:** a real iPhone (notch, home bar, haptics) and a signed-in account.
+- Tests: 476 (new: the workout time label).
+
+### 2026-12-02 · Premium feel, phase 3: dock, tab lights, coral hero, "workout running"
+
+Built to match screen 4 of the approved preview. Opus did all of it. No database change.
+
+- **Folding dock** (`app-shell.tsx`, CSS "Phase 3" block): scrolling down folds the tabs to the current tab's icon and opens
+  "Ask Rozi" beside it. Scrolling up, the top of the page, keyboard focus or tapping the icon (which also goes to the top)
+  unfolds it. Pages outside the tabs (Profile, Settings) don't fold. Press-and-slide is off while folded.
+- **Tab lights:** one soft light per tab at the top of the page (`.tab-light`): coral, blue, green, violet, pink. It replaces the
+  dark theme's own coral corner (`--page-base` is that background without it). Hidden in the live workout.
+- **Coral hero:** Home's workout card when a workout is waiting or running, with a dark button. It leaves out Rozi's line and
+  the muscle chips, as in the preview. Done today, rest days and yoga-only keep the glass card.
+- **"Workout running" bar** (`running-bar.tsx`, phones only): exercise picture, next set (`runningSetLabel`) and time, above the
+  dock. Not on Train, in a chat, or in Rozi chat. Pages get extra room at the bottom while it shows.
+- The Home progress card's "Continue" is now a glass button, so Home keeps one main button.
+- **Settings → Feel** has two more switches: Tab lights and Page motion. All three choices share `src/lib/feel.ts`
+  (`haptics.ts` uses it too; same storage key, so nobody loses their choice).
+- **Fixed on the way:** "Sign in" on Home was white on white in the light theme; the default avatar letter is now dark on coral
+  (contrast).
+- **Checked in the browser with demo data:** 402 x 874 dark and light, 320 x 640, 1100 wide; fold, unfold, lights on three
+  tabs, the bar opening the live workout, the Feel switch for lights, the done card.
+- **Not checked:** a real iPhone (smoothness of the fold, home bar), a signed-in account, the streak row on the coral card.
+- Tests: 477 (new: the running bar's label).
+
+### 2026-12-02 · Dock icons, and the Train page before starting
+
+Owner: use the approved dock's Workouts and Progress icons, leave the rest; then the Train page (preview 4b). Opus did all of it.
+
+- **Icons:** `src/components/ui/dock-icons.tsx` (barbell, bars), in the phone dock and the desktop sidebar.
+- **Train page before starting** (`today-screen.tsx`, `.train-plan`): back and centred title (the top bar is hidden there), Rozi's
+  line, body in focus with level, minutes, moves and sets, a timeline (warm-up, one piece per exercise, cool-down), up to five
+  exercise pictures (tap for the guide; muscle picture when there's no video), "See all moves" and the satin Start button.
+- **Rozi's line** (`trainSay` in `insights.ts`) uses logged sets only: reported soreness, when the main muscles were last trained,
+  or that there is nothing earlier. Future days and recovery days have their own line.
+- **Nothing was removed:** target chips, description, warm-up card, exercise list with swap, and "Why this workout" open under
+  "See all moves". "Warm-up" under the timeline also starts the quick warm-up (not on future days).
+- The check-in, rest day, live workout and done screens are unchanged.
+- **Checked in the browser with demo data:** 402 x 874 dark and light, 320 x 640, 1100 wide, a future day, a recovery day, the
+  guide, the check-in and back. **Not checked:** a real iPhone, a signed-in account, a workout with more than five moves.
+- Tests: 478 (new: Rozi's line).
+
+### 2026-12-02 · Train page: no dock, no gap at the bottom
+
+Owner's request. On phones the dock slides away on the Train page before starting, and "Start workout" sits 14 px from the bottom
+(just clear of the iPhone's home bar). The dock is back on the check-in and every other page.
+
+- **Small phones (under 370 px):** `100dvh` ignores the `zoom` used there, which left a gap under full-height pages. The new
+  `--page-h` token is the real height; the Train page and the live workout use it.
+- The small round Start button now appears only once the big one has scrolled away.
+- Checked in the browser at 320 x 568, 320 x 640, 360 x 740, 375 x 667, 402 x 874, 412 x 915 and 440 x 956: 12 to 14 px below the
+  button, nothing to scroll. The home bar space itself needs a real iPhone.
+
+### 2026-12-02 · Premium feel, phase 4: setup motion, date of birth, Rozi builds the plan
+
+Built to match screens 1 to 3 of the approved preview. Opus did all of it. **No database change:** `profiles.birth_date` already exists.
+
+- **Questions** (`welcome.tsx`, CSS "Phase 4" block): centred 22 px titles that write in (`write-title.tsx`; screen readers get the whole
+  title), answers rise one after another, and questions cross-fade. With "reduce motion" everything just appears.
+- **Main button:** the satin one with the arrow circle, on every setup step except the email form (dark in the light theme).
+  A disabled one is grey.
+- **Weight:** shows the real water target for that weight (`waterTargetMl`).
+- **Date of birth:** day, month and year wheels; the day list follows the month and leap years. Continue stays off until a wheel
+  moves (a date nobody chose must never decide who is an adult) and for anyone under 13, exact to the day. Saved as
+  `birthDate` and `birthYear`. Other users can't read it: profile rows are readable only by their owner, and the trainer overview
+  function doesn't return it.
+- **Age is exact** everywhere `ageFrom` is used (Progress, Settings, and the age Rozi AI's profile tool returns) when the date is known.
+- **"Rozi is building your plan"** (`plan-building.tsx`): four of the person's own answers tick off one by one, Rozi changes pose, the ring
+  closes, then confetti and the program page. About 7 seconds. Pictures: `public/rozi/plan/v1` (45 to 66 KB each), made by
+  `scripts/build-plan-rozi.mjs` from the owner's PNGs, with the faint haze removed. The old checklist scene is gone.
+- **Older bug fixed:** signing up after setup dropped the yoga choice, yoga days and typical day (`newAccountProfileDefaults`).
+  They are kept now, with the date of birth.
+- **Checked in the browser** (empty demo profile, stopped before signing in): all 22 steps at 402 x 874 dark; steps back to weight at
+  320 x 568 (no sideways overflow), two screens in light; 13+ rule, 29 February, the scene. **Not checked:** a real sign-up, a real
+  iPhone, the yoga-only path.
+- Tests: 479 (new: exact age; the new-account test covers the extra answers).
+
+### 2026-12-02 · Setup: weight and date of birth as clean as the plan
+
+The owner compared both screens with the approved preview: the new parts had been added around the old extras. Now they match.
+
+- **Removed from setup:** the optional female/male question and its tile on "Check your details". It only tunes the estimated
+  muscle-gain speed for people below the healthy range, which has a neutral default. It stays in Settings, and setup no longer
+  overwrites a saved answer. Also removed: the second unit switch on weight (the height step sets the unit for both), the box and
+  numbers around the ruler, and the visible − and + (still there for keyboards and screen readers).
+- **Progress:** three thin white pieces, no counter, on every question. Name, height, weight and birth have the title lower.
+- The year wheel runs upwards. The 13+ rule is shown only when it applies.
+
+### 2026-12-02 · Premium feel, phase 5: Recovery, Rozi chat, Settings, Profile
+
+Built to match screens 6 to 9 of the approved preview. Opus did all of it, the Rozi AI part with a line-by-line review. No database
+change. Owner's answers on parts the preview doesn't show: keep a back arrow in the Rozi chat; move the public profile to Settings;
+no search box in Settings.
+
+- **Recovery** (`recovery-screen.tsx`, `recoveryWords` in `recovery.ts`): the chosen muscle on the body, one card per group with day
+  pieces ("Day 1 of about 3", "Ready Fri, Dec 4"), then Why and Today in words, and "How is this worked out?". Same rules and data as
+  before. Ready groups sit below. Gone: Rozi header, front/back tabs, coloured map, legend, stretch link, week link.
+- **Rozi chat:** one face and line per state (ready, thinking, suggestion, saving, done, caring, problem). "Checked your ..." lists only
+  tools that ran AND returned data (`toolsAnswered`, `checked.ts`); on-phone answers list what the code read. Not shown for reopened
+  chats (not saved). Live lines while Rozi works came later the same day (below). Cards: dashed "Suggestion, nothing changed yet", green
+  "Done, saved and checked", red "Didn't work", with before and after values. Past chats open behind the page; Activity lists changes.
+- **Workouts Rozi makes:** "Use it today" and "Save as routine" now ask once more, say what is replaced, and show Done only after the
+  save was read back. The line-by-line review found and fixed three untrue states: a plan kept on the phone but not yet in the account, a
+  routine sent but not confirmed (both now "Not confirmed"), and plans in reopened chats ("From an earlier chat").
+- **Pain typed on the phone-only chat** always gets the safety answer (it got "I'm still learning that one").
+- **Settings** is a sheet with sliding pages (`settings-menu.tsx`, `PageTop`), without dock or search. New: Public profile, Contact,
+  About RozFit, Privacy, Terms, Health and safety note, Licences and credits, and the version.
+- **Privacy and Terms are drafts** (`legal-text.tsx`), also at `/privacy` and `/terms` without signing in. Until name, country and email are
+  filled in `src/lib/app-info.ts`, a production build shows "being prepared" instead. They need a lawyer's check first.
+- **Profile:** level ring (`levelProgress`), workouts, in a row, records, two short lists. "Complete your profile", recent workouts (in
+  Progress) and the tabs are gone.
+- **Checked in the browser with demo data:** all four screens at 402 x 874 dark; chat also light; Profile also light at 320 x 640. The
+  approval cards and past chats ran with sample data on a temporary page (deleted). **Not checked:** Rozi AI with a real account,
+  a real iPhone, a trainer account.
+- Tests: 483.
+
+### 2026-12-02 · Rozi chat: live "Checking …" lines
+
+While Rozi AI works, the chat shows "Checking your goal progress…", then a tick, from tools that really run on the server.
+
+- **How:** the app sends `Accept: application/x-ndjson`. When the first real check starts, `/api/rozi/chat` streams one JSON line per event
+  and the usual reply as the last line (`src/lib/rozi-ai/stream.ts`). Before that, and for apps that don't ask, the reply is the same plain
+  JSON with the same status codes (sign-in, consent, adults only, limits, errors).
+- **Privacy:** events hold a label and a state, never data or message text. Nothing else about who can ask, the limits, the saved history or
+  the model order changed. `ROZI_AI_CHAIN` is untouched.
+- **Honest by design:** no added delays. Most checks take milliseconds and tick almost at once; "Thinking…" is the model. A check that fails
+  disappears. The finished answer shows its own list of what was read. On-phone answers have no live lines (they are instant).
+- **If the connection breaks** before the answer, Rozi answers on the phone as before. Closing the app
+  (or losing the connection) stops the model; going to another page in the app does not, and the answer is still saved to history.
+- **Checked:** 6 new tests (489 in total), and the real screen against a temporary fake answer with slow checks over a real streamed
+  connection (removed; the two changed files were restored and compared by checksum). **Not checked:** the real models with a signed-in
+  account, and streaming through Vercel.

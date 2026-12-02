@@ -38,6 +38,10 @@ export function newAccountProfileDefaults(user: AuthUser, seed?: NewAccountSeed)
     // Body details and the "why" from the welcome steps come along too, so the BMI step isn't asked twice.
     ...(local?.heightCm ? { heightCm: local.heightCm } : {}),
     ...(local?.birthYear ? { birthYear: local.birthYear } : {}),
+    ...(local?.birthDate ? { birthDate: local.birthDate } : {}),
+    ...(local?.dailyActivity ? { dailyActivity: local.dailyActivity } : {}),
+    ...(local?.trainingStyle ? { trainingStyle: local.trainingStyle } : {}),
+    ...(local?.yogaDays ? { yogaDays: local.yogaDays } : {}),
     ...(local?.sex ? { sex: local.sex } : {}),
     ...(local?.why ? { why: local.why } : {}),
     ...(local?.focusArea ? { focusArea: local.focusArea } : {}),

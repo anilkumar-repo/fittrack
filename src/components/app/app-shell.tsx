@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { BrandMark } from "./brand-mark";
 import { MissedDayPrompt } from "./missed-day-prompt";
 import { TourGuide } from "./tour-guide";
@@ -11,7 +11,7 @@ import { DockScrub } from "./dock-scrub";
 import { ProfileGate } from "./profile-gate";
 import { Avatar } from "./avatar";
 import { unexplainedMissedDays } from "@/lib/missed-days";
-import { AlertCircle, ArrowLeft, ChartColumn, Check, ChevronUp, CloudOff, Dumbbell, House, Menu, MessageCircle, UserRound, Users, X, type LucideIcon } from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, ChevronUp, CloudOff, House, Menu, MessageCircle, UserRound, Users, X, type LucideIcon } from "lucide-react";
 import { noticeDuration, noticeIsProblem } from "@/lib/notice";
 import { usePathname, useRouter } from "next/navigation";
 import { dateLabel, weekdayOf } from "@/lib/dates";
@@ -21,8 +21,11 @@ import { START_TODAY_KEY, WANT_PUSH_KEY, Welcome } from "./welcome";
 import { enablePush, syncPushOwner } from "@/lib/push-client";
 import { joinCode, PENDING_JOIN_KEY } from "@/lib/trainers";
 import { InstallHint } from "./install-hint";
+import { RunningBar } from "./running-bar";
+import { feelOn, subscribeFeel } from "@/lib/feel";
 import { RoziLoader } from "./rozi-loader";
 import { useChats } from "@/components/screens/chats-screen";
+import { BarbellIcon, BarsIcon } from "@/components/ui/dock-icons";
 import { LotusIcon } from "@/components/ui/lotus-icon";
 
 /** Closing a message with × plays the same fade-up as when it times out (CSS toast-out), then removes it. */
@@ -40,10 +43,10 @@ function dismissToast(button: HTMLElement, remove: () => void) {
 interface Tab { href: string; label: string; icon: LucideIcon | typeof LotusIcon; pages: string[] }
 const TABS: Tab[] = [
   { href: "/", label: "Today", icon: House, pages: ["/", "/today"] },
-  { href: "/library", label: "Workouts", icon: Dumbbell, pages: ["/library", "/routines", "/mobility"] },
+  { href: "/library", label: "Workouts", icon: BarbellIcon, pages: ["/library", "/routines", "/mobility"] },
   // Yoga is its own tab (2026-11-26, docs/YOGA_PLAN.md), separate from Stretch & mobility.
   { href: "/yoga", label: "Yoga", icon: LotusIcon, pages: ["/yoga"] },
-  { href: "/progress", label: "Progress", icon: ChartColumn, pages: ["/progress", "/streak", "/recovery", "/report"] },
+  { href: "/progress", label: "Progress", icon: BarsIcon, pages: ["/progress", "/streak", "/recovery", "/report"] },
   { href: "/friends", label: "Together", icon: Users, pages: ["/friends", "/chats", "/feed", "/discover", "/buddies", "/people", "/clients", "/join"] },
 ];
 
@@ -57,7 +60,7 @@ const TITLES: Record<string, string> = {
   "/": "Today", "/today": "Train", "/library": "Workouts", "/yoga": "Yoga", "/routines": "My routines", "/mobility": "Stretch & mobility",
   "/progress": "Your progress", "/streak": "Your streak", "/recovery": "Recovery", "/report": "Your week",
   "/friends": "Together", "/chats": "Chats", "/feed": "Feed", "/discover": "Find friends", "/buddies": "Train together", "/clients": "My clients",
-  "/profile": "Your profile", "/settings": "Settings", "/rozi": "Ask Rozi", "/install": "Install the app", "/sign-in": "Sign in",
+  "/profile": "Profile", "/settings": "Settings", "/rozi": "Ask Rozi", "/install": "Install the app", "/sign-in": "Sign in",
 };
 function titleFor(pathname: string | null): string {
   const path = pathname ?? "/";
@@ -126,7 +129,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const onPop = () => { historyMove.current = true; };
     window.addEventListener("popstate", onPop);
     const main = document.querySelector<HTMLElement>(".main-area");
-    const isPagePart = (element: Element): element is HTMLElement => element instanceof HTMLElement && !element.matches(".topbar, .toasts, .sr-only, .together-tabs");
+    const isPagePart = (element: Element): element is HTMLElement => element instanceof HTMLElement && !element.matches(".topbar, .toasts, .sr-only, .together-tabs, .settings-sheet");
     // Whatever is on screen at the start counts as already shown.
     if (main) for (const child of main.children) animated.current.add(child);
     const watcher = new MutationObserver((changes) => {
@@ -151,13 +154,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const main = document.querySelector<HTMLElement>(".main-area");
     if (!main) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const shift = reduce || fromHistory ? 0 : slideFor(from, to) * 28;
+    const shift = reduce || fromHistory || !feelOn("motion") ? 0 : slideFor(from, to) * 28;
     const frames: Keyframe[] = shift ? [{ opacity: 0, transform: `translateX(${shift}px)` }, { opacity: 1, transform: "none" }] : [{ opacity: 0 }, { opacity: 1 }];
     const duration = shift ? 320 : 180;
     pending.current = { frames, duration, until: performance.now() + 900 };
     // The new page's elements already in place now; later ones are caught by the watcher above.
     for (const child of main.children) {
-      if (!(child instanceof HTMLElement) || child.matches(".topbar, .toasts, .sr-only, .together-tabs") || animated.current.has(child)) continue;
+      if (!(child instanceof HTMLElement) || child.matches(".topbar, .toasts, .sr-only, .together-tabs, .settings-sheet") || animated.current.has(child)) continue;
       animated.current.add(child);
       child.animate(frames, { duration, easing: "cubic-bezier(.2, .8, .2, 1)" });
     }
@@ -165,8 +168,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     main.querySelector(".topbar-text")?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "ease-out" });
   }, [pathname]);
   // Big page titles shrink into a frosted bar once the page scrolls (see "LIQUID GLASS 2" in globals.css).
-  // "scrolled" (top bar shadow) and "dock-compact": like Instagram, the phone dock shrinks to a smaller pill while
-  // you scroll down, and comes back to full size as soon as you scroll up or reach the top. Read once per frame.
+  // "scrolled" (top bar shadow) and "dock-compact": while you scroll down, the phone dock folds to the current tab's
+  // icon and "Ask Rozi" opens beside it; scrolling up, reaching the top or tapping the icon unfolds it. Read once per frame.
   useEffect(() => {
     const root = document.documentElement;
     let last = window.scrollY;
@@ -187,7 +190,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       if (bar && height !== barHeight) { barHeight = height; root.style.setProperty("--topbar-h", height); }
       const delta = y - last;
       if (y < 80 || delta < -6) root.classList.remove("dock-compact", "bar-hidden");
-      else if (delta > 6) root.classList.add("dock-compact", "bar-hidden");
+      else if (delta > 6) {
+        root.classList.add("bar-hidden");
+        // Pages outside the tabs have no icon to fold to, and a keyboard user must keep every tab in view.
+        if (document.querySelector(".dock-pill > a.active") && !document.querySelector(".mobile-nav a:focus-visible")) root.classList.add("dock-compact");
+      }
       if (Math.abs(delta) > 6 || y < 80) last = y;
     };
     const onScroll = () => { if (!frame) frame = window.requestAnimationFrame(update); };
@@ -205,6 +212,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [pathname]);
   const { state, ready, isDemo, accountLoading, authChecked, currentDate, notice, setNotice, saveError, savingSession, retryPendingSessions, browserClient, yogaDays } = useFitTrack();
   const router = useRouter();
+  const tabLights = useSyncExternalStore(subscribeFeel, () => feelOn("lights"), () => true);
   // After setup: "First workout: Today" opens Train once, and "Allow notifications" is finished once signed in.
   useEffect(() => {
     if (!ready || !state.onboarded) return;
@@ -244,7 +252,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (!ready || !authChecked || (accountLoading && isDemo)) return <RoziLoader />;
   // Onboarding gets the same sliding glass and press-and-slide as the app (unit switches, sex picker).
-  if (!state.onboarded) return <><Welcome /><GlassGlider /><DockScrub /><InstallHint /></>;
+  if (!state.onboarded) return <><div className="tab-light" aria-hidden="true" /><Welcome /><GlassGlider /><DockScrub /><InstallHint /></>;
   const missedDays = unexplainedMissedDays(state.profile, state.sessions, currentDate, yogaDays);
 
   const activeTab = tabFor(pathname);
@@ -258,6 +266,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className={`app-shell ${pathname === "/rozi" ? "rozi-mode" : ""}`}>
+      {/* Each tab has its own soft light at the top of the page (Settings → Feel turns it off). */}
+      {tabLights && <div className="tab-light" data-tab={activeTab?.label} aria-hidden="true" />}
       {missedDays.length > 0 && <MissedDayPrompt dates={missedDays} />}
       <TourGuide blocked={missedDays.length > 0} />
       <LevelChangePopup />
@@ -320,13 +330,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Phone dock (2026-11-26, option C): the tabs sit evenly in one glass bar, and Rozi has his own round glass button
           beside it (no longer a big raised circle in the middle). It hides in Rozi chat and during a workout, and shrinks
           while you scroll down (see "dock-compact"). Yoga joins the bar in yoga Phase 1 (docs/YOGA_PLAN.md). */}
-      <nav className="mobile-nav" aria-label="Main" onClick={() => document.body.classList.remove("dock-peek")}>
+      <nav className="mobile-nav" aria-label="Main" onClick={() => document.body.classList.remove("dock-peek")} onFocus={(event) => { if (event.target.matches(":focus-visible")) document.documentElement.classList.remove("dock-compact"); }} onClickCapture={(event) => {
+        // Folded: the first tap only opens the dock again and goes back to the top.
+        const root = document.documentElement;
+        if (!root.classList.contains("dock-compact") || document.body.classList.contains("workout-mode") || !(event.target as Element).closest(".dock-pill")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        root.classList.remove("dock-compact");
+        window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+      }}>
+        {pathname !== "/today" && !pathname?.startsWith("/chats/") && <RunningBar />}
         <div className="dock-pill">
           {TABS.map((tab) => <DockLink key={tab.href} tab={tab} on={activeTab?.href === tab.href} dot={tab.href === "/" ? dueToday && pathname !== "/today" : tab.href === "/friends" && unreadChats > 0} chat={tab.href === "/friends"} />)}
         </div>
         <Link href="/rozi" className={`dock-round dock-rozi ${pathname === "/rozi" ? "active" : ""}`} aria-label="Ask Rozi" aria-current={pathname === "/rozi" ? "page" : undefined}>
           {/* eslint-disable-next-line @next/next/no-img-element -- small static Rozi face */}
           <img src="/rozi/faces/v1/happy.webp" alt="" width={48} height={48} />
+          <span aria-hidden="true">Ask Rozi</span>
         </Link>
       </nav>
     </div>

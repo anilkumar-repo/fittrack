@@ -65,7 +65,7 @@ export function SessionLiveCard() {
         </div>
       ) : (
         <div className="live-actions">
-          <button type="button" className="button button-primary" onClick={() => router.push("/today")}>Continue <ArrowRight aria-hidden="true" /></button>
+          <button type="button" className="button button-subtle" onClick={() => router.push("/today")}>Continue <ArrowRight aria-hidden="true" /></button>
           <button type="button" className="button button-subtle" onClick={() => router.push("/today?step=review")}><Check aria-hidden="true" /> Finish</button>
           <button type="button" className="button button-subtle live-stop" onClick={() => setEnding(true)}><Square aria-hidden="true" /> End</button>
         </div>

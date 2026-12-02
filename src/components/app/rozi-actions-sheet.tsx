@@ -1,7 +1,6 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { ListChecks } from "lucide-react";
 import type { RoziAction } from "@/lib/rozi-ai/actions/action-types";
 import { ACTION_TYPE_LABEL, actionView } from "@/lib/rozi-ai/actions/action-view";
 import { shortDate } from "@/lib/dates";
@@ -13,12 +12,11 @@ export function RoziActionsSheet({ actions, onClose }: { actions: RoziAction[] |
   useScrollLock();
   if (typeof document === "undefined") return null;
   return createPortal(
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="What Rozi changed" onClick={onClose}>
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Activity: what Rozi changed" onClick={onClose}>
       <section className="modal rozi-actions-sheet" onClick={(event) => event.stopPropagation()}>
         <SheetGrip onClose={onClose} />
         <button type="button" className="modal-close" aria-label="Close" onClick={onClose}>×</button>
-        <span className="onb-kicker"><ListChecks aria-hidden="true" /> Changes</span>
-        <h2>What Rozi changed</h2>
+        <h2>Activity</h2>
         <p className="card-note">Rozi only changes something after you approve it. Here&apos;s everything it proposed and what happened.</p>
         {actions === null ? <p className="card-note">Loading…</p>
           : actions.length === 0 ? <p className="card-note">Nothing yet. Ask Rozi to swap an exercise, plan today&apos;s workout or log water — you&apos;ll approve it on a card.</p>

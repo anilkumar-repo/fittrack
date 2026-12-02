@@ -8,7 +8,7 @@
 
 import { weeklyReview } from "../coach-review.ts";
 import { adjustmentsOf } from "../coach-plan.ts";
-import { BMI_BAND_LABEL, bmi, bmiBand } from "../body.ts";
+import { ageFrom, BMI_BAND_LABEL, bmi, bmiBand } from "../body.ts";
 import { calculateAchievements, yogaAchievements } from "../achievements.ts";
 import { dateLabel, nextTrainingDate, shiftDate, weekDates, weekdayOf } from "../dates.ts";
 import { exactExerciseMatch, exerciseEquipmentIsAvailable, exerciseSearchRank, getExerciseReferenceInstructions, getSafeExerciseAlternatives, isDeadliftVariation, isExerciseAllowedForProfile } from "../exercise-library.ts";
@@ -573,7 +573,6 @@ function exerciseSwap(ctx: RoziContext, args: Args): ToolOutcome {
 function myProfile(ctx: RoziContext): ToolOutcome {
   const profile = ctx.planningProfile;
   const latest = ctx.bodyWeightEntries.at(-1);
-  const year = Number(ctx.today.slice(0, 4));
   const equipment = profile.equipmentAvailability === "verified"
     ? profile.availableEquipment.map((id) => EQUIPMENT_OPTIONS.find((option) => option.id === id)?.label ?? id)
     : null;
@@ -584,7 +583,7 @@ function myProfile(ctx: RoziContext): ToolOutcome {
       sessionMinutes: profile.preferredSessionMinutes, trainingSince: profile.trainingStartDate,
       equipment: equipment ?? "not set yet (bodyweight moves are used)", deadliftsAllowed: profile.deadliftEnabled,
       heightCm: profile.heightCm ?? null, latestWeightKg: latest?.weightKg ?? null,
-      age: typeof profile.birthYear === "number" ? year - profile.birthYear : null, sex: profile.sex ?? null,
+      age: ageFrom(profile, ctx.today), sex: profile.sex ?? null,
       typicalDay: ACTIVITY_OPTIONS.find((option) => option.id === profile.dailyActivity)?.label ?? null,
       todayIs: `${DAY_NAMES[weekdayOf(ctx.today)]} ${ctx.today}`,
     },

@@ -2,12 +2,13 @@
 
 import { AccountCard, DataCard, LiftSharingCard, RoziAiCard, TrainerInviteCard, TrainerLinkCard, TrainerModeCard } from "@/components/app/account-cards";
 import { useFitTrack } from "@/components/app/fit-track-provider";
+import { FeelCard } from "@/components/app/feel-card";
 import { NotificationsCard } from "@/components/app/notifications-card";
 import { RoziMemorySettings } from "@/components/app/rozi-memory-settings";
 import { RoziCheckinSettings } from "@/components/app/rozi-checkin-settings";
 import { replayTour } from "@/components/app/tour-guide";
 import { TrainerControls } from "@/components/trainer-controls";
-import { ArrowLeft, Bell, CalendarDays, Check, ChevronRight, Database, Dumbbell, Info, KeyRound, Moon, Palette, QrCode, ShieldCheck, Smartphone, Sparkles, Sun, Users } from "lucide-react";
+import { Bell, CalendarDays, Check, Copyright, Database, Dumbbell, FileText, Heart, HeartPulse, Info, KeyRound, Lock, MessageCircle, Moon, Palette, QrCode, ShieldCheck, Smartphone, Sparkles, Sun, UserRound, Users, Vibrate } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { SettingsMenu, type MenuItem } from "@/components/app/settings-menu";
@@ -19,7 +20,11 @@ import { MAX_TRAINING_DAYS, MIN_TRAINING_DAYS, trainingDaysValid, WEEKDAY_LABELS
 import { FIGURE_OPTIONS } from "@/lib/figure";
 import { EQUIPMENT_OPTIONS, RULE_VERSION, TEMPLATE_VERSION } from "@/lib/templates";
 import type { Profile } from "@/lib/types";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { PageTop } from "@/components/ui/page-top";
+import { AboutText, ContactText, CreditsText, HealthText, PrivacyText, TermsText } from "@/components/app/legal-text";
+import { feelOn, subscribeFeel } from "@/lib/feel";
+import { PublicProfileCard } from "./discover-screen";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SaveBar, useUnsavedGuard } from "@/components/app/save-bar";
 import { BirthDateSetting, BodySettings } from "@/components/app/body-panel";
@@ -30,6 +35,10 @@ const THEME_OPTIONS: Array<{ id: Theme; label: string; icon: typeof Sun }> = [
   { id: "dark", label: "Dark", icon: Moon },
   { id: "auto", label: "Auto", icon: Smartphone },
 ];
+
+const LEGAL: Record<string, React.ReactNode> = {
+  contact: <ContactText />, "about-rozfit": <AboutText />, privacy: <PrivacyText />, terms: <TermsText />, health: <HealthText />, credits: <CreditsText />,
+};
 
 /** Drops draft fields that match what is saved, so undoing a change hides the Save bar again. */
 function withoutUnchanged(draft: Partial<Profile>, saved: Profile): Partial<Profile> {
@@ -46,7 +55,7 @@ function withoutUnchanged(draft: Partial<Profile>, saved: Profile): Partial<Prof
 }
 
 export function SettingsScreen() {
-  const { state, currentDate, recordedSessions, isDemo, browserClient, updateProfile, refreshTrainerClients, weightUnit, setWeightUnit, theme, setTheme, figure, setFigure, saveError, savingSession } = useFitTrack();
+  const { state, currentDate, isDemo, browserClient, updateProfile, refreshTrainerClients, weightUnit, setWeightUnit, theme, setTheme, figure, setFigure } = useFitTrack();
   // "Your plan" changes are held as a draft until Save; Discard drops them.
   const [draft, setDraft] = useState<Partial<Profile>>({});
   const params = useSearchParams();
@@ -78,7 +87,6 @@ export function SettingsScreen() {
   }
 
 
-  const workouts = recordedSessions.filter((session) => session.status === "completed").length;
 
   const section = params.get("section");
   // Opening or leaving a section only changes ?section=, so the browser keeps the old scroll position: the new title
@@ -90,47 +98,40 @@ export function SettingsScreen() {
   // In a buddy group the goal and days are shared: they change through Train together, not here.
   const synced = Boolean(saved.buddyAnchor) && !isDemo;
   const themeLabel = THEME_OPTIONS.find((option) => option.id === theme)?.label ?? "Auto";
+  const hapticsOn = useSyncExternalStore(subscribeFeel, () => feelOn("haptics"), () => true);
+  const trainer = profile.trainerRole && !isDemo;
   const items: MenuItem[] = [
-    { group: "Account", id: "account", icon: KeyRound, color: "#5b9bd5", label: "Account", note: isDemo ? "Not signed in" : state.userEmail ?? "Signed in", keywords: "sign in sign out email login delete" },
-    { group: "Account", id: "data", icon: Database, color: "#7a8a99", label: "Your data", note: "Rozi AI, sharing, export or delete", keywords: "export download delete backup ai rozi gemini groq privacy sharing memory remember check-in checkin weekly" },
-    { group: "Preferences", id: "plan", icon: CalendarDays, color: "#3fae8c", label: "Your plan", note: "Goal, level, days, equipment", value: `${saved.trainingDays.length} days · ${saved.preferredSessionMinutes} min`, keywords: "goal level days session length equipment body height weight bmi why name age birthday date of birth dob 18 adult activity active typical day seated" },
-    { group: "Preferences", id: "notifications", icon: Bell, color: "#e5a33b", label: "Notifications", note: "Reminders, water, nudges", keywords: "push reminder morning evening water comeback nudge weigh" },
-    { group: "Preferences", id: "appearance", icon: Palette, color: "#9b7be0", label: "Appearance", note: "Theme, figure, units", value: themeLabel, keywords: "dark light theme figure male female units kg lb pounds" },
-    { group: "Trainers & safety", id: "safety", icon: ShieldCheck, color: "#3fae8c", label: profile.trainerRole && !isDemo ? "Your clients" : "Safety rules", note: profile.trainerRole && !isDemo ? "Rules for each client" : "Deadlifts, pain = recovery", keywords: "deadlift pain trainer clients rules" },
-    ...(profile.trainerRole && !isDemo ? [{ group: "Trainers & safety", id: "clients", href: "/clients", icon: Dumbbell, color: "#ef7d5c", label: "My clients", note: "Requests, client cards, gym QR, message all", keywords: "clients dashboard qr broadcast message requests" } as MenuItem] : []),
-    { group: "Trainers & safety", id: "trainers", icon: Users, color: "#5b9bd5", label: "Trainers", note: profile.trainerRole && !isDemo ? "Trainer mode, add clients, your own trainers" : "Your trainers · become a trainer", keywords: "trainer code coach link qr share" },
-    { group: "Help", id: "tour", icon: Sparkles, color: "#ef7d5c", label: "Show the app tour", note: "A quick walk through", onClick: replayTour, keywords: "help tour guide" },
-    { group: "Help", id: "install", href: "/install", icon: QrCode, color: "#16181a", label: "Install / share", note: "Home Screen app and QR code", keywords: "install qr share phone" },
-    { group: "Help", id: "about", icon: Info, color: "#7a8a99", label: "About this plan", note: `Rules ${RULE_VERSION}`, keywords: "about version rules templates" },
+    { group: "Account", id: "account", icon: KeyRound, color: "#5b8fd0", label: "Account" },
+    { group: "Account", id: "data", icon: Database, color: "#7a8a99", label: "Your data" },
+    { group: "Account", id: "public", icon: UserRound, color: "#e0714b", label: "Public profile" },
+    { group: "Preferences", id: "plan", icon: CalendarDays, color: "#4a9e83", label: "Your plan", value: `${saved.trainingDays.length} days` },
+    { group: "Preferences", id: "notifications", icon: Bell, color: "#a8701c", label: "Notifications" },
+    { group: "Preferences", id: "appearance", icon: Palette, color: "#8a6fd8", label: "Appearance", value: themeLabel },
+    { group: "Preferences", id: "feel", icon: Vibrate, color: "#e0714b", label: "Feel", value: hapticsOn ? "On" : "Off" },
+    { group: "Trainers and safety", id: "safety", icon: ShieldCheck, color: "#4a9e83", label: trainer ? "Your clients" : "Safety rules" },
+    ...(trainer ? [{ group: "Trainers and safety", id: "clients", href: "/clients", icon: Dumbbell, color: "#e0714b", label: "My clients" } as MenuItem] : []),
+    { group: "Trainers and safety", id: "trainers", icon: Users, color: "#5b8fd0", label: "Trainers" },
+    { group: "Help", id: "tour", icon: Sparkles, color: "#e0714b", label: "Show the app tour", onClick: replayTour },
+    { group: "Help", id: "install", href: "/install", icon: QrCode, color: "#3a4248", label: "Install / share" },
+    { group: "Help", id: "contact", icon: MessageCircle, color: "#7a8a99", label: "Contact and feedback" },
+    { group: "About", id: "about-rozfit", icon: Heart, color: "#e0714b", label: "About RozFit" },
+    { group: "About", id: "privacy", icon: Lock, color: "#5b8fd0", label: "Privacy policy" },
+    { group: "About", id: "terms", icon: FileText, color: "#7a8a99", label: "Terms of use" },
+    { group: "About", id: "health", icon: HeartPulse, color: "#4a9e83", label: "Health and safety note" },
+    { group: "About", id: "credits", icon: Copyright, color: "#8a6fd8", label: "Licences and credits" },
+    { group: "About", id: "about", icon: Info, color: "#7a8a99", label: "About this plan" },
   ];
 
-  // Only a real section (not a mistyped link that falls back to the menu) swaps the app's top bar for its own header.
+  // Only a real section (not a mistyped link that falls back to the menu) opens its own page.
   const inSection = Boolean(section) && items.some((item) => item.id === section && !item.href && !item.onClick);
-  useEffect(() => {
-    document.documentElement.classList.toggle("settings-detail-mode", inSection);
-    return () => document.documentElement.classList.remove("settings-detail-mode");
-  }, [inSection]);
-
   if (!inSection) {
-    return <SettingsMenu items={items} profileCard={(
-      // Your picture and name live on Profile (one tap back); Settings keeps only where your data is saved.
-      <Link href={isDemo ? "/sign-in" : "/settings?section=account"} className="settings-me settings-sync" aria-label={isDemo ? "Sign in to sync your data" : "Account and sync"}>
-        <span><small>{isDemo ? "Saved on this device only" : state.userEmail ?? "Signed in"}{profile.trainerRole && !isDemo ? " · Trainer" : ""} · {workouts} workouts</small>
-          <span className={`sync-pill ${isDemo ? "local" : saveError ? "error" : "ok"}`}><span className="save-dot" />{isDemo ? "Not synced — sign in to keep your data safe" : saveError ? "Sync needs attention" : savingSession ? "Saving…" : "Synced to your account"}</span></span>
-        <ChevronRight aria-hidden="true" />
-      </Link>
-    )} />;
+    return <section className="settings settings-sheet"><PageTop close back="/profile" title="Settings" /><SettingsMenu items={items} name={saved.displayName} avatar={saved.avatar} /></section>;
   }
 
   const current = items.find((item) => item.id === section)!;
   return (
-    <section className="settings settings-detail">
-      {/* One header for a section (2026-11-25): the app's top bar hides here (settings-detail-mode), so there is one
-          back button (to Settings) and one title, instead of "← Settings" above "‹ Settings / Appearance". */}
-      <header className="settings-detail-head">
-        <Link href="/settings" className="icon-button settings-detail-back" aria-label="Back to Settings"><ArrowLeft aria-hidden="true" /></Link>
-        <div><span className="eyebrow">Settings</span><h1>{current.label}</h1></div>
-      </header>
+    <section className="settings settings-sheet settings-detail">
+      <PageTop back="/settings" title={current.label} />
       {dirty && <SaveBar onSave={saveDraft} onDiscard={() => setDraft({})} disabled={nameMissing} note={nameMissing ? "Add your name to save" : undefined} />}
       {section === "plan" && <>
           <article className="panel settings-group">
@@ -207,6 +208,7 @@ export function SettingsScreen() {
             </div>
           </article>
       </>}
+      {section === "feel" && <FeelCard />}
       {section === "safety" && <>
           {profile.trainerRole && !isDemo
             ? <TrainerControls client={browserClient} trainerId={profile.id} trainerRole={profile.trainerRole} clients={state.trainerClients ?? []} refresh={refreshTrainerClients} />
@@ -228,6 +230,10 @@ export function SettingsScreen() {
         : <><TrainerModeCard /><TrainerInviteCard onLinked={refreshTrainerClients} /><TrainerLinkCard /></>)}
       {section === "account" && <AccountCard />}
       {section === "data" && <><RoziAiCard /><RoziMemorySettings /><RoziCheckinSettings /><LiftSharingCard /><DataCard /></>}
+      {section === "public" && (isDemo
+        ? <EmptyState mood="hello" title="No public profile yet" text="Sign in to choose a @username, write a bio and let friends find you." action={{ label: "Sign in", href: "/sign-in" }} />
+        : <PublicProfileCard />)}
+      {LEGAL[section ?? ""] && <article className="panel legal-text">{LEGAL[section ?? ""]}</article>}
       {section === "about" && <>
           <details className="why-plan" open>
             <summary>About this plan</summary>

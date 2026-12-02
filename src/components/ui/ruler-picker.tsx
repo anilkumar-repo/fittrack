@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { haptic } from "@/lib/haptics";
 
-const TICK = 12;
+const TICK = 10;
 
 /**
  * A ruler you slide sideways (like the weight screen in the references): the big number shows the value
@@ -42,10 +42,9 @@ export function RulerPicker({ min, max, step, major, value, onChange, unit, labe
     track.current?.scrollTo({ left: toIndex(next) * TICK, behavior: "smooth" });
   }
 
-  const decimals = step < 1 ? 1 : 0;
   return (
     <div className="ruler">
-      <div className="ruler-value" aria-live="polite"><strong>{value.toFixed(decimals)}</strong><span>{unit}</span></div>
+      <div className="ruler-value" aria-live="polite"><strong>{value}</strong><span>{unit}</span></div>
       <div className="ruler-frame">
         <span className="ruler-needle" aria-hidden="true" />
         <div
@@ -57,7 +56,7 @@ export function RulerPicker({ min, max, step, major, value, onChange, unit, labe
           aria-valuemin={min}
           aria-valuemax={max}
           aria-valuenow={value}
-          aria-valuetext={`${value.toFixed(decimals)} ${unit}`}
+          aria-valuetext={`${value} ${unit}`}
           onScroll={onScroll}
           onKeyDown={(event) => {
             if (event.key === "ArrowRight" || event.key === "ArrowUp") { event.preventDefault(); nudge(1); }
@@ -69,12 +68,13 @@ export function RulerPicker({ min, max, step, major, value, onChange, unit, labe
             {Array.from({ length: count + 1 }, (_, i) => {
               const n = min + i * step;
               const isMajor = Math.abs(n / major - Math.round(n / major)) < 1e-6;
-              return <span key={i} className={`ruler-tick ${isMajor ? "major" : ""}`}>{isMajor && <em>{Math.round(n)}</em>}</span>;
+              return <span key={i} className={`ruler-tick ${isMajor ? "major" : ""}`}></span>;
             })}
             <span className="ruler-spacer" aria-hidden="true" />
           </div>
         </div>
       </div>
+      {/* Hidden until a keyboard or screen reader reaches them: fine steps without dragging. */}
       <div className="ruler-steps"><button type="button" className="icon-button" aria-label={`Less ${unit}`} onClick={() => nudge(-1)}>−</button><button type="button" className="icon-button" aria-label={`More ${unit}`} onClick={() => nudge(1)}>+</button></div>
     </div>
   );

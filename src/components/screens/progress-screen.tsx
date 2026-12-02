@@ -204,7 +204,7 @@ export function ProgressScreen() {
             </details>
           </article>
         </div>
-        <h2 className="progress-section">Body</h2>
+        <h2 className="progress-section" id="body">Body</h2>
         <div className="progress-two-column">
   <BodyPanel />
           <article className="panel progress-panel bodyweight-panel">
@@ -235,7 +235,7 @@ export function ProgressScreen() {
           </article>
           <FlexibilityCard />
         </>}
-        <h2 className="progress-section">Level and badges</h2>
+        <h2 className="progress-section" id="badges">Level and badges</h2>
         <LevelPanel />
         <article className="panel progress-badges">
           <div className="panel-title"><h3>Badges</h3><span className="panel-count">{earnedBadges.length} of {achievements.length} earned</span></div>

@@ -4,6 +4,7 @@
 // ask. Every refusal says whether the app should answer on the device instead (`fallback: true`).
 // The person is identified ONLY from their sign-in token — never from anything in the request body.
 
+import { checkedLabels, type CheckEvent } from "./checked.ts";
 import { isAdultOn, needsBirthDate } from "../discover.ts";
 import { hourIn } from "../dates.ts";
 import { MAX_MESSAGE_LENGTH } from "../rozi-chat.ts";
@@ -35,7 +36,7 @@ export type RoziChatReason =
   | "error";         // 502: the AI call failed
 
 export type RoziChatBody =
-  | { ok: true; text: string; cards: RoziCard[]; intent: RoziAiIntent; model: string; conversationId?: string }
+  | { ok: true; text: string; cards: RoziCard[]; intent: RoziAiIntent; model: string; conversationId?: string; /** What was really read for this answer ("your streak"). */ checked?: string[] }
   /** `conversationId`: set when the question was saved to history, so the app can save its on-phone answer there too. */
   | { ok: false; reason: RoziChatReason; message: string; fallback: boolean; retryAfterSeconds?: number; conversationId?: string };
 
@@ -91,6 +92,8 @@ export interface RoziChatInput {
   token: string | null;
   body: unknown;
   signal?: AbortSignal;
+  /** Live "Checking …" lines: called only for tools that read something. */
+  onCheck?: (event: CheckEvent) => void;
 }
 
 /**
@@ -177,7 +180,7 @@ export async function handleRoziChat(input: RoziChatInput, deps: RoziChatDeps): 
 
   // Contact details typed into a question (or earlier ones) never go to a provider.
   const question = { message: redactContactDetails(request.message), history: history.map((line) => ({ ...line, text: redactContactDetails(line.text) })) };
-  const result = await ask(available.providers, deps.cooldowns, data, question, now, input.signal, log, conversationId, session.actions, session.goals, session.memory);
+  const result = await ask(available.providers, deps.cooldowns, data, question, now, input.signal, log, conversationId, session.actions, session.goals, session.memory, input.onCheck);
   if (result.body.ok && conversationId && session.history) {
     const saved = await session.history.saveAiReply(conversationId, { text: result.body.text, intent: result.body.intent, model: result.body.model, cards: result.body.cards }).catch(() => false);
     if (!saved) log({ event: "rozi_ai_history", ok: false });
@@ -188,7 +191,7 @@ export async function handleRoziChat(input: RoziChatInput, deps: RoziChatDeps): 
 /** Models tried, for the log: "groq:openai/gpt-oss-20b=rate-limited, groq:openai/gpt-oss-120b=answered". */
 const attemptLog = (attempts: Array<{ provider: string; model: string; outcome: string }>) => attempts.map((item) => `${item.provider}:${item.model}=${item.outcome}`).join(", ");
 
-async function ask(providers: AiProvider[], cooldowns: Cooldowns | undefined, data: OwnTrainingData, request: { message: string; history: ChatLine[] }, now: Date, signal: AbortSignal | undefined, log: (entry: Record<string, unknown>) => void, conversationId: string | null, actions?: RoziChatSession["actions"], goals?: RoziChatSession["goals"], memory?: RoziChatSession["memory"]): Promise<RoziChatResult> {
+async function ask(providers: AiProvider[], cooldowns: Cooldowns | undefined, data: OwnTrainingData, request: { message: string; history: ChatLine[] }, now: Date, signal: AbortSignal | undefined, log: (entry: Record<string, unknown>) => void, conversationId: string | null, actions?: RoziChatSession["actions"], goals?: RoziChatSession["goals"], memory?: RoziChatSession["memory"], onCheck?: RoziChatInput["onCheck"]): Promise<RoziChatResult> {
   const ctx = roziContext(data, dayIn(data.profile.timeZone, now), hourIn(data.profile.timeZone, now));
   // Saved notes (R10): a failed read just means Rozi answers without them.
   if (memory) ctx.memories = (await memory.load().catch(() => null)) ?? [];
@@ -206,9 +209,11 @@ async function ask(providers: AiProvider[], cooldowns: Cooldowns | undefined, da
       ?? Promise.resolve({ result: { error: "Unknown tool." } } as ToolOutcome),
   } : undefined;
   try {
-    const answer = await askRoziWithFallback({ providers, cooldowns, ctx, message: request.message, history: request.history, signal, tools, extraTools });
+    const answer = await askRoziWithFallback({ providers, cooldowns, ctx, message: request.message, history: request.history, signal, tools, extraTools,
+      onTool: onCheck && ((name, state) => { const [label] = checkedLabels([name]); if (label) onCheck({ label, state }); }) });
     log({ event: "rozi_ai", ok: true, model: answer.model, attempts: attemptLog(answer.attempts), intent: answer.intent, toolsOffered: tools.length, tools: answer.toolsUsed, latencyMs: answer.latencyMs, tokens: answer.usage.totalTokens });
-    return { status: 200, body: { ok: true, text: answer.text, cards: answer.cards, intent: answer.intent, model: answer.model, ...(conversationId ? { conversationId } : {}) } };
+    const checked = checkedLabels(answer.toolsAnswered);
+    return { status: 200, body: { ok: true, text: answer.text, cards: answer.cards, intent: answer.intent, model: answer.model, ...(checked.length ? { checked } : {}), ...(conversationId ? { conversationId } : {}) } };
   } catch (error) {
     const code = error instanceof RoziAiError ? error.code : "unknown";
     log({ event: "rozi_ai", ok: false, code, attempts: error instanceof RoziAiChainError ? attemptLog(error.attempts) : "" });
