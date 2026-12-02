@@ -2,8 +2,9 @@
 //
 // Android (and other browsers with the Vibration API): a short vibration.
 // iPhone: Safari has no Vibration API, but since iOS 18 it plays the system haptic when a switch control
-// (<input type="checkbox" switch>) is toggled — so a hidden switch is toggled through its label. Older iPhones and
-// desktops simply do nothing. Best effort only: it never throws, and nothing depends on it.
+// (<input type="checkbox" switch>) is toggled, so a hidden switch is toggled through its label. From iOS 26.5 a script
+// can no longer do that, only the finger's own tap: tap-haptics.tsx covers the buttons for it. Ticks without a tap on a
+// button (wheels, ruler, rest over, saved) are silent there. Older iPhones and desktops simply do nothing. Best effort only: it never throws, and nothing depends on it.
 
 import { feelOn } from "./feel.ts";
 
@@ -11,6 +12,15 @@ import { feelOn } from "./feel.ts";
 export const TAP_HAPTIC = "[role='radio'], [role='tab'], [role='switch'], [role='menuitem'], [role='menuitemradio'], [aria-pressed], [aria-haspopup], .segmented button, .library-chips button, .onb-option, .mobile-nav a, .button-primary";
 /** These already tick by themselves, or have their own switch logic. */
 export const TAP_HAPTIC_SKIP = ".rest-bar, .wheel, .ruler, [aria-label='Haptics']";
+
+/** iPhone: no Vibration API, but a switch control that ticks under the finger. */
+export function tapOverlayNeeded(): boolean {
+  return typeof navigator.vibrate !== "function" && "switch" in HTMLInputElement.prototype && navigator.maxTouchPoints > 0;
+}
+
+let tickedAt = -1000;
+/** The finger's tap on a covered button ticked by itself: the button's own tick right after it is skipped. */
+export function markTicked(): void { tickedAt = performance.now(); }
 
 let iosLabel: HTMLLabelElement | null = null;
 
@@ -39,6 +49,7 @@ function iosSwitchLabel(): HTMLLabelElement | null {
 /** A light tick, e.g. when a picker moves to the next value. `strong` for confirmations (rest finished). */
 export function haptic(kind: "tick" | "strong" = "tick"): void {
   if (typeof window === "undefined" || !feelOn("haptics")) return;
+  if (kind === "tick" && performance.now() - tickedAt < 80) return;
   try {
     if (typeof navigator.vibrate === "function" && navigator.vibrate(kind === "tick" ? 8 : [30, 40, 30])) return;
   } catch { /* fall through */ }

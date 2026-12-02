@@ -5,5 +5,5 @@ import { TapHaptics } from "@/components/app/tap-haptics";
 
 /** Keeps the signed-in state and navigation mounted while moving between pages. */
 export default function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <FitTrackProvider><AppShell>{children}</AppShell><RoziOpening /><TapHaptics /></FitTrackProvider>;
+  return <FitTrackProvider><div className="top-edge" aria-hidden="true" /><AppShell>{children}</AppShell><RoziOpening /><TapHaptics /></FitTrackProvider>;
 }

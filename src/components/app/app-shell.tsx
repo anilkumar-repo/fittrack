@@ -23,7 +23,7 @@ import { joinCode, PENDING_JOIN_KEY } from "@/lib/trainers";
 import { InstallHint } from "./install-hint";
 import { RunningBar } from "./running-bar";
 import { feelOn, subscribeFeel } from "@/lib/feel";
-import { RoziLoader } from "./rozi-loader";
+import { GhostHome } from "./ghost-home";
 import { useChats } from "@/components/screens/chats-screen";
 import { BarbellIcon, BarsIcon } from "@/components/ui/dock-icons";
 import { LotusIcon } from "@/components/ui/lotus-icon";
@@ -250,7 +250,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     } catch { /* storage blocked */ }
   }, [ready, state.onboarded, isDemo, pathname, router]);
 
-  if (!ready || !authChecked || (accountLoading && isDemo)) return <RoziLoader />;
+  if (!ready || !authChecked || (accountLoading && isDemo)) return <GhostHome />;
   // Onboarding gets the same sliding glass and press-and-slide as the app (unit switches, sex picker).
   if (!state.onboarded) return <><div className="tab-light" aria-hidden="true" /><Welcome /><GlassGlider /><DockScrub /><InstallHint /></>;
   const missedDays = unexplainedMissedDays(state.profile, state.sessions, currentDate, yogaDays);

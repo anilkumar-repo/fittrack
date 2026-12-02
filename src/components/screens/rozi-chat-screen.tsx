@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ArrowUp, Check, Menu, Smartphone, Sparkles } from "lucide-react";
 import { sessionForDate, useFitTrack } from "@/components/app/fit-track-provider";
+import { useKeyboardFit } from "@/components/app/use-keyboard-fit";
 import { DEFAULT_CHECK_IN, useWorkoutDay } from "@/components/app/use-workout-day";
 import { dateLabel, hourIn, nextTrainingDate, weekDates } from "@/lib/dates";
 import { calculatePersonalRecords } from "@/lib/progress";
@@ -76,8 +77,23 @@ export function RoziChatScreen() {
   const [mood, setMood] = useState<RoziMoodState>("ready");
   /** What the server is checking right now; replaced by the answer's own list when it arrives. */
   const [live, setLive] = useState<CheckEvent[]>([]);
-  const end = useRef<HTMLDivElement>(null);
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [messages, thinking, live]);
+  const log = useRef<HTMLDivElement>(null);
+  // Newest message in view: on each new line, and when the keyboard changes the room, unless older messages are being read.
+  const atEnd = useRef(true);
+  const toEnd = () => {
+    const box = log.current;
+    if (!box) return;
+    if (box.scrollHeight > box.clientHeight + 1) box.scrollTop = box.scrollHeight;
+    else box.lastElementChild?.scrollIntoView({ block: "end" }); // computers: the page scrolls, not the messages
+  };
+  useEffect(() => { atEnd.current = true; toEnd(); }, [messages, thinking, live]);
+  useKeyboardFit(() => { if (atEnd.current) toEnd(); });
+  // Like WhatsApp: dragging the messages down puts the keyboard away.
+  const touchY = useRef(0);
+  // Swiping back (or Android's back) leaves the chat. Only someone with nothing to go back to, such as after opening a
+  // link straight here, gets an arrow.
+  const [noWayBack, setNoWayBack] = useState(false);
+  useEffect(() => { const timer = window.setTimeout(() => setNoWayBack(window.history.length <= 1), 0); return () => window.clearTimeout(timer); }, []);
 
   // Rozi AI: for signed-in adults who switched it on (Settings → Your data, or the card below). Otherwise — and
   // whenever the AI can't answer — Rozi answers on this phone, exactly as before.
@@ -291,9 +307,7 @@ export function RoziChatScreen() {
     <RoziActionsContext.Provider value={actionsContext}>
     <section className="rozi-chat">
       <header className="rozi-chat-top">
-        {/* One header row: back, who you're talking to, and round icon buttons, so nothing wraps or overlaps
-            (2026-11-25). The app's top bar hides in Rozi chat. */}
-        <button type="button" className="icon-button rozi-back" aria-label="Back" onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}><ArrowLeft aria-hidden="true" /></button>
+        {noWayBack && <button type="button" className="icon-button rozi-back" aria-label="Go to Home" onClick={() => router.push("/")}><ArrowLeft aria-hidden="true" /></button>}
         {aiOn && <button type="button" className="icon-button" aria-label="Past chats" aria-expanded={showHistory} onClick={() => setShowHistory(true)}><Menu aria-hidden="true" /></button>}
         <div className="rozi-chat-who">
           {/* eslint-disable-next-line @next/next/no-img-element -- small static Rozi face */}
@@ -302,7 +316,10 @@ export function RoziChatScreen() {
         </div>
         {aiOn && actions !== null && <button type="button" className="rozi-activity" onClick={() => { setShowActions(true); void listActions().then((loaded) => { if (loaded) setActions(loaded); }); }}>Activity</button>}
       </header>
-      <div className="chat-log" aria-live="polite">
+      <div ref={log} className="chat-log" aria-live="polite"
+        onScroll={(event) => { const box = event.currentTarget; atEnd.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80; }}
+        onTouchStart={(event) => { touchY.current = event.touches[0].clientY; }}
+        onTouchMove={(event) => { if (event.touches[0].clientY - touchY.current > 40 && document.activeElement instanceof HTMLInputElement) document.activeElement.blur(); }}>
         {messages.map((message, index) => (
           <div key={index} className={`chat-row ${message.from}`}>
             {Boolean(message.checked?.length) && <ul className="chat-checked">{message.checked!.map((label) => <li key={label}><i><Check aria-hidden="true" /></i>Checked {label}</li>)}</ul>}
@@ -331,13 +348,13 @@ export function RoziChatScreen() {
           {live.map((item) => <li key={item.label}>{item.state === "done" ? <><i><Check aria-hidden="true" /></i>Checked {item.label}</> : <><i className="spin" />Checking {item.label}…</>}</li>)}
           {live.every((item) => item.state === "done") && <li><i className="spin" />Thinking…</li>}
         </ul>}
-        <div ref={end} className="rozi-chat-end" />
+        <div className="rozi-chat-end" />
       </div>
       {showActions && <RoziActionsSheet actions={actions} onClose={() => setShowActions(false)} />}
       {showHistory && browserClient && <RoziHistorySheet client={browserClient} today={currentDate} currentId={conversationId}
         onOpen={(id) => void openConversation(id)} onDeleted={(id) => { if (id === null || id === conversationId) newChat(); }} onNew={() => { newChat(); setShowHistory(false); }} onClose={() => setShowHistory(false)} />}
       <div className="chat-foot">
-        <div className="chat-suggestions" role="group" aria-label="Suggested questions">{SUGGESTED_QUESTIONS.map((question) => <button key={question} type="button" className="chip" onClick={() => ask(question)}>{question}</button>)}</div>
+        {messages.length === 1 && <div className="chat-suggestions" role="group" aria-label="Suggested questions">{SUGGESTED_QUESTIONS.map((question) => <button key={question} type="button" className="chip" onClick={() => ask(question)}>{question}</button>)}</div>}
         <form className="chat-input" onSubmit={(event) => { event.preventDefault(); ask(draft); }}>
           <input value={draft} maxLength={MAX_MESSAGE_LENGTH} onChange={(event) => setDraft(event.target.value)} placeholder="Ask Rozi…" aria-label="Ask Rozi" />
           <button type="submit" className="icon-button" aria-label="Send" disabled={!draft.trim()}><ArrowUp aria-hidden="true" /></button>
