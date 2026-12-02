@@ -3995,3 +3995,11 @@ The owner picked L1 + L2 and D1 from `loading-done-options.html`, with three sma
 - **Rozi's line** no longer repeats the streak that the card's last row shows (`streakShown` in `roziMoment`, 1 new test). The workout page keeps it.
 - **Checked:** opening and ghost in dark and light at 402 px; the mint card in dark at 402 px and light at 320 px; the coral card again.
   **Not checked:** a real iPhone, a slow connection.
+
+### 2026-12-02 · Credits page removed, clearer pills on "Done today"
+
+- **Settings:** "Licences and credits" is gone (owner). An old link to it opens the Settings list. Some open-source licences ask for their
+  notice to be shipped with the app: check this with the lawyer, together with Privacy and Terms.
+- **Done today card:** three equal pills across the card, taller and with larger text, right under the muscles line. The empty space above
+  them was reserved for Rozi, who is a little smaller on this card, lower (the hop touched the edge) and without a shadow on the pills.
+- **Checked** in dark at 402 and 320 px with demo data. **Not checked:** a real iPhone.

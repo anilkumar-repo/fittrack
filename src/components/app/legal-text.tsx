@@ -96,15 +96,6 @@ export function AboutText() {
   </>;
 }
 
-export function CreditsText() {
-  return <>
-    <p>The exercise videos are licensed for RozFit.</p>
-    <p>RozFit is built with open-source software, with thanks to its makers:</p>
-    <ul>{["Next.js and React", "Supabase", "Lucide icons", "qrcode", "web-push", "Google Gen AI SDK and Groq SDK"].map((name) => <li key={name}>{name}</li>)}</ul>
-    <p>Each keeps its own licence.</p>
-  </>;
-}
-
 export function ContactText() {
   return OWNER.email
     ? <p>Ideas, problems or questions? Write to <a href={`mailto:${OWNER.email}`}>{OWNER.email}</a>. Please don’t send medical details.</p>
