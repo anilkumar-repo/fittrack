@@ -3,6 +3,7 @@
 // The model reads the question (and recent chat), asks for the facts it needs through the tools, and writes Rozi's
 // reply from the tools' results. RozFit's code builds the cards from those same results.
 
+import type { CheckEvent } from "./checked.ts";
 import type { RoziCard } from "./cards.ts";
 import { historyTurns, replyLanguageHint, roziSystemPrompt, type ChatLine } from "./prompt.ts";
 import { RoziAiError, type AiProvider, type AiTool, type AiTurn, type AiUsage } from "./provider.ts";
@@ -56,6 +57,8 @@ export interface RoziAnswer {
   cards: RoziCard[];
   intent: RoziAiIntent;
   toolsUsed: string[];
+  /** The tools that ran and returned data (not an error): only these may be shown as "Checked …". */
+  toolsAnswered: string[];
   usage: AiUsage;
   model: string;
   latencyMs: number;
@@ -69,6 +72,8 @@ export interface AskRoziInput {
   /** Recent chat lines, oldest first, for follow-ups ("and last week?"). */
   history?: ChatLine[];
   signal?: AbortSignal;
+  /** Told when a tool really starts and ends (live "Checking …" lines). */
+  onTool?: (name: string, state: CheckEvent["state"]) => void;
   /** The tools to offer (default: all of them). See selectTools. */
   tools?: AiTool[];
   /**
@@ -79,7 +84,7 @@ export interface AskRoziInput {
 }
 
 /** Answers one question. Throws a RoziAiError if the model fails; the caller then answers on the device. */
-export async function askRozi({ provider, ctx, message, history = [], signal, tools: baseTools = ROZI_TOOLS, extraTools }: AskRoziInput): Promise<RoziAnswer> {
+export async function askRozi({ provider, ctx, message, history = [], signal, onTool, tools: baseTools = ROZI_TOOLS, extraTools }: AskRoziInput): Promise<RoziAnswer> {
   const tools = extraTools ? [...baseTools, ...extraTools.tools.filter((tool) => !baseTools.some((item) => item.name === tool.name))] : baseTools;
   const extraNames = new Set(extraTools?.tools.map((tool) => tool.name) ?? []);
   // The person's saved notes (R10) follow the rules, so advice respects them; none when memory is off.
@@ -88,6 +93,7 @@ export async function askRozi({ provider, ctx, message, history = [], signal, to
   const usage: AiUsage = { inputTokens: 0, outputTokens: 0, totalTokens: 0 };
   const cards: RoziCard[] = [];
   const toolsUsed: string[] = [];
+  const toolsAnswered: string[] = [];
   let intent: RoziAiIntent | null = null;
   let latencyMs = 0;
 
@@ -102,7 +108,7 @@ export async function askRozi({ provider, ctx, message, history = [], signal, to
     if (!result.toolCalls.length || round === MAX_TOOL_ROUNDS) {
       const text = result.text.trim().slice(0, MAX_REPLY_CHARS);
       if (!text) throw new RoziAiError("empty", "Rozi couldn't put an answer together.", { retryable: true });
-      return { text, cards, intent: intent ?? "GENERAL_FITNESS_QUESTION", toolsUsed, usage, model: result.model, latencyMs };
+      return { text, cards, intent: intent ?? "GENERAL_FITNESS_QUESTION", toolsUsed, toolsAnswered, usage, model: result.model, latencyMs };
     }
     // Run the tools the model asked for, then send their results back with the model's own turn (and signatures).
     const calls = result.toolCalls.slice(0, MAX_CALLS_PER_ROUND);
@@ -112,10 +118,14 @@ export async function askRozi({ provider, ctx, message, history = [], signal, to
       if (call.invalidArgs !== undefined) {
         return { kind: "tool-result" as const, ...(call.id ? { id: call.id } : {}), name: call.name, result: { error: "The arguments were not valid JSON. Call the tool again with a valid JSON object." } };
       }
+      onTool?.(call.name, "start");
       const outcome = extraTools && extraNames.has(call.name)
         ? await extraTools.run(call.name, call.args).catch(() => ({ result: { error: "That couldn't be done right now." } }) as ToolOutcome)
         : runRoziTool(call.name, call.args, ctx);
       toolsUsed.push(call.name);
+      const failed = Boolean(outcome.result && typeof outcome.result === "object" && "error" in outcome.result);
+      if (!failed) toolsAnswered.push(call.name);
+      onTool?.(call.name, failed ? "failed" : "done");
       intent ??= intentOf(call.name, call.args);
       if (outcome.card && cards.length < MAX_CARDS) cards.push(outcome.card);
       return { kind: "tool-result" as const, ...(call.id ? { id: call.id } : {}), name: call.name, result: outcome.result };

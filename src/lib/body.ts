@@ -39,9 +39,10 @@ export function healthyRange(heightCm: number): { minKg: number; maxKg: number }
   return { minKg: Math.ceil(HEALTHY_BMI.min * m2), maxKg: Math.floor(HEALTHY_BMI.max * m2) };
 }
 
-export function ageFrom(birthYear: number | undefined, today: string): number | null {
-  if (!birthYear) return null;
-  return Number(today.slice(0, 4)) - birthYear;
+/** Age on `today`: exact with a full date of birth; with only a birth year it can be one year too high. */
+export function ageFrom({ birthYear, birthDate }: Pick<Profile, "birthYear" | "birthDate">, today: string): number | null {
+  if (birthDate) return Number(today.slice(0, 4)) - Number(birthDate.slice(0, 4)) - (today.slice(5) < birthDate.slice(5) ? 1 : 0);
+  return birthYear ? Number(today.slice(0, 4)) - birthYear : null;
 }
 
 export function validBodyStats(stats: Partial<BodyStats>): stats is BodyStats {
@@ -118,9 +119,9 @@ export function bodyPlan(stats: BodyStats): BodyPlan {
 }
 
 /** Body stats from a profile and the latest weight, if everything needed is there. */
-export function profileBodyStats(profile: Pick<Profile, "heightCm" | "birthYear" | "sex">, entries: BodyWeightEntry[], today: string): BodyStats | null {
+export function profileBodyStats(profile: Pick<Profile, "heightCm" | "birthYear" | "birthDate" | "sex">, entries: BodyWeightEntry[], today: string): BodyStats | null {
   const latest = [...entries].sort((a, b) => a.measuredOn.localeCompare(b.measuredOn)).at(-1);
-  const age = ageFrom(profile.birthYear, today);
+  const age = ageFrom(profile, today);
   const stats = { heightCm: profile.heightCm, weightKg: latest?.weightKg, age: age ?? undefined, sex: profile.sex };
   return validBodyStats(stats) ? stats : null;
 }

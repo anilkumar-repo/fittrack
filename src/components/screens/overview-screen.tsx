@@ -75,6 +75,8 @@ export function OverviewScreen() {
   </Link>;
   const yogaOnly = state.profile.trainingStyle === "yoga";
   const yogaToday = state.profile.trainingStyle === "both" && (state.profile.yogaDays ?? []).includes(weekdayOf(currentDate));
+  // The coral hero (phase 3): a workout waiting or running today. Done and rest days keep the quiet glass card.
+  const featured = Boolean(plan) && status !== "completed";
   const cta = status === "completed" ? "View session" : status === "in_progress" ? "Continue workout" : "Start workout";
 
   return (
@@ -95,7 +97,7 @@ export function OverviewScreen() {
       {/* Yoga Phase 2: yoga-only people get today's flow as the main card (with the streak); "Both" get it on yoga days. */}
       {yogaOnly && <YogaTodayCard footer={streakLink} />}
       {/* The streak is the card's footer: a full-width row under a hairline, below the buttons, never touching them. */}
-      {!yogaOnly && <Card padding="lg" className={`today-hero ${status === "completed" ? "is-done" : ""}`} aria-labelledby="today-title">
+      {!yogaOnly && <Card padding="lg" className={`today-hero ${status === "completed" ? "is-done" : featured ? "is-featured" : ""}`} aria-labelledby="today-title">
         <Rozi mood={moment.mood} size={120} priority className="today-rozi" />
         {plan ? <>
           <div className="today-hero-copy">
@@ -104,9 +106,9 @@ export function OverviewScreen() {
             {titleSub && <p className="today-sub">{titleSub}</p>}
             <p className="today-meta">{plan.durationMinutes} min · {plan.exercises.length} moves · {totalSets} sets</p>
           </div>
-          <p className="today-say">{sayTitle && <strong>{sayTitle} </strong>}{moment.message}</p>
-          {regions.length > 0 && <div className="today-chips" aria-label="Targets">{regions.map((region) => <Chip key={region}>{REGION_LABELS[region]}</Chip>)}</div>}
-          <Button variant="primary" size="lg" block icon={<ArrowRight aria-hidden="true" />} onClick={() => router.push("/today")}>{cta}</Button>
+          {!featured && <p className="today-say">{sayTitle && <strong>{sayTitle} </strong>}{moment.message}</p>}
+          {!featured && regions.length > 0 && <div className="today-chips" aria-label="Targets">{regions.map((region) => <Chip key={region}>{REGION_LABELS[region]}</Chip>)}</div>}
+          <Button variant="primary" size="lg" block icon={featured ? <i className="cta-arrow"><ArrowRight aria-hidden="true" /></i> : <ArrowRight aria-hidden="true" />} onClick={() => router.push("/today")}>{cta}</Button>
         </> : <>
           <div className="today-hero-copy">
             <p className="today-tag">Rest day</p>

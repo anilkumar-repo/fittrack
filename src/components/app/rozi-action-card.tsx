@@ -1,17 +1,19 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
-import { Check, CircleAlert, Clock, Loader2, Sparkles, X } from "lucide-react";
 import type { RoziCard } from "@/lib/rozi-ai/cards";
 import type { ActionStatus, RoziAction } from "@/lib/rozi-ai/actions/action-types";
-import { ACTION_TYPE_LABEL, actionView } from "@/lib/rozi-ai/actions/action-view";
+import { actionView, minutesLeft } from "@/lib/rozi-ai/actions/action-view";
 import { useRoziAction } from "./use-rozi-action";
+
+/** What Rozi is doing; the chat header shows one face and one line for each. */
+export type RoziMoodState = "ready" | "thinking" | "suggesting" | "saving" | "done" | "caring" | "problem";
 
 /**
  * The latest known state of each action (from the server), shared by every card on the Rozi screen, so a card
  * reopened from an old chat shows what really happened rather than the state it was proposed in.
  */
-export const RoziActionsContext = createContext<{ byId: Map<string, RoziAction>; remember: (action: RoziAction) => void } | null>(null);
+export const RoziActionsContext = createContext<{ byId: Map<string, RoziAction>; remember: (action: RoziAction) => void; setMood: (mood: RoziMoodState) => void } | null>(null);
 
 type CardAction = Extract<RoziCard, { type: "action" }>["action"];
 
@@ -48,36 +50,39 @@ export function RoziActionCard({ action }: { action: CardAction }) {
     if (status !== "awaiting_approval") return;
     setStatus("working");
     setProblem(null);
+    shared?.setMood("saving");
     const result = kind === "approve" ? await approve(action.id, action.payloadHash) : await reject(action.id);
     if (result.ok) {
       shared?.remember(result.action);
       setStatus(result.action.status);
       setProblem(result.action.error);
+      shared?.setMood(result.action.status === "completed" ? "done" : result.action.status === "failed" ? "problem" : "ready");
     } else {
+      shared?.setMood("problem");
       // The request didn't go through: nothing changed, the card can be tapped again.
       setStatus("awaiting_approval");
       setProblem(result.message);
     }
   }
 
-  const Icon = view.tone === "done" ? Check : view.tone === "problem" ? CircleAlert : view.tone === "working" ? Loader2 : view.tone === "closed" ? X : Clock;
   return (
     <section className={`rozi-card rozi-action tone-${view.tone}`} aria-label={`Proposed change: ${action.summary.title}`} aria-busy={view.tone === "working"}>
       <header>
-        <span className="rozi-action-kind"><Sparkles aria-hidden="true" className="inline-icon" /> {ACTION_TYPE_LABEL[action.type] ?? "Change"}</span>
-        <span className={`rozi-chip rozi-action-status tone-${view.tone}`} role="status"><Icon aria-hidden="true" className={view.tone === "working" ? "spin" : ""} /> {view.label}</span>
+        <span className={`rozi-action-tag tone-${view.tone}`} role="status">{view.label}</span>
+        <small>{view.canDecide ? `Nothing changed yet · ${minutesLeft(action.expiresAt, now)} min left` : view.note}</small>
       </header>
       <strong className="rozi-action-title">{action.summary.title}</strong>
       {action.summary.why && <p className="rozi-action-why">{action.summary.why}</p>}
-      {action.summary.changes.length > 0 && <ul className="rozi-action-changes">{action.summary.changes.map((change, index) => <li key={index}>{change}</li>)}</ul>}
+      {action.summary.changes.length > 0 && <ul className="rozi-action-changes">{action.summary.changes.map((change, index) => {
+        // "Session length: 45 → 30 min": the old value is crossed out, the new one is bold.
+        const [, label, before, after] = change.match(/^([^:]+): (.+) → (.+)$/) ?? [];
+        return <li key={index}>{after ? <><span>{label}</span><s>{before}</s><span aria-hidden="true">→</span><b>{after}</b></> : <span>{change}</span>}</li>;
+      })}</ul>}
       {problem && <p className="rozi-action-problem" role="alert">{problem}</p>}
-      {view.canDecide
-        ? <div className="rozi-action-buttons">
-          <button type="button" className="button button-primary small" onClick={() => void decide("approve")}><Check aria-hidden="true" /> Approve</button>
-          <button type="button" className="button button-subtle small" onClick={() => void decide("reject")}>Not now</button>
-        </div>
-        : null}
-      <small className="rozi-action-note">{view.note}</small>
+      {view.canDecide && <div className="rozi-action-buttons">
+        <button type="button" className="yes" onClick={() => void decide("approve")}>Approve</button>
+        <button type="button" onClick={() => void decide("reject")}>Not now</button>
+      </div>}
     </section>
   );
 }

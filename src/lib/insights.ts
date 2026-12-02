@@ -175,3 +175,19 @@ export function explainWorkout(plan: WorkoutPlan, date: string, sessions: Workou
   if (stalled) lines.push(stalled.advice);
   return lines.slice(0, 5);
 }
+
+/** Rozi's one line on the Train page before starting, only from logged sets. */
+export function trainSay(plan: Pick<WorkoutPlan, "exercises" | "sessionType">, date: string, sessions: WorkoutSession[], today: string, name: string): string {
+  if (plan.sessionType === "recovery") return "Easy movement only. Skip anything that does not feel comfortable.";
+  if (date > today) return "Here is what’s planned. It can still change with what you log before then.";
+  const count = (group: string) => plan.exercises.filter((exercise) => exerciseGroups([exercise]).some((item) => item === group)).length;
+  const worked = muscleRecovery(sessions, date).filter((item) => item.lastTrained && count(item.group)).sort((a, b) => count(b.group) - count(a.group));
+  const sore = worked.find((item) => item.status === "sore");
+  if (sore) return `You reported soreness last time. Go easy on your ${GROUP_LABELS[sore.group].toLowerCase()} today.`;
+  const busy = worked.find((item) => item.status === "fresh" || item.status === "recovering");
+  const main = busy ?? worked[0];
+  if (!main) return `I have no earlier sets for these muscles, ${name}. Start light and comfortable.`;
+  const group = GROUP_LABELS[main.group].toLowerCase();
+  const when = main.daysSince === 0 ? "today" : main.daysSince === 1 ? "yesterday" : `${main.daysSince} days ago`;
+  return `You last trained your ${group} ${when}, ${name}. ${busy ? "Take it easy if it still feels tired." : "Ready to go again."}`;
+}

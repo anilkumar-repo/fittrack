@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bmi, bmiBand, bodyPlan, healthyRange, validBodyStats, weighInDue, weighInTips } from "./body.ts";
+import { ageFrom, bmi, bmiBand, bodyPlan, healthyRange, validBodyStats, weighInDue, weighInTips } from "./body.ts";
 import { comebackMessage, comebackSlot, expectedByNow, waterMood, waterNudge, waterTargetMl } from "./wellness.ts";
 
 test("BMI and the healthy range for a height", () => {
@@ -70,4 +70,11 @@ test("comeback: three reminders a day after a 5-day break, until a workout start
   assert.equal(comebackSlot(9, 10, false), null);
   assert.equal(comebackSlot(9, 19, true), null);
   assert.match(comebackMessage("Priya", "Keep up with my kids", 0).body, /Keep up with my kids/);
+});
+
+test("age: exact with a full date of birth, birthdays included", () => {
+  assert.equal(ageFrom({ birthYear: 1996, birthDate: "1996-12-02" }, "2026-12-02"), 30);
+  assert.equal(ageFrom({ birthYear: 1996, birthDate: "1996-12-03" }, "2026-12-02"), 29);
+  assert.equal(ageFrom({ birthYear: 1996 }, "2026-12-02"), 30);
+  assert.equal(ageFrom({}, "2026-12-02"), null);
 });

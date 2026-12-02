@@ -32,7 +32,7 @@ export function Avatar({ value, name, size = 40, className = "" }: { value?: str
     return <img src={`/rozi/${value.slice(5)}.webp`} alt="" width={size} height={size} className={`avatar-img avatar-rozi ${className}`} style={style} />;
   }
   const color = value?.startsWith("color:") && /^#[0-9a-f]{6}$/i.test(value.slice(6)) ? value.slice(6) : "#ef7d5c";
-  return <span className={`avatar-initial ${className}`} style={{ ...style, background: color }} aria-hidden="true">{initial}</span>;
+  return <span className={`avatar-initial ${className}`} style={{ ...style, background: color, ...(color === "#ef7d5c" && { color: "var(--hero-ink)" }) }} aria-hidden="true">{initial}</span>;
 }
 
 /** Rozi faces in the picker's order. Each has public/rozi/faces/v1/<name>.webp (built by scripts/build-avatars.mjs). */

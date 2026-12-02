@@ -1,11 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowLeftRight, BookOpen, Calculator, Check, ListChecks, Play, Plus } from "lucide-react";
-import { getDemoVideoLink } from "@/lib/exercise-media";
+import { ArrowLeft, Check, Play, Plus } from "lucide-react";
+import { exerciseVideo, getDemoVideoLink } from "@/lib/exercise-media";
 import { shortDate } from "@/lib/dates";
 import { setKind, setLabels, SET_KINDS } from "@/lib/pro-tracking";
 import { PlatesSheet } from "./plates-sheet";
+import { ExerciseMenu, type ExerciseMenuItem } from "./exercise-menu";
+import { ExerciseVideoPlayer } from "./exercise-video-player";
+import { useFitTrack } from "./fit-track-provider";
 import { MuscleThumb } from "./muscle-thumb";
 import { describeLastPerformance, displayToKg, formatWeight, kgToDisplay, lastLoadKg, type LastPerformance, type WeightUnit } from "@/lib/logging";
 import type { ExerciseDefinition, ExerciseLog } from "@/lib/types";
@@ -29,19 +32,26 @@ interface ExerciseLogCardProps {
   onSetCompleted: () => void;
   /** Opens "Swap exercise" (shown until a set of this exercise is done). */
   onSwap?: () => void;
+  /** The big picture header, for the one exercise on screen during a workout. */
+  hero?: boolean;
+  /** Workout-wide choices added to the "..." menu (rest timer, show all). */
+  extraItems?: ExerciseMenuItem[];
 }
 
 type SetLog = ExerciseLog["sets"][number];
 
 /** One exercise in the workout logger: what to do, what happened last time, and the sets to tick off. */
 const STATUS_WORDS: Record<ExerciseLog["status"], string> = { not_started: "Not started", partial: "In progress", completed: "Done", skipped: "Skipped" };
-type CardTab = "sets" | "how" | "swap";
+type CardTab = "sets" | "notes";
 
-export function ExerciseLogCard({ exercise, index, count, log, substitutedForName, last, unit, onUpdate, onAddSet, onOpenGuide, onSetCompleted, onSwap }: ExerciseLogCardProps) {
-  // Workout page redesign (2026-12-01, option B): a header with the exercise picture (tap for the guide, ▶ for a
-  // video) and the name on one even line, then three tabs: Sets, How to, Swap.
+export function ExerciseLogCard({ exercise, index, count, log, substitutedForName, last, unit, onUpdate, onAddSet, onOpenGuide, onSetCompleted, onSwap, hero = false, extraItems = [] }: ExerciseLogCardProps) {
+  // Sets are the card; everything else is in the "..." menu (phase 2, 2026-12-02; it replaced the Sets / How to / Swap tabs).
   const [tab, setTab] = useState<CardTab>("sets");
+  const { figure } = useFitTrack();
   const video = getDemoVideoLink(exercise);
+  const anim = hero ? exerciseVideo(exercise.id, figure) : null;
+  const [failedAnim, setFailedAnim] = useState<string | null>(null);
+  const showAnim = Boolean(anim) && failedAnim !== anim?.src;
   const canSwap = Boolean(onSwap) && !log.sets.some((set) => set.completed);
   const skipped = log.status === "skipped";
   const hintLoad = lastLoadKg(last);
@@ -58,33 +68,58 @@ export function ExerciseLogCard({ exercise, index, count, log, substitutedForNam
     onUpdate((current) => ({ ...current, sets: current.sets.map((item, i) => i === setIndex ? change(item, current) : item) }));
   }
 
+  const toggleSkip = () => onUpdate((current) => ({ ...current, status: current.status === "skipped" ? statusForSets(current.sets) : "skipped", sets: current.status === "skipped" ? current.sets : current.sets.map((set) => ({ ...set, completed: false })) }));
+  const more = <ExerciseMenu name={exercise.name} items={[
+    { label: "How to do it", onSelect: onOpenGuide },
+    ...(onSwap ? [{ label: "Swap exercise", note: canSwap ? undefined : "Only before the first set", disabled: !canSwap, onSelect: onSwap }] : []),
+    ...(counted === "reps" ? [{ label: "Plates and warm-up", disabled: skipped, onSelect: () => { setTab("sets"); setPlates(true); } }] : []),
+    { label: "Notes and tips", onSelect: () => setTab("notes") },
+    ...extraItems,
+    { label: skipped ? "Undo skip" : "Skip exercise", danger: !skipped, onSelect: () => { setTab("sets"); toggleSkip(); } },
+  ]} />;
+  const title = <>
+    <span className="exercise-kicker">Exercise {index + 1}{count ? ` of ${count}` : ""} · <b className={`exercise-status-word ${log.status}`}>{STATUS_WORDS[log.status]}</b></span>
+    <button type="button" className="plain-link" onClick={onOpenGuide}>{exercise.name}</button>
+    <small>{exercise.equipment} · {log.plannedSets} {log.plannedSets === 1 ? "set" : "sets"} × {formatAmount(log.plannedReps, counted)}</small>
+    {substitutedForName && <small>Substituted for {substitutedForName}</small>}
+  </>;
+
   return (
-    <div className={`exercise-log-card ${log.status === "completed" ? "logged" : ""}`}>
-      <div className="exercise-log-head">
+    <div className={`${hero ? "exercise-live" : "exercise-log-card"} ${log.status === "completed" ? "logged" : ""}`}>
+      {hero ? <>
+        {/* Live workout (phase 2, 2026-12-02): the exercise's video on top (or its muscle picture), ▶ for the full video,
+            and "..." for everything else. Tap the picture for the guide. */}
+        <div className={`exercise-hero ${showAnim ? "" : "no-video"}`}>
+          {showAnim && anim ? <ExerciseVideoPlayer key={anim.src} video={anim} name={exercise.name} className="exercise-hero-video" onError={() => setFailedAnim(anim.src)} />
+            : <MuscleThumb exercise={exercise} sizes="200px" />}
+          <button type="button" className="exercise-hero-open" onClick={onOpenGuide} aria-label={`Open the guide for ${exercise.name}`} />
+          <a className="exercise-hero-play" href={video.url} target="_blank" rel="noopener noreferrer" aria-label={`Watch a video of ${exercise.name}`}><Play aria-hidden="true" /></a>
+          {more}
+        </div>
+        <div className="live-title">
+          <button type="button" className="plain-link" onClick={onOpenGuide}>{exercise.name}</button>
+          <small>{exercise.targetMuscles?.join(" · ") || exercise.equipment}{skipped ? " · Skipped" : ""}</small>
+          {substitutedForName && <small>Instead of {substitutedForName}</small>}
+          {!last && <small>First time: start light and comfortable</small>}
+        </div>
+      </> : <div className="exercise-log-head">
         <span className="exercise-thumb-wrap">
           <button type="button" className="exercise-thumb-button" onClick={onOpenGuide} aria-label={`Open the guide for ${exercise.name}`}><MuscleThumb exercise={exercise} /></button>
           <a className="exercise-thumb-play" href={video.url} target="_blank" rel="noopener noreferrer" aria-label={`Watch a video of ${exercise.name}`}><Play aria-hidden="true" /></a>
         </span>
-        <div className="exercise-title">
-          <span className="exercise-kicker">Exercise {index + 1}{count ? ` of ${count}` : ""} · <b className={`exercise-status-word ${log.status}`}>{STATUS_WORDS[log.status]}</b></span>
-          <button type="button" className="plain-link" onClick={onOpenGuide}>{exercise.name}</button>
-          <small>{exercise.equipment} · {log.plannedSets} {log.plannedSets === 1 ? "set" : "sets"} × {formatAmount(log.plannedReps, counted)}</small>
-          {substitutedForName && <small>Substituted for {substitutedForName}</small>}
-        </div>
-      </div>
-      <div className="segmented exercise-tabs" role="tablist" aria-label={`${exercise.name}: sets, how to, swap`}>
-        {([["sets", "Sets", ListChecks], ["how", "How to", BookOpen], ["swap", "Swap", ArrowLeftRight]] as const).map(([id, label, Icon]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? "selected" : ""} onClick={() => setTab(id)}><Icon aria-hidden="true" /> {label}</button>
-        ))}
-      </div>
+        <div className="exercise-title">{title}</div>
+        {more}
+      </div>}
+      <div className={hero ? "live-panel" : "exercise-card-body"}>
+      {tab === "notes" && <button type="button" className="text-button exercise-back" onClick={() => setTab("sets")}><ArrowLeft aria-hidden="true" /> Back to sets</button>}
 
       {tab === "sets" && <>
-      <p className="last-time">{last
+      {!hero && <p className="last-time">{last
         ? <><strong>Last time</strong> ({shortDate(last.date)}): {describeLastPerformance(last, unit, counted)}</>
-        : <><strong>First time.</strong> Start light and comfortable.</>}</p>
+        : <><strong>First time.</strong> Start light and comfortable.</>}</p>}
 
       <div className="pro-sets" role="table" aria-label={`${exercise.name} sets`}>
-        <div className="pro-set-head" role="row"><span role="columnheader">Set</span><span role="columnheader">Previous</span><span role="columnheader">{showLoad ? unit : showDistance ? "km" : ""}</span><span role="columnheader">{UNIT_HEADING[counted]}</span><span role="columnheader" aria-label="Done"><Check aria-hidden="true" /></span></div>
+        <div className="pro-set-head" role="row"><span role="columnheader">Set</span><span role="columnheader">{hero ? "Last time" : "Previous"}</span><span role="columnheader">{showLoad ? unit : showDistance ? "km" : ""}</span><span role="columnheader">{UNIT_HEADING[counted]}</span><span role="columnheader" aria-label="Done">{hero ? "Done" : <Check aria-hidden="true" />}</span></div>
         {log.sets.map((set, setIndex) => {
           const kind = setKind(set);
           const previous = last?.sets[setIndex] ?? null;
@@ -130,7 +165,6 @@ export function ExerciseLogCard({ exercise, index, count, log, substitutedForNam
       </div>
       <div className="pro-set-actions">
         <button type="button" className="add-set pro-action" disabled={skipped} onClick={onAddSet}><Plus aria-hidden="true" /> Add set</button>
-        {counted === "reps" && <button type="button" className="text-button pro-plates-open pro-action" disabled={skipped} onClick={() => setPlates(true)} aria-label="Warm-up sets and plate calculator"><Calculator aria-hidden="true" /> Plates</button>}
       </div>
       {plates && <PlatesSheet exerciseName={exercise.name} barbell={/barbell|smith/i.test(`${exercise.equipment} ${exercise.name}`)} unit={unit}
         workKg={log.sets.find((item) => setKind(item) !== "warmup" && item.loadKg)?.loadKg ?? hintLoad}
@@ -147,12 +181,12 @@ export function ExerciseLogCard({ exercise, index, count, log, substitutedForNam
 
       </>}
 
-      {tab === "how" && <div className="exercise-tab-panel">
+      {tab === "notes" && <div className="exercise-tab-panel">
         <button type="button" className="exercise-visual" onClick={onOpenGuide} aria-label={`Open the guide for ${exercise.name}`}><span className="exercise-visual-thumb"><MuscleThumb exercise={exercise} /></span><span className="exercise-visual-text"><strong>Step-by-step guide</strong><small>{exercise.targetMuscles.join(" · ")}</small></span></button>
         {/* Load and rep advice only fits rep sets; timed moves (planks, cardio) skip it. */}
         {exercise.progressionAdvice && counted === "reps" && <div className="progression-note"><strong>{exercise.progressionAction === "consider_small_load_step" ? "Progression check" : exercise.progressionAction === "hold_load_add_reps" ? "Rep target" : "Load guidance"}</strong><p>{exercise.progressionAdvice} {exercise.loadGuidance}</p></div>}
         {exercise.selectionReason && <p className="exercise-reason">{exercise.selectionReason}</p>}
-        <details className="exercise-more">
+        <details className="exercise-more" open>
           <summary>Notes and form</summary>
           <div className="exercise-extra-fields">
             <label className="field-label">Substituted movement <input maxLength={120} value={log.substitutionName} disabled={skipped} onChange={(event) => onUpdate((current) => ({ ...current, substitutionName: event.target.value }))} placeholder="Optional movement name" /></label>
@@ -162,14 +196,8 @@ export function ExerciseLogCard({ exercise, index, count, log, substitutedForNam
         </details>
       </div>}
 
-      {tab === "swap" && <div className="exercise-tab-panel exercise-swap-panel">
-        {canSwap
-          ? <><p>Machine busy, or this one doesn’t feel right today? Pick another exercise for the same muscles.</p>
-            <button type="button" className="button button-primary" onClick={onSwap}><ArrowLeftRight aria-hidden="true" /> Choose another exercise</button></>
-          : <p>{onSwap ? "You’ve logged a set of this one, so it stays. Swap works before the first set." : "This exercise can’t be swapped here."}</p>}
-      </div>}
-
-      {tab === "sets" && <button className="skip-exercise" onClick={() => onUpdate((current) => ({ ...current, status: current.status === "skipped" ? statusForSets(current.sets) : "skipped", sets: current.status === "skipped" ? current.sets : current.sets.map((set) => ({ ...set, completed: false })) }))}>{skipped ? "Undo skip" : "Skip this exercise"}</button>}
+      {skipped && tab === "sets" && <button type="button" className="skip-exercise" onClick={toggleSkip}>Undo skip</button>}
+      </div>
     </div>
   );
 }

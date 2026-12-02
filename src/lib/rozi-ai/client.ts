@@ -5,7 +5,9 @@
 // Any problem comes back as a "fall back" result, so the screen can answer on the device instead.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { CheckEvent } from "./checked.ts";
 import type { RoziChatBody } from "./handler";
+import { LIVE_TYPE, readLiveReply } from "./stream.ts";
 
 export const ROZI_AI_CHOICE_KEY = "rozfit-rozi-ai";
 export const ROZI_AI_CHOICE_EVENT = "rozfit-rozi-ai-changed";
@@ -29,8 +31,8 @@ export function saveRoziAiChoice(choice: "on" | "off"): void {
 
 const fallback = (reason: Extract<RoziChatBody, { ok: false }>["reason"], message: string): RoziChatBody => ({ ok: false, reason, message, fallback: true });
 
-/** Asks Rozi's AI. Never throws: network trouble or an odd reply becomes a "fall back" result. */
-export async function askRoziAi(client: SupabaseClient, message: string, fetcher: typeof fetch = fetch, conversationId: string | null = null): Promise<RoziChatBody> {
+/** Asks Rozi's AI; `onCheck` hears each real check while it works. Never throws: network trouble or an odd reply becomes a "fall back" result. */
+export async function askRoziAi(client: SupabaseClient, message: string, fetcher: typeof fetch = fetch, conversationId: string | null = null, onCheck?: (event: CheckEvent) => void): Promise<RoziChatBody> {
   let token: string | undefined;
   try {
     const { data } = await client.auth.getSession();
@@ -40,12 +42,13 @@ export async function askRoziAi(client: SupabaseClient, message: string, fetcher
   try {
     const response = await fetcher("/api/rozi/chat", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, ...(onCheck ? { Accept: `${LIVE_TYPE}, application/json` } : {}) },
       // No chat history is sent: the server reads earlier turns from the saved conversation itself.
       body: JSON.stringify({ message, consent: true, ...(conversationId ? { conversationId } : {}) }),
       signal: AbortSignal.timeout(50_000),
     });
-    const body = await response.json().catch(() => null) as RoziChatBody | null;
+    const live = onCheck && response.body && response.headers.get("content-type")?.includes(LIVE_TYPE);
+    const body = await (live ? readLiveReply(response.body!, onCheck) : response.json()).catch(() => null) as RoziChatBody | null;
     if (!body || typeof body !== "object" || typeof body.ok !== "boolean") return fallback("error", "Rozi's AI sent an odd reply.");
     if (body.ok && (typeof body.text !== "string" || !Array.isArray(body.cards))) return fallback("error", "Rozi's AI sent an odd reply.");
     return body;

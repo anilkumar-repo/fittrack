@@ -132,7 +132,7 @@ function buildPreferences(ctx: RoziContext, input: Input): BuildResult {
   if (minutes !== null) {
     const rounded = Math.round(minutes / 5) * 5;
     if (rounded < 20 || rounded > 90) return { ok: false, reason: "Session length must be 20–90 minutes." };
-    if (rounded !== ctx.profile.preferredSessionMinutes) { changes.preferredSessionMinutes = rounded; lines.push(`Session length: ${ctx.profile.preferredSessionMinutes} → ${rounded} min`); }
+    if (rounded !== ctx.profile.preferredSessionMinutes) { changes.preferredSessionMinutes = rounded; lines.push(`Session length: ${ctx.profile.preferredSessionMinutes} min → ${rounded} min`); }
   }
   const focus = str(input, "focusArea").toLowerCase();
   if (focus) {
