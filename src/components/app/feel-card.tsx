@@ -29,8 +29,8 @@ function FeelRow({ id, label, note }: (typeof ROWS)[number]) {
       <button type="button" role="switch" aria-checked={on} aria-label={label} className={`toggle ${on ? "on" : ""}`} onClick={() => { setFeel(id, !on); if (id === "haptics" && !on) haptic(); }}><span /></button>
     </div>
     {id === "haptics" && <div className="settings-row">
-      <div><strong>Try it</strong><small>No buzz? Some phones and all computers can’t do this in a web app. On iPhone it needs iOS 18 or later, with System Haptics on.</small></div>
-      <button type="button" className="button button-subtle small" disabled={!on} onClick={() => haptic("strong")}>Feel it</button>
+      <div><strong>Try it</strong><small>No buzz? Some phones and all computers can’t do this in a web app. On iPhone it needs iOS 18 or later, with Settings → Sounds & Haptics → System Haptics on. From iOS 26.5, only buttons you tap can tick, not wheels or the end of a rest.</small></div>
+      <button type="button" className="button button-subtle small feel-try" disabled={!on} onClick={() => haptic("strong")}>Feel it</button>
     </div>}
   </>;
 }

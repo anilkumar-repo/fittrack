@@ -575,8 +575,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .alternative-choice .button { min-height: 31px; flex: 0 0 auto; padding: 0 9px; font-size: var(--text-xs); }
 .locked-note { margin: 0 0 14px; padding: 10px; border-radius: var(--radius-sm); color: var(--warn-ink); background: var(--warn-soft); font-size: var(--text-sm); line-height: 1.5; }
 .mobile-nav { display: none; }
-.app-loading { display: flex; min-height: 100vh; align-items: center; justify-content: center; gap: 11px; color: var(--muted); background: var(--page); font-size: var(--text-md); }
-.app-loading .brand-mark { width: 31px; height: 31px; border-radius: var(--radius-md); font-size: var(--text-lg); }
 
 @media (max-width: 1120px) {
   .main-area { padding-right: 27px; padding-left: 27px; }
@@ -865,7 +863,7 @@ a.profile-mini { color: inherit; }
 
 /* ---------- Theme layer: Midnight green (default) and Liquid glass (light) ---------- */
 body { background: var(--page-bg); background-attachment: fixed; }
-.app-loading, .welcome, .app-message { background: transparent; }
+.welcome, .app-message { background: transparent; }
 
 /* Glass: main cards are translucent, blur what is behind them, and catch a light edge. */
 .panel, .stat-card, .sidebar, .library-card, .readiness-card, .goal-card, .tip-card, .week-card, .welcome-card, .notice, .today-card {
@@ -1324,7 +1322,7 @@ button.activity-day { cursor: pointer; }
 
 /* ---------- RozFit mark ---------- */
 svg.brand-mark { display: block; width: 40px; height: 40px; padding: 0; border-radius: var(--radius-sm); background: none; box-shadow: 0 6px 16px var(--shadow-tint); }
-.onb-brand svg.brand-mark, .app-loading svg.brand-mark { width: 34px; height: 34px; }
+.onb-brand svg.brand-mark { width: 34px; height: 34px; }
 
 /* ---------- Anatomical figure ---------- */
 .figure-body { fill: var(--figure-skin); stroke: var(--figure-line); stroke-width: 1.2; stroke-linejoin: round; }
@@ -1450,7 +1448,7 @@ img.sign-in-rozi { width: 120px; height: auto; animation: rozi-bob 3.2s ease-in-
 
 /* Logo image (replaces the drawn bars mark). */
 img.brand-logo { display: block; width: 40px; height: 40px; padding: 0; border-radius: var(--radius-sm); background: none; object-fit: cover; box-shadow: 0 6px 16px rgba(239, 125, 92, .28); }
-.onb-brand img.brand-logo, .app-loading img.brand-logo { width: 34px; height: 34px; border-radius: var(--radius-sm); }
+.onb-brand img.brand-logo { width: 34px; height: 34px; border-radius: var(--radius-sm); }
 
 /* Library body-area cards: pastel tiles with Rozi doing the move. */
 .area-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -2400,17 +2398,6 @@ html.scroll-locked body { position: fixed; left: 0; right: 0; width: 100%; }
 .library-list.has-alpha { padding-right: 18px; }
 .library-list li[data-letter] { scroll-margin-top: 90px; }
 @media (min-width: 701px) { .alpha-rail { right: 12px; } }
-
-/* Loading screen: bouncing Rozi (style 1, chosen 2026-11-16) */
-.rozi-loader { flex-direction: column; gap: 6px; }
-.rozi-bounce { display: grid; justify-items: center; }
-.rozi-bounce img { width: 120px; height: 120px; object-fit: contain; animation: rozi-hop 1s cubic-bezier(.45, 0, .55, 1) infinite; }
-.rozi-shadow { width: 64px; height: 10px; margin-top: -6px; border-radius: 50%; background: rgba(120, 70, 50, .18); animation: rozi-squish 1s cubic-bezier(.45, 0, .55, 1) infinite; }
-.rozi-loader-line { margin-top: 10px; color: var(--muted); font-size: var(--text-base); font-weight: 600; animation: rozi-fade .4s ease-out; }
-@keyframes rozi-hop { 0%, 100% { transform: translateY(0) scale(1.04, .96); } 15% { transform: translateY(-4px) scale(.98, 1.02); } 50% { transform: translateY(-34px) scale(1, 1); } 85% { transform: translateY(-4px) scale(.98, 1.02); } }
-@keyframes rozi-squish { 0%, 100% { transform: scaleX(1); opacity: 1; } 50% { transform: scaleX(.55); opacity: .5; } }
-@keyframes rozi-fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .rozi-bounce img, .rozi-shadow { animation: none; } }
 
 /* Pill search and chat fields (2026-11-16): the field blends into its pill instead of drawing a second box
    inside it (the global glass rule above gives every text field its own border, fill and inner shadow).
@@ -3840,8 +3827,6 @@ img[data-motion="float"] { --rozi-motion: rozi-float 3.6s ease-in-out infinite; 
 .today-say strong { color: var(--ink); }
 .today-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-1); }
 .today-actions { display: grid; gap: var(--space-2); }
-.today-hero.is-done { border-color: var(--success-line); }
-.today-hero.is-done .today-tag { color: var(--success-ink); }
 .today-row-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
 .today-row-head h3 { margin: 0; font-size: var(--text-lg); font-weight: 800; }
 .today-row-link { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 44px; color: var(--muted); font-size: var(--text-md); font-weight: 700; text-decoration: none; }
@@ -4365,13 +4350,16 @@ img.coach-rozi { flex: none; width: 56px; height: 56px; }
 
 /* Opening (option H, approved 2026-12-02, rozi-opening.tsx), 1.6 s: the name fades up while two thin plates slide in at
    each side (.1–.8 s), holds, then fades into the app (1.25–1.6 s). */
-.rozi-opening { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: var(--page); pointer-events: none; animation: ro-out 1.6s linear forwards; }
+.rozi-opening { position: fixed; inset: 0; z-index: 9999; display: grid; place-content: center; justify-items: center; gap: 26px; background: var(--page-bg); pointer-events: none; animation: ro-out 1.6s linear forwards; }
 .ro-barbell { display: flex; align-items: center; gap: 8px; }
 .ro-barbell strong { margin: 0 14px; color: var(--ink); font-size: var(--text-5xl); font-weight: 800; letter-spacing: -.6px; line-height: 1.2; animation: ro-name .6s cubic-bezier(.22, 1, .36, 1) both; }
 .ro-barbell b { color: var(--accent); font-weight: inherit; }
 .ro-barbell i { width: 8px; height: 58px; border-radius: var(--radius-pill); background: var(--accent); animation: ro-plate .7s .1s cubic-bezier(.22, 1, .36, 1) both; }
 .ro-barbell i.small { height: 34px; }
 .ro-barbell i.right { --ro-from: 34px; }
+.ro-line { width: 120px; height: 3px; overflow: hidden; border-radius: var(--radius-pill); background: var(--line); }
+.ro-line i { display: block; height: 100%; border-radius: inherit; background: var(--accent); transform-origin: 0 50%; animation: ro-fill 1s .2s cubic-bezier(.3, .7, .3, 1) both; }
+@keyframes ro-fill { from { transform: scaleX(0); } }
 @keyframes ro-out { 0%, 78% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes ro-name { from { opacity: 0; transform: translateY(8px); } }
 @keyframes ro-plate { from { opacity: 0; transform: translateX(var(--ro-from, -34px)); } }
@@ -4878,6 +4866,8 @@ body:has(.train.live) .tab-light { display: none; }
 .today-hero.is-featured .today-meta { font-size: var(--text-base); font-weight: 500; }
 .today-hero.is-featured .today-streak-flame { background: color-mix(in srgb, white 30%, transparent); }
 .today-hero.is-featured .ui-button--primary { position: relative; justify-content: flex-start; min-height: 60px; padding: 0 72px 0 26px; border: 0; border-radius: var(--radius-pill); color: white; background: var(--hero-ink); box-shadow: none; font-size: var(--text-lg); font-weight: 700; }
+.today-hero.is-done { --hero-ink: #0d2a22; --hero-coral: linear-gradient(160deg, #b4f0da, #7fd8ba); --light-today: #a5ead2; --surface-3: color-mix(in srgb, var(--hero-ink) 11%, transparent); }
+.today-hero.is-done .today-chips { margin: 0; }
 .cta-arrow { position: absolute; top: 7px; right: 7px; display: grid; width: 46px; height: 46px; place-items: center; border-radius: 50%; color: var(--hero-ink); background: var(--light-today); transition: transform .3s var(--ease); }
 .cta-arrow svg { width: 20px; height: 20px; }
 .ui-button:active .cta-arrow { transform: translateX(4px); }
@@ -4911,7 +4901,7 @@ body:has(.train.live) .tab-light { display: none; }
 
 /* ===================== Train page before starting (2026-12-02, approved preview 4b) ===================== */
 body:has(.page-top) .topbar { display: none; }
-.train-plan { display: flex; flex-direction: column; gap: 14px; padding-top: calc(10px + env(safe-area-inset-top)); }
+.train-plan { display: flex; flex-direction: column; gap: 14px; }
 .page-top { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; }
 .page-top .icon-button { width: 44px; height: 44px; border: var(--glass-edge); color: var(--ink); background: var(--glass-fill); box-shadow: var(--glass-shadow); }
 .page-top h1 { margin: 0; overflow: hidden; color: var(--ink); font-size: var(--text-lg); font-weight: 800; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
@@ -5030,7 +5020,6 @@ body:has(.page-top) .topbar { display: none; }
 /* ===================== Phase 5 (2026-12-02): recovery, Rozi chat, settings sheet, profile ===================== */
 .page-top > div { min-width: 0; text-align: center; }
 .page-top small { color: var(--muted); font-size: var(--text-md); }
-.recovery-page .page-top { padding-top: calc(10px + env(safe-area-inset-top)); }
 body:has(.recovery-page) .tab-light { background: var(--light-yoga); }
 .recovery-page { gap: 10px; max-width: 480px; }
 .recovery-body { justify-self: center; width: auto; height: 212px; object-fit: contain; animation: onb-fade .4s ease; }
@@ -5086,7 +5075,16 @@ body:has(.recovery-page) .tab-light { background: var(--light-yoga); }
 .rozi-chat .chat-foot .chat-input input { padding-left: 14px; }
 body:has(.rozi-mode) .tab-light { display: none; }
 body:has(.rozi-mode)::before, :root[data-theme="dark"] body:has(.rozi-mode)::before { background: var(--page); }
-@media (max-width: 700px) { .app-shell.rozi-mode .main-area { min-height: var(--page-h); padding-bottom: 0; } }
+/* On a phone the chat fills exactly the visible screen (use-keyboard-fit.ts): the header stays, only the messages scroll,
+   and the message box sits on the keyboard. */
+@media (max-width: 700px) {
+  .app-shell.rozi-mode .main-area { min-height: var(--page-h); padding-bottom: 0; }
+  .app-shell.rozi-mode .rozi-chat { position: fixed; top: var(--vv-top, 0px); right: 0; left: 0; gap: 0; max-width: none; height: var(--vv-h, var(--page-h)); min-height: 0; padding: 0 var(--space-4); overflow: hidden; }
+  .rozi-mode .chat-log { min-height: 0; padding: 12px 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .rozi-mode .rozi-chat .rozi-chat-top, .rozi-mode .rozi-chat .chat-foot { position: relative; flex: none; }
+  .rozi-mode .rozi-chat-end { scroll-margin-bottom: 0; }
+  html.kb-open .rozi-chat .chat-foot { padding-bottom: 8px; }
+}
 .rozi-chat .chat-input .icon-button, .rozi-chat .chat-input .icon-button:disabled { opacity: 1; color: var(--hero-ink); background: var(--light-today); }
 .rozi-card.rozi-action { display: grid; gap: 8px; padding: 15px 16px; border: 1.5px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--surface); box-shadow: none; }
 .rozi-card.rozi-action > header { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 8px; }
@@ -5107,7 +5105,7 @@ body:has(.rozi-mode)::before, :root[data-theme="dark"] body:has(.rozi-mode)::bef
 .rozi-action-changes s { color: var(--muted); }
 .rozi-action-buttons { display: flex; gap: 12px; margin-top: 4px; }
 .rozi-action-buttons button { flex: 1; min-height: 46px; border: 0; border-radius: var(--radius-pill); color: var(--ink); background: var(--surface-2); font: inherit; font-weight: 700; cursor: pointer; }
-.rozi-action-buttons .yes { color: var(--hero-ink); background: var(--light-today); }
+.rozi-action-buttons :is(.yes, .button-primary) { color: var(--hero-ink); background: var(--light-today); }
 
 /* Past chats behind the page. */
 .rozi-drawer { position: fixed; z-index: 1000; inset: 0; }
@@ -5172,3 +5170,47 @@ body:has(.settings-sheet) .mobile-nav { visibility: hidden; opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .settings.settings-sheet { animation: none !important; } .pf-ring circle + circle { transition: none; } }
 .main-area:has(.profile-page) :is(.topbar .eyebrow, .topbar-sign-in) { display: none; }
 .progress-section[id] { scroll-margin-top: calc(90px + env(safe-area-inset-top)); }
+.rozi-action-buttons svg { width: 16px; height: 16px; }
+.rozi-action-buttons button:disabled { opacity: .6; cursor: not-allowed; }
+
+/* Your week, "How you felt": four quiet tiles. */
+.report-felt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.report-felt div { display: grid; gap: 2px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--surface-2); }
+.report-felt dt { color: var(--muted); font-size: var(--text-md); }
+.report-felt dd { margin: 0; color: var(--ink); font-size: var(--text-xl); font-weight: 800; }
+.report-felt small { color: var(--muted); font-size: var(--text-md); font-weight: 400; }
+
+/* iOS 26 and later blur the top of an installed app unless a fixed or sticky bar covers its edge. Page headers stay at the
+   top as clear glass; .top-edge is an invisible strip for screens without a bar (Home, setup, live workout). */
+@media (max-width: 700px) {
+  .page-top { position: sticky; z-index: 30; top: 0; margin: 0 -16px; padding: calc(10px + env(safe-area-inset-top)) 16px 8px; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+}
+@media (min-width: 701px) { .page-top { padding-top: 10px; } }
+.top-edge { display: none; }
+html.standalone .top-edge { position: fixed; z-index: 29; top: 0; right: 0; left: 0; display: block; height: calc(11px + env(safe-area-inset-top)); background: color-mix(in srgb, var(--page) 1%, transparent); -webkit-backdrop-filter: blur(.5px); backdrop-filter: blur(.5px); pointer-events: none; }
+
+/* iPhone haptics: the invisible label over a button (tap-haptics.tsx). :where keeps a button's own position. */
+:where(.haptic-host) { position: relative; }
+.haptic-tap { position: absolute; z-index: 3; inset: 0; margin: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.haptic-tap > input { position: absolute; width: 1px; height: 1px; margin: 0; visibility: hidden; pointer-events: none; }
+
+/* Loading screen: the soft shape of Home (option L2, approved 2026-12-02, ghost-home.tsx). */
+.ghost-home { display: grid; align-content: start; gap: 12px; box-sizing: border-box; width: 100%; max-width: 640px; height: var(--page-h); margin: 0 auto; padding: calc(56px + env(safe-area-inset-top)) 16px 0; overflow: hidden; }
+.ghost-home i { display: block; border-radius: var(--radius-lg); background: var(--surface); animation: ghost 1.8s ease-in-out infinite; }
+.ghost-home .ghost-date { width: 46%; height: 14px; }
+.ghost-home .ghost-hello { width: 70%; height: 34px; margin-bottom: 6px; }
+.ghost-hero { display: grid; align-content: start; gap: 12px; height: 236px; padding: 22px; border-radius: var(--radius-lg); background: var(--accent-soft-2); }
+.ghost-home .ghost-hero i { background: var(--surface-3); }
+.ghost-hero i { width: 30%; height: 13px; }
+.ghost-hero i:nth-child(2) { width: 52%; height: 28px; }
+.ghost-hero i:nth-child(3) { width: 62%; }
+.ghost-hero i:nth-child(4) { width: 100%; height: 58px; margin-top: 26px; border-radius: var(--radius-pill); }
+.ghost-home .ghost-card { height: 92px; }
+.ghost-home .ghost-card.tall { height: 116px; }
+.ghost-dock { position: fixed; right: 12px; bottom: max(8px, calc(env(safe-area-inset-bottom) - 10px)); left: 12px; display: flex; gap: 10px; }
+.ghost-home .ghost-dock i { background: var(--surface-solid); }
+.ghost-dock i { flex: 1; height: 72px; border-radius: var(--radius-pill); }
+.ghost-dock i:last-child { flex: 0 0 72px; }
+@keyframes ghost { 50% { opacity: .5; } }
+@media (min-width: 701px) { .ghost-dock { display: none; } }
+@media (prefers-reduced-motion: reduce) { .ghost-home i { animation: none; } }

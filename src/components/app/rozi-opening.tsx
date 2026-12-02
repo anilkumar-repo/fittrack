@@ -24,7 +24,7 @@ const noSubscribe = () => () => {};
 
 /**
  * The opening (option H, approved 2026-12-02): two thin weight plates slide in at each side of "RozFit" (the z in
- * orange), then it fades into the app. 1.6 s, once per app open (per session), on top of whatever is loading
+ * orange), a thin coral line fills under the name (option L1, 2026-12-02), then it fades into the app. 1.6 s, once per app open (per session), on top of whatever is loading
  * underneath. Skipped with reduced motion.
  * `/?opening` replays it, for checking.
  * It's in the server page, so it starts at the very first paint; the client then keeps or drops it.
@@ -47,6 +47,7 @@ export function RoziOpening() {
         <strong>Ro<b>z</b>Fit</strong>
         <i className="right" /><i className="right small" />
       </div>
+      <div className="ro-line"><i /></div>
     </div>
   );
 }

@@ -96,6 +96,8 @@ interface MomentInput {
   wins?: WorkoutWins;
   /** Why the person started (from Get started); quoted after a long break. */
   why?: string;
+  /** The streak is already on screen next to the message (Home's card): don't repeat it once today is done. */
+  streakShown?: boolean;
 }
 
 function timeOfDay(hour: number): "morning" | "afternoon" | "evening" | "night" {
@@ -103,18 +105,18 @@ function timeOfDay(hour: number): "morning" | "afternoon" | "evening" | "night" 
 }
 
 /** Which Rozi to show on Home, and what Rozi says. Kind words always; grumpy only for a missed day. */
-export function roziMoment({ streak, todaySession, hour, name, wins, why }: MomentInput): RoziMoment {
+export function roziMoment({ streak, todaySession, hour, name, wins, why, streakShown }: MomentInput): RoziMoment {
   const reason = why?.trim() ? ` Remember why you started: “${why.trim()}”.` : "";
   const run = streak.current;
   const inARow = `${run} ${run === 1 ? "session" : "sessions"} in a row`;
   if (todaySession?.status === "completed") {
-    if (wins?.newRecord) return { mood: "personal-record", title: "New personal record!", message: `You lifted more than ever before. ${inARow}.` };
+    if (wins?.newRecord) return { mood: "personal-record", title: "New personal record!", message: `You lifted more than ever before.${streakShown ? "" : ` ${inARow}.`}` };
     if (wins?.bigMilestone) return { mood: "trophy", title: "Big milestone!", message: "You earned a new achievement. Look how far you’ve come." };
     if (wins?.milestone) return { mood: "milestone", title: "Achievement unlocked!", message: "A new badge is waiting on your Progress page." };
     if (streak.repairedToday) return { mood: "cheer", title: "Streak repaired!", message: `Your streak is back: ${inARow}. ${streak.repairsLeft} ${streak.repairsLeft === 1 ? "repair" : "repairs"} left.` };
     if (streak.comebackToday) return { mood: "comeback", title: "Welcome back!", message: "You came back, and that’s what counts. New streak started." };
-    if (timeOfDay(hour) === "night") return { mood: "done-night", title: "Workout done. Sleep well!", message: run > 1 ? `${inARow}. Recovery happens tonight.` : "Great job today. Recovery happens tonight." };
-    return { mood: "done-day", title: "Workout done!", message: run > 1 ? `That’s ${inARow}. Keep it going!` : "Great job showing up today." };
+    if (timeOfDay(hour) === "night") return { mood: "done-night", title: "Workout done. Sleep well!", message: run > 1 && !streakShown ? `${inARow}. Recovery happens tonight.` : "Great job today. Recovery happens tonight." };
+    return { mood: "done-day", title: "Workout done!", message: run > 1 && !streakShown ? `That’s ${inARow}. Keep it going!` : "Great job showing up today." };
   }
   if (todaySession?.status === "in_progress") return { mood: "workout", title: "You’ve got this", message: "Workout in progress. Take your time between sets." };
   if (todaySession?.checkIn?.pain || todaySession?.plan.sessionType === "recovery") {
