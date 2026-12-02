@@ -62,9 +62,9 @@ export function ReportScreen() {
 
       <article className="panel report-block">
         <h3>How you felt</h3>
-        <dl className="recovery-facts">
-          <div><dt>Energy before</dt><dd>{report.avgEnergy ?? "—"}{report.avgEnergy ? "/5" : ""}</dd></div>
-          <div><dt>Soreness</dt><dd>{report.avgSoreness ?? "—"}{report.avgSoreness ? "/5" : ""}</dd></div>
+        <dl className="report-felt">
+          <div><dt>Energy before</dt><dd>{report.avgEnergy ?? "—"}{report.avgEnergy ? <small> of 5</small> : ""}</dd></div>
+          <div><dt>Soreness</dt><dd>{report.avgSoreness ?? "—"}{report.avgSoreness ? <small> of 5</small> : ""}</dd></div>
           <div><dt>Discomfort days</dt><dd>{report.discomfortDays}</dd></div>
           <div><dt>Consistency</dt><dd>{report.consistency === null ? "—" : `${report.consistency}%`}</dd></div>
         </dl>

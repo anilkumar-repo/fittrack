@@ -111,3 +111,12 @@ test("Rozi moves to match the moment: wave hello, sleep at night, cheer on a fin
   assert.equal(roziMotion("water"), "float");
   for (const mood of ROZI_MOODS) assert.match(roziMotion(mood), /^(wave|yawn|sleep|cheer|think|pop|float)$/);
 });
+
+test("with the streak already on screen, a finished day doesn't repeat it", () => {
+  const streak = calculateStreak(profile, [done("2026-11-02"), done("2026-11-04")], "2026-11-04");
+  for (const wins of [undefined, { newRecord: true, bigMilestone: false, milestone: false, earned: [] }]) for (const hour of [10, 22]) {
+    const input = { streak, todaySession: done("2026-11-04"), hour, name: "P", wins };
+    assert.match(roziMoment(input).message, /in a row/);
+    assert.doesNotMatch(roziMoment({ ...input, streakShown: true }).message, /in a row/);
+  }
+});

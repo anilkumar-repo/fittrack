@@ -17,7 +17,6 @@ import { calculateStreak, roziMoment, winsForWorkout } from "@/lib/rozi";
 import { sessionForDate, useFitTrack } from "@/components/app/fit-track-provider";
 import { DEFAULT_CHECK_IN, useWorkoutDay } from "@/components/app/use-workout-day";
 import { dateLabel, hourIn, nextTrainingDate, todayHref, weekDates, weekdayOf } from "@/lib/dates";
-import { REGION_LABELS, regionsForExercises } from "@/lib/figure";
 import { muscleRecovery, readyCount, recoveryLine } from "@/lib/recovery";
 import { TrainerHomeCard } from "@/components/app/trainer-home-card";
 import { BuddyHomeCard } from "@/components/app/buddy-home-card";
@@ -47,13 +46,12 @@ export function OverviewScreen() {
   const completed = recordedSessions.filter((session) => session.status === "completed");
   const doneThisWeek = completed.filter((session) => week.includes(session.date)).length;
   const nextDate = nextTrainingDate(state.profile, currentDate);
-  const regions = plan ? regionsForExercises(plan.exercises).slice(0, 4) : [];
   const totalSets = plan?.exercises.reduce((sum, exercise) => sum + exercise.sets, 0) ?? 0;
   const openDay = (date: string) => router.push(todayHref(date, currentDate));
   const hour = hourIn(state.profile.timeZone);
   const streak = calculateStreak(state.profile, recordedSessions, currentDate, yogaDays);
   const moment = roziMoment({
-    streak, todaySession, hour, name: state.profile.displayName, why: state.profile.why,
+    streak, todaySession, hour, name: state.profile.displayName, why: state.profile.why, streakShown: true,
     wins: status === "completed" ? winsForWorkout(recordedSessions, currentDate, state.profile.sessionsPerWeek) : undefined,
   });
   // The header already says "Good evening, Asha": skip Rozi's title when it's the same greeting.
@@ -75,8 +73,8 @@ export function OverviewScreen() {
   </Link>;
   const yogaOnly = state.profile.trainingStyle === "yoga";
   const yogaToday = state.profile.trainingStyle === "both" && (state.profile.yogaDays ?? []).includes(weekdayOf(currentDate));
-  // The coral hero (phase 3): a workout waiting or running today. Done and rest days keep the quiet glass card.
-  const featured = Boolean(plan) && status !== "completed";
+  // The coral hero (phase 3): a workout waiting or running today. It turns mint once it's done (D1, 2026-12-02). Rest days keep the glass card.
+  const done = status === "completed";
   const cta = status === "completed" ? "View session" : status === "in_progress" ? "Continue workout" : "Start workout";
 
   return (
@@ -97,18 +95,18 @@ export function OverviewScreen() {
       {/* Yoga Phase 2: yoga-only people get today's flow as the main card (with the streak); "Both" get it on yoga days. */}
       {yogaOnly && <YogaTodayCard footer={streakLink} />}
       {/* The streak is the card's footer: a full-width row under a hairline, below the buttons, never touching them. */}
-      {!yogaOnly && <Card padding="lg" className={`today-hero ${status === "completed" ? "is-done" : featured ? "is-featured" : ""}`} aria-labelledby="today-title">
+      {!yogaOnly && <Card padding="lg" className={`today-hero ${plan ? "is-featured" : ""} ${done ? "is-done" : ""}`} aria-labelledby="today-title">
         <Rozi mood={moment.mood} size={120} priority className="today-rozi" />
         {plan ? <>
           <div className="today-hero-copy">
             <p className="today-tag">{status === "completed" && <Check aria-hidden="true" />}{tag}</p>
             <h3 id="today-title" className="today-title">{titleMain}</h3>
             {titleSub && <p className="today-sub">{titleSub}</p>}
-            <p className="today-meta">{plan.durationMinutes} min · {plan.exercises.length} moves · {totalSets} sets</p>
+            {!done && <p className="today-meta">{plan.durationMinutes} min · {plan.exercises.length} moves · {totalSets} sets</p>}
           </div>
-          {!featured && <p className="today-say">{sayTitle && <strong>{sayTitle} </strong>}{moment.message}</p>}
-          {!featured && regions.length > 0 && <div className="today-chips" aria-label="Targets">{regions.map((region) => <Chip key={region}>{REGION_LABELS[region]}</Chip>)}</div>}
-          <Button variant="primary" size="lg" block icon={featured ? <i className="cta-arrow"><ArrowRight aria-hidden="true" /></i> : <ArrowRight aria-hidden="true" />} onClick={() => router.push("/today")}>{cta}</Button>
+          {done && <div className="today-chips"><Chip>{plan.durationMinutes} min</Chip><Chip>{plan.exercises.length} moves</Chip><Chip>{totalSets} sets</Chip></div>}
+          {done && <p className="today-say">{sayTitle && <strong>{sayTitle} </strong>}{moment.message}</p>}
+          <Button variant="primary" size="lg" block icon={<i className="cta-arrow"><ArrowRight aria-hidden="true" /></i>} onClick={() => router.push("/today")}>{cta}</Button>
         </> : <>
           <div className="today-hero-copy">
             <p className="today-tag">Rest day</p>

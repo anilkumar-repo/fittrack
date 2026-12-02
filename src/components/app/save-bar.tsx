@@ -23,6 +23,8 @@ export function useUnsavedGuard(dirty: boolean) {
     if (!dirty) return;
     const beforeUnload = (event: BeforeUnloadEvent) => { event.preventDefault(); };
     const onClick = (event: MouseEvent) => {
+      // iPhone haptics: the overlay's own click; the link's real click follows (tap-haptics.tsx).
+      if ((event.target as Element | null)?.closest?.(".haptic-tap")) return;
       const link = (event.target as Element | null)?.closest?.("a[href]");
       if (!link || link.getAttribute("target") === "_blank") return;
       if (!window.confirm("You have unsaved changes. Leave without saving?")) {

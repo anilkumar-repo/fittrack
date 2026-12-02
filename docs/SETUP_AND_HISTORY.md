@@ -3945,3 +3945,53 @@ While Rozi AI works, the chat shows "Checking your goal progress…", then a tic
 - **Checked:** 6 new tests (489 in total), and the real screen against a temporary fake answer with slow checks over a real streamed
   connection (removed; the two changed files were restored and compared by checksum). **Not checked:** the real models with a signed-in
   account, and streaming through Vercel.
+
+### 2026-12-02 · First phone feedback: Rozi chat keyboard, header, suggestions; "How you felt"
+
+From the owner's iPhone recordings (RozFit against WhatsApp).
+
+- **Keyboard** (`use-keyboard-fit.ts`, phones only): the chat fills exactly the part of the screen the keyboard leaves free
+  (`visualViewport`), so the message box sits on the keyboard, the header stays and only the messages scroll. The newest message stays in
+  view unless older ones are being read. Dragging the messages down closes the keyboard. The iPhone's own bar with ^ v and a tick cannot
+  be removed by a web app (WhatsApp is a native app).
+- **Back arrow removed** (owner): swipe back, or Android's back. It shows only when there is no page to go back to, so nobody is stuck.
+- **Suggested questions** disappear once the chat has started, and come back in a new chat.
+- **"How you felt"** lost its style when the Recovery page was rebuilt (it borrowed it). It has its own tiles now (`.report-felt`). Every
+  style removed in phases 1 to 5 was compared with the code: this was the only lost class. The same check found that the main button on
+  Rozi's goal and memory cards had lost its coral; fixed.
+- **Checked** with a simulated keyboard at 390 x 844, and on desktop. **Not checked:** a real iPhone or Android keyboard. The friends'
+  chat has its own message box and is not changed.
+
+### 2026-12-02 · Blurred top of Recovery, and haptics on iPhone
+
+From the owner's iPhone: the top of Recovery was blurred, and no haptics were felt.
+
+- **Blur, cause:** new iOS versions (26 and later) draw their own blur over the top of an installed web app unless a full-width bar covers
+  the top edge. Recovery and Train hide the app's sticky top bar (phases 3 and 5), so it showed there. Source: developers' reports
+  (github.com/rexdotsh/ios-pwa-top-blur), not Apple documentation.
+- **Blur, fix (CSS, no reinstall):** `.page-top` (Recovery and pages like it) is a sticky full-width glass bar on phones, and an almost
+  invisible 11 px `.top-edge` strip (installed app only, taps pass through) covers the top on every other page.
+- **Haptics, cause:** from iOS 26.5 a script can no longer tick the hidden switch; only the finger's own tap can (developers' reports:
+  github.com/tijnjh/ios-haptics pull requests 12 and 13).
+- **Haptics, fix** (`tap-haptics.tsx`): on iPhone each choice, tab, switch, menu row and main button gets an invisible label of a hidden
+  switch. The tap ticks, then the switch clicks the button. Android is unchanged. Haptics off removes the labels.
+- **Form submit buttons are left out:** a test showed they would send twice. They work as before, without a tick on iOS 26.5+.
+- **Can't tick on iOS 26.5+:** wheels, the ruler, the end of a rest, "saved" and the strong ticks: there is no tap on a button. Settings →
+  Feel says so, and that System Haptics must be on.
+- **Checked** with the iPhone path forced on (flag restored, compared by checksum): real clicks on a set tick, menu, recovery group, dock
+  link, "Feel it" and Haptics off/on; the header at 402 and 320 px, light, and desktop. The same structure in this Mac's WebKit (macOS 27.2):
+  one click for a button and a link, two sends for a submit button (hence left out). **Not checked:** a real iPhone, for the blur or the tick.
+
+### 2026-12-02 · Loading screen and the "Done today" card
+
+The owner picked L1 + L2 and D1 from `loading-done-options.html`, with three small pills for minutes, moves and sets.
+
+- **Opening (L1):** a thin coral line fills under "RozFit" during the same 1.6 s. It is motion, not a real percentage. The background is now
+  the app's own glow instead of a flat colour.
+- **Loading (L2):** `ghost-home.tsx` replaces the bouncing Rozi (`rozi-loader.tsx` and its styles are deleted). If the app isn't ready when
+  the opening fades, the soft shape of Home shows until it is. Reloads in the same session show only the ghost. It is the same on every page.
+- **Done today (D1):** Home's workout card turns from coral to mint when the workout is done, with the same dark button. Minutes, moves and
+  sets are pills. The muscle chips are gone.
+- **Rozi's line** no longer repeats the streak that the card's last row shows (`streakShown` in `roziMoment`, 1 new test). The workout page keeps it.
+- **Checked:** opening and ghost in dark and light at 402 px; the mint card in dark at 402 px and light at 320 px; the coral card again.
+  **Not checked:** a real iPhone, a slow connection.
