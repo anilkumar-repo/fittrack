@@ -1,3 +1,4 @@
+import { checkedLabels } from "./checked.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createDemoState } from "../demo-data.ts";
@@ -51,6 +52,7 @@ test("Rozi asks for the facts, gets them from the app, and answers from them", a
   assert.equal(answer.text, "Yes! Your bench went from 40 to 42.5 kg. 💪");
   assert.equal(answer.intent, "EXERCISE_PROGRESS");
   assert.deepEqual(answer.toolsUsed, ["get_progress"]);
+  assert.deepEqual(answer.toolsAnswered, ["get_progress"]);
   assert.equal(answer.cards[0]?.type, "progress");
   assert.deepEqual(answer.usage, { inputTokens: 200, outputTokens: 40, totalTokens: 240 });
   assert.equal(answer.latencyMs, 20);
@@ -146,4 +148,26 @@ test("English and Indian-script questions get an explicit reply language; others
   assert.match(roziSystemPrompt("2026-11-18", 9, "English"), /latest message is in English: reply in English, never in another language/);
   assert.match(roziSystemPrompt("2026-11-18", 9, "Telugu"), /reply in Telugu \(in its own script; exercise names may stay in English\)/);
   assert.match(roziSystemPrompt("2026-11-18", 9), /Reply in the language the user writes in/);
+});
+
+test("a tool that failed is never shown as checked", async () => {
+  const { provider } = scripted([
+    { toolCalls: [{ id: "c1", name: "no_such_tool", args: {} }, { id: "c2", name: "get_streak", args: {} }, { id: "c3", name: "get_streak", args: {} }] },
+    { text: "Here you go." },
+  ]);
+  const answer = await askRozi({ provider, ctx, message: "How is my streak?" });
+  assert.ok(answer.toolsUsed.includes("no_such_tool"));
+  assert.ok(!answer.toolsAnswered.includes("no_such_tool"));
+  assert.deepEqual(checkedLabels(answer.toolsAnswered), ["your streak"]);
+  assert.deepEqual(checkedLabels(["propose_action", "plan_custom_workout"]), [], "proposing is not checking");
+});
+
+test("live checks follow the tools that really run, failed ones included", async () => {
+  const { provider } = scripted([
+    { toolCalls: [{ id: "c1", name: "get_streak", args: {} }, { id: "c2", name: "no_such_tool", args: {} }] },
+    { text: "Done." },
+  ]);
+  const events: string[] = [];
+  await askRozi({ provider, ctx, message: "How is my streak?", onTool: (name, state) => events.push(`${name}:${state}`) });
+  assert.deepEqual(events.sort(), ["get_streak:done", "get_streak:start", "no_such_tool:failed", "no_such_tool:start"]);
 });

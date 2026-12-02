@@ -30,7 +30,7 @@ export function actionView(status: ActionStatus | "working", expiresAt: string, 
   switch (status) {
     case "awaiting_approval": {
       const left = minutesLeft(expiresAt, now);
-      return { label: "Needs your OK", tone: "waiting", canDecide: true, final: false, note: `Nothing changes until you approve. Expires in ${left} min.` };
+      return { label: "Suggestion", tone: "waiting", canDecide: true, final: false, note: `Nothing changes until you approve. Expires in ${left} min.` };
     }
     case "working": return { label: "Saving…", tone: "working", canDecide: false, final: false, note: "Applying the change and checking it." };
     case "approved":

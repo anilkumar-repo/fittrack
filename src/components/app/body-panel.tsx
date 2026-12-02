@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { bodyPlan, profileBodyStats } from "@/lib/body";
+import { ageFrom, bodyPlan, profileBodyStats } from "@/lib/body";
 import { formatWeight } from "@/lib/logging";
 import { upsertBodyWeightEntry } from "@/lib/progress";
 import { saveCloudBodyWeightEntry } from "@/lib/supabase-repository";
@@ -38,7 +38,7 @@ export function BodySettings() {
   function open() {
     const us = weightUnit === "lb";
     const inches = profile.heightCm ? Math.round(profile.heightCm / 2.54) : 0;
-    const age = profile.birthYear ? Number(currentDate.slice(0, 4)) - profile.birthYear : "";
+    const age = ageFrom(profile, currentDate) ?? "";
     const parts = (profile.why ?? "").split(" — ");
     setDraft({
       unit: us ? "us" : "metric",
@@ -69,7 +69,7 @@ export function BodySettings() {
     setEditing(false);
   }
 
-  const age = profile.birthYear ? Number(currentDate.slice(0, 4)) - profile.birthYear : null;
+  const age = ageFrom(profile, currentDate);
   return (
     <div className="settings-field body-settings"><span>Your body</span>
       {editing && draft ? <>

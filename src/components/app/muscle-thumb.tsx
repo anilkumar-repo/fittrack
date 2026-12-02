@@ -8,10 +8,10 @@ import { BodyFigure } from "./body-figure";
 import { useFitTrack } from "./fit-track-provider";
 
 /** A small anatomy picture of the main muscle group an exercise works, on the side where it is seen. */
-export function MuscleThumb({ exercise, className = "" }: { exercise: Pick<ExerciseDefinition, "id" | "movementPattern">; className?: string }) {
+export function MuscleThumb({ exercise, className = "", sizes = "64px" }: { exercise: Pick<ExerciseDefinition, "id" | "movementPattern">; className?: string; sizes?: string }) {
   const { figure } = useFitTrack();
   const region = regionsForExercises([exercise])[0];
   const picture = sidePicture(figure, startingSide(region), region);
   if (!picture) return <BodyFigure figure={figure} highlight={region ? [region] : []} className={`muscle-thumb ${className}`} />;
-  return <Image src={picture.src} width={picture.width} height={picture.height} alt="" sizes="64px" className={`muscle-thumb ${className}`} />;
+  return <Image src={picture.src} width={picture.width} height={picture.height} alt="" sizes={sizes} className={`muscle-thumb ${className}`} />;
 }

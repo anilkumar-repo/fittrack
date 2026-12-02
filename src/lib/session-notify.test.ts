@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { workoutNotificationText } from "./session-notify.ts";
+import { workoutNotificationText, elapsedLabel, runningSetLabel } from "./session-notify.ts";
 
 // A fixed clock so the test doesn't depend on the machine's time zone or language.
 const clock = (ms: number, withSeconds = false) => {
@@ -33,4 +33,22 @@ test("a rest that already ended isn't shown", () => {
   });
   assert.equal(text.title, "💪 Push B");
   assert.equal(text.body, "In progress. Tap to get back to your sets.");
+});
+
+test("workout time: minutes, hours, and nothing when unknown or left open", () => {
+  const start = 1_000_000;
+  assert.equal(elapsedLabel(start, start + 760_000), "12:40");
+  assert.equal(elapsedLabel(start, start + 3_909_000), "1:05:09");
+  assert.equal(elapsedLabel(null, start), null);
+  assert.equal(elapsedLabel(start, start - 1), null);
+  assert.equal(elapsedLabel(start, start + 7 * 3_600_000), null);
+});
+
+test("the running bar names the next set of the first unfinished exercise", () => {
+  const log = (exerciseId: string, done: number, total: number, status: "not_started" | "partial" | "completed" | "skipped") => ({
+    exerciseId, plannedSets: total, status,
+    sets: Array.from({ length: total }, (_, index) => ({ plannedReps: 8, actualReps: null, loadKg: null, completed: index < done, extra: false })),
+  });
+  assert.deepEqual(runningSetLabel([log("a", 3, 3, "completed"), log("b", 0, 3, "skipped"), log("c", 1, 4, "partial")]), { exerciseId: "c", label: "Set 2 of 4" });
+  assert.deepEqual(runningSetLabel([log("a", 3, 3, "completed")]), { label: "All sets done" });
 });

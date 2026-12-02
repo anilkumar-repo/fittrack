@@ -1,5 +1,6 @@
 "use client";
 
+import { haptic } from "@/lib/haptics";
 import { useEffect } from "react";
 
 /** How far a finger moves before a press becomes a drag (a smaller move is still a normal tap). */
@@ -28,7 +29,7 @@ export function DockScrub() {
       drag.hovered?.classList.remove("dock-hover");
       next?.classList.add("dock-hover");
       drag.hovered = next;
-      try { navigator.vibrate?.(4); } catch { /* optional */ }
+      haptic();
     }
 
     /**
@@ -92,6 +93,7 @@ export function DockScrub() {
       const pill = event.target.closest<HTMLElement>(SCRUB);
       const glider = pill?.querySelector<HTMLElement>(":scope > .glider");
       if (!pill || !glider || glider.style.opacity !== "1") return;
+      if (pill.classList.contains("dock-pill") && document.documentElement.classList.contains("dock-compact")) return; // folded: one icon, just a tap
       if (pill.scrollWidth > pill.clientWidth + 1) return; // it scrolls sideways: leave the swipe to the browser
       drag = { pill, glider, startX: event.clientX, pointerId: event.pointerId, moving: false, hovered: null };
       pill.classList.add(pill.classList.contains("dock-pill") ? "dock-pressing" : "scrub-pressing");

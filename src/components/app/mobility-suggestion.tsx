@@ -7,9 +7,18 @@ import { hourIn, shiftDate, weekdayOf } from "@/lib/dates";
 import { coolDownFor, quickVersion, routineMinutes, stretchPicture, suggestionForDay, warmUpFor, type MobilityRoutine } from "@/lib/mobility";
 import { sessionForDate, useFitTrack } from "./fit-track-provider";
 
+function routineHref(routine: MobilityRoutine, quick: boolean, then?: string): string {
+  return `/mobility?routine=${routine.id}&play=1${quick ? "&quick=1" : ""}${then ? `&then=${encodeURIComponent(then)}` : ""}`;
+}
+
+/** Plays the quick warm-up for a workout, then comes back to it. */
+export function warmUpHref(focus: string, date: string): string {
+  return routineHref(warmUpFor(focus), true, `/today?date=${date}`);
+}
+
 /** One routine card: picture, title, minutes and why it's suggested. */
 export function RoutineSuggestionCard({ routine, label, reason, then, quick = false }: { routine: MobilityRoutine; label: string; reason: string; then?: string; quick?: boolean }) {
-  const href = `/mobility?routine=${routine.id}&play=1${quick ? "&quick=1" : ""}${then ? `&then=${encodeURIComponent(then)}` : ""}`;
+  const href = routineHref(routine, quick, then);
   const shown = quick ? quickVersion(routine) : routine;
   return (
     <Link href={href} className="suggest-card">

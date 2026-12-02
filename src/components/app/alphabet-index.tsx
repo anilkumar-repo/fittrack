@@ -1,5 +1,6 @@
 "use client";
 
+import { haptic } from "@/lib/haptics";
 import { useRef, useState } from "react";
 
 /**
@@ -28,7 +29,7 @@ export function AlphabetIndex({ letters, prefix }: { letters: string[]; prefix: 
     if (letter === active) return;
     setActive(letter);
     document.getElementById(letterAnchorId(prefix, letter))?.scrollIntoView({ block: "start" });
-    navigator.vibrate?.(5);
+    haptic();
   }
 
   if (letters.length < 3) return null;

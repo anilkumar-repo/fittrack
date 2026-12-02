@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { muscleRecovery, readyCount, recoveryLine, weeklyReport } from "./recovery.ts";
+import { muscleRecovery, readyCount, recoveryLine, recoveryWords, weeklyReport } from "./recovery.ts";
 import type { WorkoutSession } from "./types";
 
 function session(date: string, moves: Array<[string, string, number, number?]>, extra: Partial<WorkoutSession> = {}): WorkoutSession {
@@ -67,4 +67,21 @@ test("weekly report counts only saved work and finds new records", () => {
   assert.equal(report.avgEnergy, 4);
   assert.deepEqual(report.missedReasons, ["busy"]);
   assert.match(report.rozi, /1 workout done, 2 new records/);
+});
+
+test("recovery in words: day count, why and what to do, from the logs only", () => {
+  const words = (sets: number, today: string, extra: Partial<WorkoutSession> = {}) => {
+    const all = muscleRecovery([session("2026-11-17", [["press", "horizontal_push", sets, 40]], extra)], today);
+    return recoveryWords(all.find((item) => item.group === "chest")!, all, today);
+  };
+  const big = words(8, "2026-11-18");
+  assert.equal(big.left, "Day 1 of about 3");
+  assert.match(big.right, /Ready .*20/);
+  assert.match(big.why, /8 sets yesterday \(press\)\. 6 or more/);
+  assert.match(big.todo, /^Train .* instead/);
+  assert.match(words(8, "2026-11-19").todo, /Almost there/);
+  assert.equal(words(3, "2026-11-19").status, "Ready");
+  assert.match(words(3, "2026-11-18", { review: { discomfort: true } } as unknown as Partial<WorkoutSession>).todo, /Go easy.*health professional/);
+  const none = muscleRecovery([], "2026-11-18");
+  assert.match(recoveryWords(none[0], none, "2026-11-18").why, /no logged sets/);
 });

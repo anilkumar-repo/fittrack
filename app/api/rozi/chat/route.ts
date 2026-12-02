@@ -7,6 +7,7 @@ import { handleRoziChat, type RoziChatSession } from "@/lib/rozi-ai/handler";
 import { createRateLimiter, DEGRADED_RATE_LIMITS } from "@/lib/rozi-ai/rate-limit";
 import { createCooldowns } from "@/lib/rozi-ai/fallback";
 import { loadHistoryLines, saveAiReply, startQuestion } from "@/lib/rozi-ai/history";
+import { LIVE_TYPE, roziChatResponse } from "@/lib/rozi-ai/stream";
 import { roziServiceClient } from "@/lib/rozi-ai/service-client";
 import { roziAiProviders } from "@/lib/rozi-ai/server";
 
@@ -61,7 +62,7 @@ async function sessionFor(token: string): Promise<RoziChatSession | null> {
 /**
  * Ask Rozi with AI. POST `{ message, consent: true, conversationId? }` (any `history` sent is ignored) with `Authorization: Bearer <Supabase access token>`.
  * 200 `{ ok: true, text, cards, intent, model }`, or `{ ok: false, reason, message, fallback }` (then the app answers
- * on the device). Details: docs/ROZI_AI_INTEGRATION.md.
+ * on the device). With `Accept: application/x-ndjson`, real checks are streamed first (see rozi-ai/stream.ts). Details: docs/ROZI_AI_INTEGRATION.md.
  */
 export async function POST(request: Request) {
   const headers = { "Cache-Control": "no-store" };
@@ -73,12 +74,11 @@ export async function POST(request: Request) {
   try { body = raw ? JSON.parse(raw) : null; } catch { body = null; }
 
   const token = bearerToken(request);
-  const result = await handleRoziChat({ token, body, signal: request.signal }, {
+  return roziChatResponse((signal, onCheck) => handleRoziChat({ token, body, signal, onCheck }, {
     session: sessionFor,
     providers: () => roziAiProviders(),
     cooldowns,
     limiter,
     log: (entry) => console.info(JSON.stringify(entry)),
-  });
-  return Response.json(result.body, { status: result.status, headers });
+  }), { live: Boolean(request.headers.get("accept")?.includes(LIVE_TYPE)), signal: request.signal });
 }

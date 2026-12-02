@@ -1,4 +1,4 @@
-import { shiftDate, weekDates, weekdayOf } from "./dates.ts";
+import { dateLabel, shiftDate, weekDates, weekdayOf } from "./dates.ts";
 import { regionsForExercises, type BodyRegion } from "./figure.ts";
 import { calculatePersonalRecords, type PersonalRecord } from "./progress.ts";
 import { isLifting, trackingOf } from "./tracking.ts";
@@ -63,6 +63,11 @@ function trainingSessions(sessions: WorkoutSession[], today: string): WorkoutSes
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
+/** About 2 days for a few sets, 3 days after a big session (6+ sets). */
+function daysNeeded(sets: number): number {
+  return sets >= 6 ? 3 : 2;
+}
+
 /** Recovery status of each muscle group on `today`. */
 export function muscleRecovery(sessions: WorkoutSession[], today: string): MuscleRecovery[] {
   const trained = trainingSessions(sessions, today);
@@ -83,8 +88,7 @@ export function muscleRecovery(sessions: WorkoutSession[], today: string): Muscl
     }
     if (!last) return { group, status: "no_data", lastTrained: null, daysSince: null, lastSets: 0, weekSets, exercises: [], readyOn: null };
     const daysSince = daysBetween(today, last.date);
-    // About 2 days for a few sets, 3 days after a big session (6+ sets).
-    const needs = lastSets >= 6 ? 3 : 2;
+    const needs = daysNeeded(lastSets);
     const sore = daysSince <= 3 && ((last.checkIn?.soreness ?? 0) >= 4 || last.review?.discomfort === true);
     const status: RecoveryStatus = daysSince >= needs ? (sore && daysSince <= 2 ? "sore" : "ready") : sore ? "sore" : daysSince <= 1 ? "fresh" : "recovering";
     return { group, status, lastTrained: last.date, daysSince, lastSets, weekSets, exercises, readyOn: status === "ready" ? null : shiftDate(last.date, needs) };
@@ -104,6 +108,40 @@ export function recoveryLine(recovery: MuscleRecovery[]): string {
   if (!busy.length) return recovery.every((item) => item.status === "no_data") ? "Log your first workout and this map lights up." : "Everything is recovered. Good day to train.";
   if (busy.length >= 4) return "Most muscles are still recovering. A lighter day or a stretch is a good idea.";
   return `${busy.map((word) => word[0].toUpperCase() + word.slice(1)).join(" and ")} still recovering; the rest is ready.`;
+}
+
+export interface RecoveryWords {
+  status: string;
+  /** "Day 1 of about 3": `passed` of `days` pieces are filled. */
+  days: number;
+  passed: number;
+  left: string;
+  right: string;
+  why: string;
+  todo: string;
+}
+
+/** One muscle group in plain words: how far along, why, and what to do today. Only from what was logged. */
+export function recoveryWords(item: MuscleRecovery, all: MuscleRecovery[], today: string): RecoveryWords {
+  const name = GROUP_LABELS[item.group].toLowerCase();
+  const are = item.group === "chest" || item.group === "back" || item.group === "core" ? "is" : "are";
+  if (item.daysSince === null) {
+    return { status: STATUS_LABELS.no_data, days: 3, passed: 0, left: "No sets logged yet", right: "", why: `You have no logged sets for your ${name} yet.`, todo: "Free to train. Start light and comfortable." };
+  }
+  const days = daysNeeded(item.lastSets);
+  const passed = Math.min(item.daysSince, days);
+  const when = item.daysSince === 0 ? "today" : item.daysSince === 1 ? "yesterday" : `${item.daysSince} days ago`;
+  const did = `You did ${item.lastSets} ${item.lastSets === 1 ? "set" : "sets"} ${when} (${[...new Set(item.exercises)].slice(0, 2).join(", ").toLowerCase()}).`;
+  const rule = days === 3 ? "6 or more sets get about 3 days." : "Fewer than 6 sets get about 2 days.";
+  const left = item.status === "ready" ? `Last trained ${when}` : item.daysSince === 0 ? "Trained today" : `Day ${passed} of about ${days}`;
+  const base = { status: item.status === "ready" ? "Ready" : STATUS_LABELS[item.status], days, passed, left };
+  if (item.status === "ready") return { ...base, right: "", why: `${did} ${rule} Enough days have passed.`, todo: `Your ${name} ${are} good to train.` };
+  if (item.status === "sore") return { ...base, right: "Go easy", why: `${did} You reported soreness or discomfort that day.`, todo: `Go easy on your ${name}. Stop anything that hurts, and see a health professional if pain is strong, new or doesn’t settle.` };
+  const right = item.readyOn ? `Ready ${dateLabel(item.readyOn, { weekday: "short", day: "numeric", month: "short" })}` : "";
+  const free = all.filter((other) => other.status === "ready" || other.status === "no_data").slice(0, 2).map((other) => GROUP_LABELS[other.group].toLowerCase());
+  const todo = item.readyOn === shiftDate(today, 1) && item.status === "recovering" ? "Almost there. An easy walk or yoga is good today."
+    : free.length ? `Train ${free.join(" or ")} instead. A gentle ${name} stretch is fine.` : "A rest day, an easy walk or yoga is good today.";
+  return { ...base, right, why: `${did} ${rule}`, todo };
 }
 
 export interface WeeklyReport {

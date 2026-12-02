@@ -180,7 +180,7 @@ export function PersonScreen({ userId }: { userId: string }) {
         {profile.bio && <p className="person-bio">{profile.bio}</p>}
         <p className="person-meta">{profile.friends} {profile.friends === 1 ? "friend" : "friends"}{!mine && profile.mutual ? ` · ${profile.mutual} mutual` : ""}</p>
         <div className="person-actions">
-          {mine ? <Link href="/profile" className="button button-subtle small">Edit profile</Link>
+          {mine ? <Link href="/settings?section=public" className="button button-subtle small">Edit profile</Link>
             : action === "none" ? <span className="person-state"><Check aria-hidden="true" /> {label}</span>
             : <button type="button" className={`button small ${action === "cancel" ? "button-subtle" : "button-primary"}`} disabled={busy === profile.id}
               onClick={async () => { const next = await act(profile); if (next) setProfile({ ...profile, relation: next }); }}>{action === "add" && <UserPlus aria-hidden="true" />}{label}</button>}
