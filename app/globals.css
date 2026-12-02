@@ -1194,7 +1194,6 @@ select option { color: #143229; background: #ffffff; }
 .guide-alternative strong { display: block; color: var(--ink); font-size: var(--text-base); }
 .guide-alternative small { display: block; margin-top: 2px; color: var(--muted); font-size: var(--text-md); }
 .guide-alternative .button { min-height: 40px; padding: 0 16px; font-size: var(--text-md); }
-.guide-done { min-height: 54px; font-size: var(--text-lg); }
 
 /* ---------- Library ---------- */
 .library { display: grid; gap: 14px; width: 100%; max-width: 900px; margin: 0 auto; }
@@ -2305,11 +2304,10 @@ img.live-rozi { flex: none; width: 72px; height: 72px; animation: rozi-bob 2.6s 
 .move-video { position: relative; overflow: hidden; border-radius: var(--radius-md); background: #000000; aspect-ratio: 16 / 9; }
 .move-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .move-video-button { justify-self: start; gap: 8px; text-decoration: none; }
-.move-video-button svg, .player-video svg { width: 16px; height: 16px; }
+.move-video-button svg { width: 16px; height: 16px; }
 .routine-list li { grid-template-columns: auto 110px 1fr auto; }
 .move-video-link { width: 38px; height: 38px; text-decoration: none; }
 .move-video-link svg { width: 16px; height: 16px; }
-.player-video { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; text-decoration: none; }
 .modal.move-sheet { position: relative; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); }
 .move-sheet .modal-close { z-index: 2; }
 /* Stretch & mobility gets a full-width card under the four body areas. */
@@ -2326,7 +2324,6 @@ img.live-rozi { flex: none; width: 72px; height: 72px; animation: rozi-bob 2.6s 
 .player-info { display: grid; justify-items: start; gap: 4px; }
 .player-info h2, .player-info p { margin: 0; }
 .player-info small { display: block; }
-.player-video { margin-top: 4px; min-height: 36px; padding: 0 14px; border: var(--glass-edge); border-radius: var(--radius-pill); background: var(--surface-2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4); }
 
 /* Train: a future day is preview-only (2026-11-16). */
 .train-cta.future-note { display: grid; gap: 10px; padding: 14px; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-soft, 0 8px 24px rgba(0,0,0,.08)); }
@@ -3587,12 +3584,8 @@ img[data-motion="float"] { --rozi-motion: rozi-float 3.6s ease-in-out infinite; 
 
 /* Train: the Start button is a small round button at the top of the page and grows into the full bar as you scroll. */
 .train-cta:not(.future-note) { display: flex; justify-content: flex-end; pointer-events: none; }
-.train-cta:not(.future-note) .button { pointer-events: auto; width: 100%; overflow: hidden; white-space: nowrap; transition: width .35s cubic-bezier(.2, .9, .3, 1), border-radius .35s ease, padding .35s ease; }
-.train-cta-label { display: inline-block; max-width: 240px; transition: max-width .3s ease, opacity .2s ease; }
-.train-cta.compact .button { width: 64px; min-height: 64px; padding: 0; border-radius: 50%; }
-.train-cta.compact .train-cta-label { max-width: 0; opacity: 0; }
-.train-cta.compact .button svg { width: 24px; height: 24px; margin: 0; }
-@media (prefers-reduced-motion: reduce) { .train-cta:not(.future-note) .button, .train-cta-label { transition: none; } }
+.train-cta:not(.future-note) .button { pointer-events: auto; overflow: hidden; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .train-cta:not(.future-note) .button, .train-cta.float .button { transition: none; } }
 
 /* ===================== 2026-11-18 · FRIENDS PAGE REDESIGN ===================== */
 .friends-v2 { display: grid; gap: 14px; max-width: 720px; }
@@ -4195,13 +4188,14 @@ a.text-button > svg { flex: none; width: 16px; height: 16px; }
 .today-streak > svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
 @media (hover: hover) { .today-streak:hover > svg { color: var(--accent-ink); } }
 
-/* Train: "Start workout" is the full-width button at the top of the page; once you scroll into the exercise list it
-   shrinks into a round play button on the right (above the dock), so it no longer covers the list. Back at the top it
-   grows again. ("scrolled" is set by the app shell.) */
-:root.scrolled .train-cta.wide .button { width: 64px; min-height: 64px; padding: 0; border-radius: 50%; }
-:root.scrolled .train-cta.wide .train-cta-label { max-width: 0; opacity: 0; }
-:root.scrolled .train-cta.wide .button svg { width: 24px; height: 24px; margin: 0 0 0 3px; }
-.train-cta.wide .button { gap: var(--space-2); }
+/* Train (option B, 2026-12-02): "Start workout" sits inside the targets card. Once it's scrolled away, a round ▶ shows on
+   the right above the dock. (today-screen.tsx watches the card's button.) */
+.train-start { grid-column: 1 / -1; width: 100%; min-height: 54px; font-size: var(--text-lg); }
+.train-start svg { width: 18px; height: 18px; }
+.train-cta.float { height: 0; padding: 0; align-items: flex-end; }
+.train-cta.float .button { width: 60px; min-height: 60px; padding: 0; border-radius: 50%; opacity: 0; visibility: hidden; transform: scale(.6); transition: opacity .2s ease, transform .3s var(--ease), visibility .2s; }
+.train-cta.float.show .button { opacity: 1; visibility: visible; transform: none; }
+.train-cta.float .button svg { width: 24px; height: 24px; margin-left: 3px; }
 
 /* Rozi chat (2026-11-25): one aligned header row — back · Rozi's face, name and status · round icon buttons —
    frosted and pinned at the top; suggestions are one row you swipe, right above the message box. */
@@ -4931,3 +4925,31 @@ img.coach-rozi { flex: none; width: 56px; height: 56px; }
 .exercise-modal.guide { grid-auto-rows: max-content; align-content: start; }
 .exercise-modal.guide > .guide-close-pin + .guide-head { margin-top: -10px; }
 .exercise-modal.guide .guide-close-pin .guide-close { margin-top: -6px; }
+/* Play buttons in workouts and stretching are orange (2026-12-02); yoga keeps its green. */
+.move-video-link, .player-video-play.orange, :root[data-theme="dark"] .player-video-play.orange { border-color: transparent; color: var(--on-accent); background: var(--button-primary-bg); }
+.player-video-play.orange { box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 40%, transparent); }
+.move-video-link svg { margin-left: 2px; fill: currentColor; }
+/* Workout log fits one phone screen (2026-12-02): one row of steps, "Last time" on one line (the Previous column has the
+   same numbers), tighter gaps, and no room kept for the hidden dock. The rest timer still gets its own space. */
+.logger-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 var(--space-5); }
+.logger-foot .text-button { min-height: 44px; margin: 0; color: var(--muted); font-size: var(--text-base); }
+@media (max-width: 700px) {
+  body.workout-mode:not(:has(.rest-bar)) .main-area { min-height: 0; padding-bottom: calc(36px + env(safe-area-inset-bottom)); }
+  body.workout-mode .train { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  body.workout-mode .logger { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  body.workout-mode .exercise-log-list { grid-template-columns: minmax(0, 1fr); }
+  body.workout-mode .logger-steps { flex-wrap: nowrap; gap: 6px; padding: 3px; overflow-x: auto; scrollbar-width: none; }
+  body.workout-mode .logger-steps::-webkit-scrollbar { display: none; }
+  body.workout-mode .logger-step { flex: none; width: 38px; height: 38px; }
+  body.workout-mode .exercise-log-card { padding: 14px; }
+  body.workout-mode .exercise-tabs { margin: 10px 0 8px; }
+  body.workout-mode .last-time { margin: 0; padding: 6px 10px; overflow: hidden; font-size: var(--text-md); text-overflow: ellipsis; white-space: nowrap; }
+  body.workout-mode .pro-sets { gap: 0; margin: 8px 0 4px; }
+  body.workout-mode .pro-set-actions { margin-top: var(--space-2); }
+  body.workout-mode .skip-exercise { margin-top: 4px; }
+}
+/* The guide ends with its ▶ (the second Close button is gone, 2026-12-02): room so it never covers the last option. */
+.exercise-modal.guide > .guide-video-fab { margin-top: 46px; }
+/* Stretch player: the video ▶ sits beside the move's name, so it never covers the picture. */
+.player-info.has-video { position: relative; min-height: 44px; padding-right: 58px; }
+.player-info.has-video .player-video-play { top: 2px; right: 0; bottom: auto; }

@@ -212,6 +212,16 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
   }
 
   const preStart = !todaySession || todaySession.status === "planned";
+  // "Start workout" sits in the targets card; once it's scrolled away, a small round one floats above the dock.
+  const [startInView, setStartInView] = useState(true);
+  const watchStart = useCallback((button: HTMLButtonElement | null) => {
+    if (!button) return;
+    const observer = new IntersectionObserver(([entry]) => setStartInView(entry.isIntersecting), { rootMargin: "-70px 0px -90px 0px" });
+    observer.observe(button);
+    return () => observer.disconnect();
+  }, []);
+  const openCheckIn = () => { setFormError(""); setFlowStep("checkin"); };
+  const startButton = isFuture ? null : <button ref={watchStart} type="button" className="button button-primary train-start" onClick={openCheckIn}>Start workout <Play aria-hidden="true" /></button>;
   const isDone = todaySession?.status === "completed" && !editing;
   const logging = Boolean(todaySession) && !preStart && !isDone;
   // Workout mode: while you're logging sets, the phone dock slides away (a small handle brings it back).
@@ -285,6 +295,7 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
               <p className="today-meta">About {plan.durationMinutes} min · {plan.exercises.length} moves · {totalSets} sets</p>
             </div>
             <div className="train-summary-figure"><MusclePicture figure={figure} region={regions[0]} highlight={regions} priority /></div>
+            {startButton}
           </article> : <article className="panel target-card">
             <div className="target-figure">{plan.sessionType === "recovery" ? <Rozi mood={checkIn.pain ? "care" : "stretch"} size={180} /> : <MusclePicture figure={figure} />}</div>
             <div className="target-copy">
@@ -295,6 +306,7 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
             </div>
           </article>}
           {regions.length === 0 && <p className="today-meta">About {plan.durationMinutes} min · {plan.exercises.length} moves · {totalSets} sets</p>}
+          {regions.length === 0 && startButton}
           <p className="train-description">{plan.description}</p>
 
           {/* Warm up first: offered before the list and the Start button, not after them. */}
@@ -332,7 +344,7 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
             <p>This workout is planned for <strong>{dateLabel(date)}</strong>. It opens for logging on that day, so it is saved on the right date.</p>
             <button className="button button-primary" onClick={() => router.push(state.profile.trainingDays.includes(weekdayOf(currentDate)) ? "/today" : "/today?extra=1")}>Train today instead <Play aria-hidden="true" /></button>
           </div>
-            : <div className="train-cta wide"><button className="button button-primary" aria-label="Start workout" onClick={() => { setFormError(""); setFlowStep("checkin"); }}><span className="train-cta-label">Start workout</span> <Play aria-hidden="true" /></button></div>}
+            : <div className={`train-cta float ${startInView ? "" : "show"}`}><button type="button" className="button button-primary" aria-label="Start workout" onClick={openCheckIn}><Play aria-hidden="true" /></button></div>}
         </>}
 
         {plan && preStart && displayFlowStep === "checkin" && <article className="panel flow-card">
@@ -383,11 +395,12 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
             <div className="logger-progress-text"><strong>{editing ? "Editing your entries" : `${setsDone} of ${setsPlanned} sets done`}</strong><span>{saveNote}</span></div>
             <div className="logger-progress-bar" role="progressbar" aria-label="Sets completed" aria-valuemin={0} aria-valuemax={setsPlanned} aria-valuenow={Math.min(setsDone, setsPlanned)}><span style={{ width: `${setsPlanned ? Math.min(100, (setsDone / setsPlanned) * 100) : 0}%` }} /></div>
           </div>}
-          <div className="logger-mode">
+          {/* One exercise at a time on a phone: the card already says "Exercise 1 of 5", and the toggle sits at the bottom. */}
+          {!(workoutMode && oneAtATime) && <div className="logger-mode">
             <span>{oneAtATime ? `Exercise ${shownIndex + 1} of ${exerciseCount}` : `${exerciseCount} exercises`}</span>
             {!workoutMode && <button type="button" role="switch" aria-checked={restOn} className="rest-switch" onClick={() => { const next = !restOn; setRestOn(next); if (!next) setRest(null); try { window.localStorage.setItem("rozfit-rest-on", next ? "1" : "0"); } catch { /* remembered for this visit */ } }}><span className={`switch ${restOn ? "on" : ""}`} aria-hidden="true" /> Rest timer</button>}
             <button type="button" className="text-button" onClick={() => setOneAtATime((value) => !value)}>{oneAtATime ? "Show all exercises" : "One at a time"}</button>
-          </div>
+          </div>}
           {oneAtATime && <div className="logger-steps" role="tablist" aria-label="Exercises in this workout">{todaySession.plan.exercises.map((exercise, index) => {
             const status = todaySession.exerciseLogs.find((item) => item.exerciseId === exercise.id)?.status ?? "not_started";
             return <button key={exercise.id} type="button" role="tab" aria-selected={index === shownIndex} aria-label={`${exercise.name}, ${status.replaceAll("_", " ")}`} className={`logger-step ${status} ${index === shownIndex ? "current" : ""}`} onClick={() => setFocusIndex(index)}>{status === "completed" ? <Check aria-hidden="true" /> : index + 1}</button>;
@@ -420,7 +433,10 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
                 <ArrowRight aria-hidden="true" />
               </button>}
           </div>
-          {oneAtATime && shownIndex < exerciseCount - 1 && <button type="button" className="text-button logger-finish-early" onClick={finishLogging}>Finish workout early</button>}
+          {oneAtATime && <div className="logger-foot">
+            {workoutMode && <button type="button" className="text-button" onClick={() => setOneAtATime(false)}>Show all exercises</button>}
+            {shownIndex < exerciseCount - 1 && <button type="button" className="text-button logger-finish-early" onClick={finishLogging}>Finish workout early</button>}
+          </div>}
         </article>}
 
         {logging && todaySession && displayFlowStep === "review" && <article className="panel flow-card">

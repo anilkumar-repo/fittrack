@@ -165,7 +165,6 @@ export function ExerciseGuideModal({ exercise, workout, onOpen, onClose }: Exerc
           </>}
           {inCurrentWorkout && todaySession?.status === "in_progress" && <p className="guide-sub">This workout has started, so the plan stays as it is. If you swap a movement, note it under “Notes, form, and why this exercise”.</p>}
         </>}
-        <button className="button button-primary guide-done" onClick={close}>Close</button>
         {!restricted && <div className="guide-video-fab">
           <a className="button button-primary" href={demoVideo.url} target="_blank" rel="noopener noreferrer" aria-label={`Watch a video of ${exercise.name}`}>
             <Play aria-hidden="true" /><span>Watch video</span>

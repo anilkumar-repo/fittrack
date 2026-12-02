@@ -81,7 +81,7 @@ export function ExerciseLogCard({ exercise, index, count, log, substitutedForNam
       {tab === "sets" && <>
       <p className="last-time">{last
         ? <><strong>Last time</strong> ({shortDate(last.date)}): {describeLastPerformance(last, unit, counted)}</>
-        : <><strong>First time</strong> logging this movement. Start light and comfortable.</>}</p>
+        : <><strong>First time.</strong> Start light and comfortable.</>}</p>
 
       <div className="pro-sets" role="table" aria-label={`${exercise.name} sets`}>
         <div className="pro-set-head" role="row"><span role="columnheader">Set</span><span role="columnheader">Previous</span><span role="columnheader">{showLoad ? unit : showDistance ? "km" : ""}</span><span role="columnheader">{UNIT_HEADING[counted]}</span><span role="columnheader" aria-label="Done"><Check aria-hidden="true" /></span></div>
