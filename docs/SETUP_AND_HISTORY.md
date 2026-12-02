@@ -3760,3 +3760,11 @@ Loader).
   the dock; it disappears when the card's button is back. Recovery days show the button under their card; future days
   keep their "Train today instead" note. (`today-screen.tsx` watches the button with an IntersectionObserver;
   `.train-start` and `.train-cta.float` in `app/globals.css` replace the old growing/shrinking button.)
+
+### 2026-12-02 · New opening screen: option H (barbell name)
+
+- People said the old opening (letter plates over Rozi, 4.4 s) didn't look good. Chosen from eleven samples: "RozFit" with
+  two thin coral weight plates sliding in at each side, and the z in orange at the owner's request. 1.6 s, then it fades
+  into the app. Still once per app open, skipped with reduced motion, follows light/dark, and `/?opening` replays it.
+- `rozi-opening.tsx`; `.ro-barbell` in `app/globals.css` replaces all the old `.ro-*` rules. The app no longer uses
+  `public/rozi/peek.webp`; the file is kept.
