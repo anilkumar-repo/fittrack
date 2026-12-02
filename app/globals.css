@@ -4867,7 +4867,10 @@ body:has(.train.live) .tab-light { display: none; }
 .today-hero.is-featured .today-streak-flame { background: color-mix(in srgb, white 30%, transparent); }
 .today-hero.is-featured .ui-button--primary { position: relative; justify-content: flex-start; min-height: 60px; padding: 0 72px 0 26px; border: 0; border-radius: var(--radius-pill); color: white; background: var(--hero-ink); box-shadow: none; font-size: var(--text-lg); font-weight: 700; }
 .today-hero.is-done { --hero-ink: #0d2a22; --hero-coral: linear-gradient(160deg, #b4f0da, #7fd8ba); --light-today: #a5ead2; --surface-3: color-mix(in srgb, var(--hero-ink) 11%, transparent); }
-.today-hero.is-done .today-chips { margin: 0; }
+.today-hero.is-done .today-rozi { top: 14px; width: 98px; height: 98px; filter: none; }
+.today-hero.is-done .today-hero-copy { min-height: 84px; }
+.today-hero.is-done .today-chips { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; }
+.today-hero.is-done .ui-chip { justify-content: center; min-height: 36px; padding: 0; font-size: var(--text-md); font-variant-numeric: tabular-nums; }
 .cta-arrow { position: absolute; top: 7px; right: 7px; display: grid; width: 46px; height: 46px; place-items: center; border-radius: 50%; color: var(--hero-ink); background: var(--light-today); transition: transform .3s var(--ease); }
 .cta-arrow svg { width: 20px; height: 20px; }
 .ui-button:active .cta-arrow { transform: translateX(4px); }

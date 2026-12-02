@@ -8,7 +8,7 @@ import { RoziMemorySettings } from "@/components/app/rozi-memory-settings";
 import { RoziCheckinSettings } from "@/components/app/rozi-checkin-settings";
 import { replayTour } from "@/components/app/tour-guide";
 import { TrainerControls } from "@/components/trainer-controls";
-import { Bell, CalendarDays, Check, Copyright, Database, Dumbbell, FileText, Heart, HeartPulse, Info, KeyRound, Lock, MessageCircle, Moon, Palette, QrCode, ShieldCheck, Smartphone, Sparkles, Sun, UserRound, Users, Vibrate } from "lucide-react";
+import { Bell, CalendarDays, Check, Database, Dumbbell, FileText, Heart, HeartPulse, Info, KeyRound, Lock, MessageCircle, Moon, Palette, QrCode, ShieldCheck, Smartphone, Sparkles, Sun, UserRound, Users, Vibrate } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { SettingsMenu, type MenuItem } from "@/components/app/settings-menu";
@@ -22,7 +22,7 @@ import { EQUIPMENT_OPTIONS, RULE_VERSION, TEMPLATE_VERSION } from "@/lib/templat
 import type { Profile } from "@/lib/types";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { PageTop } from "@/components/ui/page-top";
-import { AboutText, ContactText, CreditsText, HealthText, PrivacyText, TermsText } from "@/components/app/legal-text";
+import { AboutText, ContactText, HealthText, PrivacyText, TermsText } from "@/components/app/legal-text";
 import { feelOn, subscribeFeel } from "@/lib/feel";
 import { PublicProfileCard } from "./discover-screen";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -37,7 +37,7 @@ const THEME_OPTIONS: Array<{ id: Theme; label: string; icon: typeof Sun }> = [
 ];
 
 const LEGAL: Record<string, React.ReactNode> = {
-  contact: <ContactText />, "about-rozfit": <AboutText />, privacy: <PrivacyText />, terms: <TermsText />, health: <HealthText />, credits: <CreditsText />,
+  contact: <ContactText />, "about-rozfit": <AboutText />, privacy: <PrivacyText />, terms: <TermsText />, health: <HealthText />,
 };
 
 /** Drops draft fields that match what is saved, so undoing a change hides the Save bar again. */
@@ -118,7 +118,6 @@ export function SettingsScreen() {
     { group: "About", id: "privacy", icon: Lock, color: "#5b8fd0", label: "Privacy policy" },
     { group: "About", id: "terms", icon: FileText, color: "#7a8a99", label: "Terms of use" },
     { group: "About", id: "health", icon: HeartPulse, color: "#4a9e83", label: "Health and safety note" },
-    { group: "About", id: "credits", icon: Copyright, color: "#8a6fd8", label: "Licences and credits" },
     { group: "About", id: "about", icon: Info, color: "#7a8a99", label: "About this plan" },
   ];
 
