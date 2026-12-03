@@ -1,6 +1,7 @@
 // ---------- Rozi AI: persona and rules ----------
 
 import { dateLabel } from "../dates.ts";
+import type { PlanTarget } from "../rozi-plan.ts";
 import { ROZI_AI_LIMITS } from "./config.ts";
 import type { AiTurn } from "./provider.ts";
 
@@ -41,6 +42,13 @@ export function roziSystemPrompt(today: string, hour: number, replyLanguage: str
     replyLanguage ? `- The user's latest message is in ${replyLanguage}: reply in ${replyLanguage}${replyLanguage === "English" ? "" : ` (in its own script; exercise names may stay in English)`}, never in another language.` : "- Reply in the language the user writes in.",
     "- A card with the details (exercises, numbers, a button) is shown under your reply, so summarise the key point instead of listing everything.",
     "",
+    "CONVERSATION",
+    "- Earlier messages are this same conversation. A short request (\"another one\", \"change it\", \"make it shorter\") is about the latest thing you suggested: keep what the user already asked for (home, body area, length) unless they change it.",
+    "- [On the card: …] shows what the user saw with an earlier reply. Use it; never write such a note yourself.",
+    "- To replace or change a workout you suggested, call plan_custom_workout again. Their planned workout for today is something else: show it only when they ask about today or their plan.",
+    "- Never write a workout or a list of its exercises yourself, not even a changed one: every suggested workout must come from calling plan_custom_workout in this turn, which also makes its card. Asked for several, call it once and offer another next.",
+    "- Describe a suggested workout only as the tool returned it. Say \"at home\" or \"no equipment\" only if its result says so.",
+    "",
     "FACTS",
     "- Anything about the user — their workouts, plan, sets, weights, records, streak, recovery, body weight, badges, settings — must come from the tools. Call a tool whenever the question touches their data, even if you think you know.",
     "- Never invent or estimate workouts, dates, weights, reps, records or recovery. If a tool says there's no data, say so plainly and suggest logging it in RozFit.",
@@ -63,7 +71,12 @@ export function roziSystemPrompt(today: string, hour: number, replyLanguage: str
   ].join("\n");
 }
 
-export interface ChatLine { from: "me" | "rozi"; text: string }
+export interface ChatLine {
+  from: "me" | "rozi";
+  text: string;
+  /** The workout Rozi suggested with this reply (from the saved card), so a follow-up can change or replace it. */
+  plan?: { target: PlanTarget; home: boolean; exerciseIds: string[] };
+}
 
 /** The last few chat lines as model turns (text only), each cut short, for follow-up questions. */
 export function historyTurns(lines: ChatLine[]): AiTurn[] {

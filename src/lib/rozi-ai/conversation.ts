@@ -72,6 +72,8 @@ export interface AskRoziInput {
   /** Recent chat lines, oldest first, for follow-ups ("and last week?"). */
   history?: ChatLine[];
   signal?: AbortSignal;
+  /** The question asks for a workout: an answer that used no tool gets one more try (the model made one up). */
+  needsBuilder?: boolean;
   /** Told when a tool really starts and ends (live "Checking …" lines). */
   onTool?: (name: string, state: CheckEvent["state"]) => void;
   /** The tools to offer (default: all of them). See selectTools. */
@@ -84,7 +86,7 @@ export interface AskRoziInput {
 }
 
 /** Answers one question. Throws a RoziAiError if the model fails; the caller then answers on the device. */
-export async function askRozi({ provider, ctx, message, history = [], signal, onTool, tools: baseTools = ROZI_TOOLS, extraTools }: AskRoziInput): Promise<RoziAnswer> {
+export async function askRozi({ provider, ctx, message, history = [], signal, needsBuilder = false, onTool, tools: baseTools = ROZI_TOOLS, extraTools }: AskRoziInput): Promise<RoziAnswer> {
   const tools = extraTools ? [...baseTools, ...extraTools.tools.filter((tool) => !baseTools.some((item) => item.name === tool.name))] : baseTools;
   const extraNames = new Set(extraTools?.tools.map((tool) => tool.name) ?? []);
   // The person's saved notes (R10) follow the rules, so advice respects them; none when memory is off.
@@ -97,16 +99,22 @@ export async function askRozi({ provider, ctx, message, history = [], signal, on
   let intent: RoziAiIntent | null = null;
   let latencyMs = 0;
 
+  let nudge = "";
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
-    const result = await provider.generate({ system, turns, tools, signal });
+    const result = await provider.generate({ system: system + nudge, turns, tools, signal });
     latencyMs += result.latencyMs;
     if (result.usage) {
       usage.inputTokens += result.usage.inputTokens;
       usage.outputTokens += result.usage.outputTokens;
       usage.totalTokens += result.usage.totalTokens;
     }
+    if (needsBuilder && !nudge && !result.toolCalls.length && !toolsUsed.length) {
+      nudge = "\n\nNOW: if the user is asking for a workout or a change to one, call plan_custom_workout before answering. Otherwise answer normally.";
+      continue;
+    }
     if (!result.toolCalls.length || round === MAX_TOOL_ROUNDS) {
-      const text = result.text.trim().slice(0, MAX_REPLY_CHARS);
+      // The model sometimes copies the card note from the history (see history.ts): that is for it, not for the person.
+      const text = result.text.replace(/\s*\[On the card:[^\]]*(\]|$)|\s*<card>[\s\S]*?(<\/card>|$)/g, "").trim().slice(0, MAX_REPLY_CHARS);
       if (!text) throw new RoziAiError("empty", "Rozi couldn't put an answer together.", { retryable: true });
       return { text, cards, intent: intent ?? "GENERAL_FITNESS_QUESTION", toolsUsed, toolsAnswered, usage, model: result.model, latencyMs };
     }

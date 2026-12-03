@@ -4003,3 +4003,41 @@ The owner picked L1 + L2 and D1 from `loading-done-options.html`, with three sma
 - **Done today card:** three equal pills across the card, taller and with larger text, right under the muscles line. The empty space above
   them was reserved for Rozi, who is a little smaller on this card, lower (the hop touched the edge) and without a shadow on the pills.
 - **Checked** in dark at 402 and 320 px with demo data. **Not checked:** a real iPhone.
+
+### 2026-12-03 · Sign-in emails fail (Gmail refuses the login), welcome page, install popup
+
+- **Sign-in emails, cause:** Supabase's auth log shows `535 5.7.8 Username and Password not accepted` from Gmail for every code request that
+  morning. The Gmail app password in Supabase is no longer valid (a changed Gmail password, 2-Step Verification turned off or a removed app
+  password all do this). **Owner's fix:** make a new app password and paste it in Supabase (section 5). No code change or deploy can fix it.
+  **Fixed by the owner the same day:** the log shows the next code request succeeded (07:38 UTC), and the code arrived.
+- **Message:** people now see that the problem is on our side, instead of "Error sending magic link email".
+- **Welcome page (phones):** exactly one screen, also with the sign-in form, an error or the code step open. Rozi takes the space left. The
+  intro text hides on short phones while signing in.
+- **Close cross:** the shared `.modal-close` had the browser's own side padding, which pushed an icon off-centre. Padding is 0 now, icon 16 px.
+- **Install popup:** side space added, and the words in each step are one line of text again (the gaps split "Tap Add , then").
+- **Checked** with a fake reply in the browser (no real email was requested): 390 x 797, 375 x 647, 320 x 548. **Not checked:** a real iPhone
+  with its keyboard open, and a real email.
+
+### 2026-12-03 · Rozi AI follows the conversation ("another routine")
+
+The owner asked for home workouts, then "Give me another routine", and got today's gym plan.
+
+- **Cause** (the conversation itself was saved and sent):
+  - only the text of earlier replies reached the model, not what was on the card;
+  - "routine" offered today's plan as an answer;
+  - the workout builder always picked the same moves and had no home option;
+  - leaving the chat page started an empty chat.
+- **What the model sees now:** earlier AI replies carry one line with the moves on their workout card (`history.ts`), taken only from cards
+  the server saved. A copied note or card tag is removed from its answer.
+- **Follow-ups:** right after a suggested workout, "another", "change it", "make it shorter" go to the builder, not to today's plan, unless
+  the person says today / my plan (`tool-select.ts`).
+- **Builder:** `at_home`, `different` and `without`. At home means floor, mat and chair for someone who trains with gym equipment; others keep
+  their own. Trainer and equipment rules are unchanged.
+- **Not left to the small model:** the server works out "another" and "stays at home" itself, and asks once more if a workout was requested
+  and no tool ran.
+- **Chat page:** coming back in the same visit continues the open conversation (`sessionStorage`, only its id). "New chat" still starts fresh.
+- **Unchanged:** `ROZI_AI_CHAIN`, limits, consent, the approval engine, the database. Still 8 earlier messages. Answers made on the phone
+  (AI off or busy) do not remember the conversation.
+- **Checked:** 4 new tests (494 in total). The real models with made-up data: the final version was replayed 3 times, 5 messages each, and
+  all 15 answers followed the conversation. Earlier replays found the problems the server now handles. **Not checked:** a signed-in
+  account, reopening the chat page, languages other than English.

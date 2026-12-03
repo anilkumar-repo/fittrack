@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { EXERCISE_LIBRARY } from "../templates.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { deleteAllConversations, deleteConversation, isMissingFunction, listConversations, loadConversation, loadHistoryLines, saveAiReply, saveReply, startQuestion } from "./history.ts";
 
@@ -74,4 +75,21 @@ test("listing, opening and deleting conversations", async () => {
   assert.equal(await listConversations(fakeDb({ rozi_conversations: { error: { code: "PGRST202" } } }).client), null, "no history yet → null");
   assert.equal(isMissingFunction({ code: "42883" }), true);
   assert.equal(isMissingFunction({ code: "42501" }), false);
+});
+
+const SQUAT = EXERCISE_LIBRARY[0].id;
+
+test("history for the model says what was on a workout card, and only from AI replies", async () => {
+  const plan = { target: "full", home: true, minutes: 30, level: "pro", note: "", routine: { id: "r", name: "Full body at home · by Rozi", updatedAt: "", exercises: [{ exerciseId: SQUAT, sets: 3, reps: "10" }] } };
+  const rows = [
+    { id: "1", sender: "me", message: "I need home workouts", cards: [{ type: "plan", plan }], created_at: "a" },
+    { id: "2", sender: "rozi", source: "ai", message: "x".repeat(900), cards: [{ type: "plan", plan }], created_at: "b" },
+    { id: "3", sender: "rozi", source: "ai", message: "Old card", cards: [{ type: "plan" }], created_at: "c" },
+  ];
+  const lines = (await loadHistoryLines(fakeDb({ rozi_conversation: { data: { id: CONV, title: "t", messages: rows } } }).client, CONV))!;
+  assert.deepEqual(lines[0], { from: "me", text: "I need home workouts" });
+  assert.match(lines[1].text, /\[On the card: suggested workout "Full body at home", 30 min: .+\]$/, "the note survives the length limit");
+  assert.ok(lines[1].text.length <= 600);
+  assert.deepEqual(lines[1].plan, { target: "full", home: true, exerciseIds: [SQUAT] });
+  assert.deepEqual(lines[2], { from: "rozi", text: "Old card" }, "an odd saved card is ignored");
 });

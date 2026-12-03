@@ -82,3 +82,16 @@ test("Rozi plans with the batch E exercises (2026-12-01), within equipment and n
     }
   }
 });
+
+test("another routine has other moves; at home means no gym equipment; a change keeps the rest", () => {
+  const ids = (plan: ReturnType<typeof planWorkout>) => plan!.routine.exercises.map((item) => item.exerciseId);
+  const first = planWorkout("full body 30 min", gym, undefined, { home: true });
+  assert.match(first!.routine.name, /at home/);
+  for (const id of ids(first)) assert.ok((getExerciseDefinition(id)!.requiredEquipment ?? []).every((item) => item === "mat" || item === "chair"), id);
+  const second = planWorkout("full body 30 min", gym, undefined, { home: true, avoid: ids(first) });
+  assert.equal(ids(second).filter((id) => ids(first).includes(id)).length, 0, "nothing repeated");
+  const [dropped, ...rest] = ids(second);
+  const changed = planWorkout("full body 30 min", gym, undefined, { home: true, keep: ids(second), without: [dropped] });
+  assert.ok(!ids(changed).includes(dropped));
+  assert.ok(rest.every((id) => ids(changed).includes(id)), "the other moves stay");
+});

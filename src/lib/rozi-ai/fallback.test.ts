@@ -5,7 +5,7 @@ import { describeChain, readRoziAiChain } from "./config.ts";
 import { askRoziWithFallback, createCooldowns, RoziAiChainError } from "./fallback.ts";
 import { RoziAiError, type AiProvider } from "./provider.ts";
 import { roziAiProviders } from "./server.ts";
-import { selectTools } from "./tool-select.ts";
+import { selectTools, staysHome, wantsWorkout } from "./tool-select.ts";
 import { ROZI_TOOLS, roziContext } from "./tools.ts";
 
 const ctx = roziContext({ profile: createDemoState().profile, sessions: [], bodyWeightEntries: [], trainerRuleSettings: undefined, trainerRuleRevision: 1 }, "2026-11-18", 9);
@@ -130,6 +130,17 @@ test("only the tools a question needs are sent; follow-ups and unclear questions
   assert.deepEqual(names("Is my chest recovered?", chat), ["get_recovery"], "a clear question stays trimmed in a long chat");
   assert.ok(names("Am I getting stronger?", chat).length < ROZI_TOOLS.length);
   assert.equal(names("ok and?", chat).length, ROZI_TOOLS.length);
+  // After a suggested workout, "another routine" is about the suggestion, not about today's plan.
+  const suggested = [{ from: "me" as const, text: "I need 5 home workouts" }, { from: "rozi" as const, text: "Here you go!", plan: { target: "full" as const, home: true, exerciseIds: ["a"] } }];
+  for (const ask of ["Give me another routine", "change it", "make it shorter", "I don't like jump squats, replace them"]) {
+    assert.ok(names(ask, suggested).includes("plan_custom_workout"), ask);
+    assert.ok(!names(ask, suggested).includes("get_workout_for_day"), ask);
+  }
+  assert.ok(names("Change my workout today", suggested).includes("get_workout_for_day"), "their own plan, when they say so");
+  assert.ok(names("Give me another routine").includes("plan_custom_workout"));
+  assert.ok(wantsWorkout("Hey rozi i need 5 home workouts", []) && wantsWorkout("change it", suggested));
+  assert.ok(staysHome("change it", suggested) && !staysHome("change it to a gym routine", suggested) && !staysHome("change it", []));
+  assert.ok(!wantsWorkout("change it", []) && !wantsWorkout("What's my workout today?", suggested) && !wantsWorkout("Is my chest recovered?", []));
   // Fewer tools means far fewer tokens per call.
   const size = (message: string) => JSON.stringify(selectTools(message)).length;
   assert.ok(size("Is my chest recovered?") < JSON.stringify(ROZI_TOOLS).length / 5);

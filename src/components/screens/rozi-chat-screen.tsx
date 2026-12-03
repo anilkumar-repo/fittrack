@@ -57,6 +57,16 @@ const MOODS: Record<RoziMoodState, { face: string; line: string }> = {
 const newLocalId = () => `local-${Date.now()}`;
 const PAIN = /\b(pain\w*|hurt\w*|injur\w*|ach(e|es|ing)|dizzy)\b/i;
 
+/** The conversation that is open, for this visit only. */
+const OPEN_CHAT_KEY = "rozfit-rozi-open-chat";
+
+/** A saved message as the chat shows it. */
+function storedMessage(item: RoziStoredMessage): Message {
+  if (item.sender === "me") return { from: "me", text: item.message };
+  const plan = item.cards?.find((card) => card.type === "plan");
+  return { from: "rozi", text: item.message, reopened: true, ...(item.cards?.length ? { cards: item.cards } : {}), ...(item.source ? { source: item.source } : {}), ...(plan?.type === "plan" ? { plan: plan.plan } : {}) };
+}
+
 /**
  * Ask Rozi: questions answered from the person's own saved workouts. With Rozi AI switched on (signed-in adults), the
  * question goes to /api/rozi/chat, which answers from the same data with an AI model and returns cards; otherwise —
@@ -71,6 +81,7 @@ export function RoziChatScreen() {
   const [messages, setMessages] = useState<Message[]>([greeting]);
   // Rozi AI chat history (stage 6): the conversation this chat is saved to, and the history sheet.
   const [conversationId, setConversationId] = useState<string | null>(null);
+  const asked = useRef(false);
   const [showHistory, setShowHistory] = useState(false);
   const [draft, setDraft] = useState("");
   const [thinking, setThinking] = useState(false);
@@ -108,6 +119,22 @@ export function RoziChatScreen() {
   const canUseAi = !isDemo && Boolean(browserClient) && isAdultOn(state.profile, currentDate);
   const aiOn = canUseAi && aiChoice === "on";
   const offerAi = canUseAi && choiceRead && aiChoice === null;
+
+  // Back on this page in the same visit: continue the conversation that was open. If it's gone (deleted, or someone
+  // else signed in) the database returns nothing and the chat simply starts fresh. A question already asked wins.
+  useEffect(() => {
+    if (!aiOn || !browserClient) return;
+    let id: string | null = null;
+    try { id = window.sessionStorage.getItem(OPEN_CHAT_KEY); } catch { /* storage blocked */ }
+    if (!id) return;
+    let cancelled = false;
+    void loadConversation(browserClient, id).then((stored) => {
+      if (cancelled || !stored || asked.current) return;
+      setConversationId(stored.id);
+      setMessages((current) => (current.length > 1 ? current : [...current, ...stored.messages.map(storedMessage)]));
+    }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [aiOn, browserClient]);
 
   // Rozi actions (Level 3): the latest state of each proposed change, shared by the cards, and "What Rozi changed".
   // null = actions are off on this server (or not loaded): the Changes button stays hidden.
@@ -215,6 +242,7 @@ export function RoziChatScreen() {
   function ask(text: string) {
     const question = text.trim().slice(0, MAX_MESSAGE_LENGTH);
     if (!question || thinking) return;
+    asked.current = true;
     setMessages((current) => [...current, { from: "me", text: question }]);
     setDraft("");
     setThinking(true);
@@ -241,7 +269,7 @@ export function RoziChatScreen() {
     });
     void askRoziAi(client, question, fetch, conversationId, onCheck).then((result) => {
       let reply: Message;
-      if (result.conversationId) setConversationId(result.conversationId);
+      if (result.conversationId) keepConversation(result.conversationId);
       if (result.ok) {
         const plan = result.cards.find((card) => card.type === "plan");
         reply = { from: "rozi", text: result.text, cards: result.cards, checked: result.checked, source: "ai", ...(plan?.type === "plan" ? { plan: plan.plan } : {}) };
@@ -257,9 +285,15 @@ export function RoziChatScreen() {
     });
   }
 
+  /** The open conversation, kept for this visit so leaving the chat and coming back continues it. */
+  function keepConversation(id: string | null) {
+    setConversationId(id);
+    try { if (id) window.sessionStorage.setItem(OPEN_CHAT_KEY, id); else window.sessionStorage.removeItem(OPEN_CHAT_KEY); } catch { /* storage blocked: the chat starts fresh next time */ }
+  }
+
   /** Starts a fresh chat (the current one stays in history). */
   function newChat() {
-    setConversationId(null);
+    keepConversation(null);
     setMessages([greeting]);
     setMood("ready");
     setDraft("");
@@ -271,13 +305,8 @@ export function RoziChatScreen() {
     setShowHistory(false);
     const stored = await loadConversation(browserClient, id);
     if (!stored) { setNotice("That chat couldn't be opened."); return; }
-    const restored = stored.messages.map((item: RoziStoredMessage): Message => {
-      if (item.sender === "me") return { from: "me", text: item.message };
-      const plan = item.cards?.find((card) => card.type === "plan");
-      return { from: "rozi", text: item.message, reopened: true, ...(item.cards?.length ? { cards: item.cards } : {}), ...(item.source ? { source: item.source } : {}), ...(plan?.type === "plan" ? { plan: plan.plan } : {}) };
-    });
-    setConversationId(stored.id);
-    setMessages([greeting, ...restored]);
+    keepConversation(stored.id);
+    setMessages([greeting, ...stored.messages.map(storedMessage)]);
   }
 
   /** Uses Rozi's plan as today's workout (same rules as My routines), or saves it: after the person confirmed on the card. */

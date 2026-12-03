@@ -20,7 +20,8 @@ import { buildExercisePerformance, calculatePersonalRecords, recordedSessionStat
 import { GROUP_LABELS, MUSCLE_GROUPS, muscleRecovery, readyCount, sessionGroupSets, STATUS_LABELS, weeklyReport, type MuscleGroup } from "../recovery.ts";
 import { calculateStreak } from "../rozi.ts";
 import { BREATH_PATTERNS, FLOW_FOCUSES, FOCUS_LABELS, YOGA_FLOWS, buildYogaFlow, challengeProgress, encodeFlowSteps, flowMinutes, isLegDay, yogaFlow, yogaPose, yogaSuggestion } from "../yoga.ts";
-import { planWorkout } from "../rozi-plan.ts";
+import { planTarget, planWorkout } from "../rozi-plan.ts";
+import type { ChatLine } from "./prompt.ts";
 import { ACTIVITY_OPTIONS } from "../onboarding.ts";
 import { EQUIPMENT_OPTIONS, EXERCISE_LIBRARY, getExerciseDefinition } from "../templates.ts";
 import { DEFAULT_TRAINER_RULE_SETTINGS, profileWithTrainerEquipment } from "../trainer-rules.ts";
@@ -45,6 +46,12 @@ export interface RoziContext {
   trainerRuleRevision: number;
   /** Notes the person saved for Rozi to remember (R10, only with ROZI_MEMORY=on). Newest first. */
   memories?: Array<{ kind: string; note: string }>;
+  /** Workouts Rozi already suggested in this conversation, oldest first (see ChatLine.plan). */
+  suggestedPlans?: Array<NonNullable<ChatLine["plan"]>>;
+  /** The question asks for another workout than the one just suggested. */
+  wantsAnother?: boolean;
+  /** The question changes a home workout: keep it at home even if the model forgets. */
+  staysHome?: boolean;
   /** Today in the person's time zone (YYYY-MM-DD) and the hour there. */
   today: string;
   hour: number;
@@ -530,11 +537,21 @@ const PLAN_AREAS = ["legs", "glutes", "chest", "back", "shoulders", "arms", "pus
 function customWorkout(ctx: RoziContext, args: Args): ToolOutcome {
   const area = oneOf(args, "area", PLAN_AREAS, "full_body").replace("_", " ");
   const minutes = whole(args, "minutes", 15, 90);
-  const plan = planWorkout(`plan a ${area} workout${minutes ? ` ${minutes} min` : ""}`, ctx.planningProfile);
+  const home = args.at_home === true || ctx.staysHome === true;
+  const different = args.different === true || ctx.wantsAnother === true;
+  const earlier = ctx.suggestedPlans ?? [];
+  const last = earlier.at(-1);
+  const unwanted = (Array.isArray(args.without) ? args.without : []).filter((name): name is string => typeof name === "string").slice(0, 8).map((name) => name.trim().toLowerCase()).filter((name) => name.length > 2);
+  const plan = planWorkout(`plan a ${area} workout${minutes ? ` ${minutes} min` : ""}`, ctx.planningProfile, EXERCISE_LIBRARY, {
+    home,
+    avoid: different ? earlier.flatMap((item) => item.exerciseIds) : [],
+    keep: !different && last?.target === planTarget(area) ? last.exerciseIds : [],
+    without: EXERCISE_LIBRARY.filter((exercise) => unwanted.some((name) => exercise.name.toLowerCase().includes(name))).map((exercise) => exercise.id),
+  });
   if (!plan) return { result: { area, planned: false, note: "No suitable moves with the equipment set in the plan settings." } };
   return {
     result: {
-      planned: true, area, minutes: plan.minutes, level: levelTitle(plan.level), note: plan.note,
+      planned: true, workoutsMade: 1, area, atHome: home, minutes: plan.minutes, level: levelTitle(plan.level), note: plan.note,
       exercises: plan.routine.exercises.map((item) => {
         const definition = EXERCISE_LIBRARY.find((exercise) => exercise.id === item.exerciseId);
         return { name: definition?.name ?? item.exerciseId, sets: item.sets, reps: item.reps };
@@ -629,7 +646,7 @@ export const ROZI_TOOLS: AiTool[] = [
   { name: "get_yoga_suggestion", description: "A yoga flow or breathing exercise for right now (from soreness, energy, pain, yesterday's workout, stress, time of day), the flows RozFit has, and yoga days this week. Use for yoga, breathing, calm/relax/sleep, 'I'm sore/stiff/stressed', or what to do on a rest day. Never suggest stretching through pain.", parameters: { type: "object", properties: {} } },
   { name: "plan_yoga_flow", description: "Makes a yoga flow for a focus and length (e.g. 'a 12-minute hip flow', 'yoga for my back', 'a short bedtime routine') from RozFit's poses, matched to the user's level. It shows as a preview the user can start or save; nothing is saved by this tool.", parameters: { type: "object", properties: { focus: { type: "string", enum: [...FLOW_FOCUSES] }, minutes: { type: "integer", description: "5–40. Optional, default 15." } } } },
   { name: "get_achievements", description: "Badges earned and the closest ones to earn next.", parameters: { type: "object", properties: {} } },
-  { name: "plan_custom_workout", description: "Builds a one-off workout for a body area and length, matched to the user's level, goal and equipment. It can be started or saved as a routine from the card.", parameters: { type: "object", properties: { area: { type: "string", enum: [...PLAN_AREAS] }, minutes: { type: "integer", description: "15–90. Optional." } }, required: ["area"] } },
+  { name: "plan_custom_workout", description: "Builds a one-off workout for a body area and length, matched to the user's level, goal and equipment. It can be started or saved as a routine from the card.", parameters: { type: "object", properties: { area: { type: "string", enum: [...PLAN_AREAS] }, minutes: { type: "integer", description: "15–90. Optional." }, at_home: { type: "boolean", description: "True for home or no-equipment workouts, also when asked earlier in the chat." }, different: { type: "boolean", description: "True for another workout than the ones already suggested in this chat; leave out to adjust the last one." }, without: { type: "array", items: { type: "string" }, description: "Exercises the user doesn't want." } }, required: ["area"] } },
   { name: "suggest_exercise_swap", description: "Swap or replace an exercise in the user's workout (they want a different move, the machine is busy, they don't like one, or want to customise the workout). Returns choices that fit their equipment and trainer rules, and a card where the user taps one to swap it in. Leave 'exercise' empty to let them pick which one.", parameters: { type: "object", properties: { exercise: { ...EXERCISE_ARG, description: "The exercise to swap out, as the user said it. Optional." }, replacement: { ...EXERCISE_ARG, description: "What they want instead, if they said. Optional." }, day: { type: "string", description: "\"today\" (default), \"tomorrow\" or YYYY-MM-DD." } } } },
   { name: "get_coach_review", description: "The weekly coach review: up to three suggested changes to the user's plan from their logged weeks (lighter week when sore/in pain, swap a move they keep skipping or a stalled lift, one more set when workouts are easy, shorter sessions when missing days), plus the changes already in their plan. Use for 'should I change my plan', 'make my workouts harder/easier', 'I'm stuck', 'level me up', 'adjust my plan'.", parameters: { type: "object", properties: {} } },
   { name: "get_my_profile", description: "The user's training setup: level, goal, training days, session length, equipment, height, latest weight, age, and today's date.", parameters: { type: "object", properties: {} } },

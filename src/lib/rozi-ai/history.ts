@@ -5,6 +5,7 @@
 // Before the migration is applied the functions don't exist: callers get "unavailable" and carry on without history.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { getExerciseDefinition } from "../templates.ts";
 import type { RoziCard } from "./cards.ts";
 import type { ChatLine } from "./prompt.ts";
 
@@ -86,7 +87,29 @@ export async function loadHistoryLines(client: SupabaseClient, conversationId: s
   return conversation.messages
     .filter((message) => message.sender === "me" || message.source === "ai")
     .slice(-max)
-    .map((message) => ({ from: message.sender, text: message.message.slice(0, 600) }));
+    .map((message) => {
+      // Cards on AI replies were saved by the server, so they can be trusted like the reply itself.
+      const { note, plan } = message.sender === "rozi" ? shownOnCard(message.cards) : { note: "", plan: undefined };
+      return { from: message.sender, text: `${message.message.slice(0, 600 - note.length)}${note}`, ...(plan ? { plan } : {}) };
+    });
+}
+
+/** What the person saw on a workout card, in one short line: the reply's text alone rarely names the moves. */
+function shownOnCard(cards: RoziCard[] | null): { note: string; plan?: ChatLine["plan"] } {
+  const note = (what: string, names: string[]) => `\n[On the card: ${`${what}: ${names.join(", ")}`.replace(/[[\]\s]+/g, " ").slice(0, 300)}]`;
+  try {
+    for (const card of cards ?? []) {
+      if (card.type === "plan") {
+        const ids = card.plan.routine.exercises.map((item) => item.exerciseId);
+        return {
+          note: note(`suggested workout "${card.plan.routine.name.replace(" · by Rozi", "")}", ${card.plan.minutes} min`, ids.map((id) => getExerciseDefinition(id)?.name ?? "").filter(Boolean)),
+          plan: { target: card.plan.target, home: card.plan.home === true, exerciseIds: ids },
+        };
+      }
+      if (card.type === "workout") return { note: note(`the user's own ${card.status} workout "${card.title}", ${card.date}`, card.exercises.map((item) => item.name)) };
+    }
+  } catch { /* a card saved by an older version: the text alone will do */ }
+  return { note: "" };
 }
 
 /** The person's recent conversations, newest first; null if history isn't available. */

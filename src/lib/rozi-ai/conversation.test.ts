@@ -171,3 +171,12 @@ test("live checks follow the tools that really run, failed ones included", async
   await askRozi({ provider, ctx, message: "How is my streak?", onTool: (name, state) => events.push(`${name}:${state}`) });
   assert.deepEqual(events.sort(), ["get_streak:done", "get_streak:start", "no_such_tool:failed", "no_such_tool:start"]);
 });
+
+test("asked for a workout, an answer without the builder gets exactly one more try", async () => {
+  const made = scripted([{ text: "Do 10 squats! <card>(details)</card>" }, { toolCalls: [{ id: "c1", name: "plan_custom_workout", args: { area: "full_body" } }] }, { text: "Here it is!" }]);
+  const answer = await askRozi({ provider: made.provider, ctx, message: "I need a home workout", needsBuilder: true });
+  assert.equal(answer.text, "Here it is!");
+  assert.equal(answer.cards[0].type, "plan");
+  const stubborn = scripted([{ text: "Which area? <card>(details)</card>" }, { text: "Which area? <card>(details)</card>" }]);
+  assert.equal((await askRozi({ provider: stubborn.provider, ctx, message: "I need a workout", needsBuilder: true })).text, "Which area?");
+});
