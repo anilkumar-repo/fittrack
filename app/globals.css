@@ -5275,3 +5275,16 @@ html.standalone .top-edge { position: fixed; z-index: 29; top: 0; right: 0; left
 :root[data-theme="dark"] .start-cta { --cta: white; --cta-ink: var(--page); }
 .train .start-cta.button.button-primary { color: var(--cta-ink); background: var(--cta); box-shadow: inset 0 0 0 3px var(--cta), inset 0 0 0 4.5px var(--cta-ink), 0 14px 34px -14px color-mix(in srgb, var(--cta) 35%, transparent); }
 .train .start-cta.button > i { top: 9px; right: 9px; width: 42px; height: 42px; color: var(--cta); background: var(--cta-ink); }
+
+/* Dock highlight (2026-12-03): the word always fits inside. Wider tabs for longer words (the shares follow the bold label
+   widths; growing from 0 keeps the folding animation), and a rounded box: a circle cut the word's corners off. */
+@media (max-width: 700px) {
+  .mobile-nav .dock-pill a { border-radius: var(--radius-lg); }
+  .mobile-nav .dock-pill a small { letter-spacing: -.1px; }
+  .mobile-nav .dock-pill a.active small { font-weight: 700; }
+  .mobile-nav .dock-pill a:nth-child(1) { flex-grow: 47; }
+  .mobile-nav .dock-pill a:nth-child(2) { flex-grow: 66; }
+  .mobile-nav .dock-pill a:nth-child(3) { flex-grow: 45; }
+  .mobile-nav .dock-pill a:nth-child(4) { flex-grow: 62; }
+  .mobile-nav .dock-pill a:nth-child(5) { flex-grow: 62; }
+}
