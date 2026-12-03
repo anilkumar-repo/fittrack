@@ -4041,3 +4041,30 @@ The owner asked for home workouts, then "Give me another routine", and got today
 - **Checked:** 4 new tests (494 in total). The real models with made-up data: the final version was replayed 3 times, 5 messages each, and
   all 15 answers followed the conversation. Earlier replays found the problems the server now handles. **Not checked:** a signed-in
   account, reopening the chat page, languages other than English.
+
+### 2026-12-03 · Finished workout page, and who can see a post
+
+The owner approved the combined sample (`workout-done-final.html`): design 1 with the ticked moves, recovery date, small streak card, and a
+post preview with a privacy choice.
+
+- **Page** (`workout-done.tsx`): Home's mint card with the pills and "Post to feed" (then "Posted · See feed"), Share to chat as a round
+  button, Edit entries as the pencil. Below: the moves (3, then "Show all"), the muscle group trained most with its ready date (or "go easy"
+  when soreness was reported), then the streak and the cool-down. All from logs. The level/week and lighter-week labels, the profile picture
+  and the old top bar are gone from this page. Posting needs a signed-in account and a workout from the last week, as before.
+- **Post sheet:** a preview of the post (first 3 moves; the post itself lists up to 12), photo, caption, who can see it, and "Show my
+  weights" (off removes the top weight of every move before sending; "New best" names stay). Yoga posts use the same preview, without the choices.
+- **Audience:** Friends and group (default, as until now) · Friends only · Group only. Someone in both sees both.
+  **Migration `20261203150000_post_audience.sql`: APPLIED on 2026-12-03** with the owner's yes (live version `20261203083449 post_audience`). It only narrows
+  who sees a post. It replaces `create_post` (one more argument), and changes the photo, feed, post, like, comment, report and profile checks.
+  `person_profile` is patched in place because the live version has the 18+ rule with the full date of birth, which the older file lacks.
+  The other 8 functions were compared with the live ones first: identical.
+- **Test:** `supabase/tests/post_audience_security.sql` (temporary accounts, always rolled back): 6 people, 3 audiences, 7 ways in.
+  Rehearsed on the live database on 2026-12-03 with the owner's yes: the change and the test in one statement that always ends in an error,
+  so all of it was undone. **PASS, 121 checks.** Compared before and after: the same counts of accounts, posts, friendships, groups and blocks,
+  the same fingerprint of every function and its grants, no test accounts, no new column.
+  After applying: the same test again, **PASS, 121 checks**, undone, no test accounts left. The 8 rewritten functions match the file by
+  fingerprint, grants are as before (signed-in people and the server, never signed-out), both existing posts are "all". Security advisor: only
+  the known notices (functions meant for signed-in people, closed tables, leaked-password protection, which password-less sign-in doesn't use).
+- **If the migration is ever missing:** "Friends and group" works as before. A smaller audience is refused with "Nothing was posted", never sent to everyone.
+- **Checked:** 2 new tests (496 in total); the page and the sheet with sample data and a temporary flag (restored, compared by checksum) at
+  402, 360 and 320 px, light at 402, and desktop. **Not checked:** a signed-in account, a real post, a real iPhone.

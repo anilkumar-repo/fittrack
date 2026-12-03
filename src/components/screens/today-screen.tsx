@@ -1,12 +1,12 @@
 "use client";
 
-import { CoolDownCard, WarmUpCard, warmUpHref } from "@/components/app/mobility-suggestion";
+import { WarmUpCard, warmUpHref } from "@/components/app/mobility-suggestion";
 import { clearWorkoutNotification, notifyWorkoutStarted, updateWorkoutNotification, workoutStartedAt } from "@/lib/session-notify";
 import { notifyBuddies } from "@/lib/buddies-repository";
 import { levelTitle } from "@/lib/levels";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowLeftRight, ArrowRight, Check, ChevronDown, ChevronRight, Flame, MessageCircle, Pencil, Play, Timer, X } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, ArrowRight, Check, ChevronDown, ChevronRight, Play, Timer, X } from "lucide-react";
 import { Chip } from "@/components/ui/chip";
 import Link from "next/link";
 import { ShareWorkoutSheet } from "./chats-screen";
@@ -15,6 +15,7 @@ import { canPostDate } from "@/lib/feed";
 import { loadPostedDates } from "@/lib/feed-repository";
 import { Rozi, RoziEnergy } from "@/components/app/rozi";
 import { WorkoutCelebration } from "@/components/app/workout-celebration";
+import { WorkoutDone } from "@/components/app/workout-done";
 import { MuscleThumb } from "@/components/app/muscle-thumb";
 import { ExerciseGuideModal, toGuideExercise } from "@/components/app/exercise-guide-modal";
 import { haptic } from "@/lib/haptics";
@@ -276,6 +277,7 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
   const doneMoment = todaySession?.status === "completed"
     ? roziMoment({ streak: calculateStreak(state.profile, recordedSessions, date, yogaDays), todaySession, hour: 12, name: state.profile.displayName, wins: winsForWorkout(recordedSessions, date, state.profile.sessionsPerWeek) })
     : null;
+  const doneStreak = calculateStreak(state.profile, recordedSessions, date, yogaDays).current;
   const whyLines = useMemo(() => (plan ? explainWorkout(plan, date, recordedSessions, state.profile, currentDate) : []), [plan, date, recordedSessions, state.profile, currentDate]);
   const saveNote = savingSession ? "Saving…" : saveError ? "Saved on this device; sync needs attention" : "Saved as you go";
   // One piece per exercise, filled by its finished sets.
@@ -310,7 +312,7 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
           </div>
           <button type="button" role="switch" aria-checked={restOn} aria-label="Rest timer" className={`icon-button workout-bar-rest ${restOn ? "on" : ""}`} onClick={toggleRest}><Timer aria-hidden="true" /></button>
         </div>}
-        {!workoutMode && !(plan && preStart && displayFlowStep === "preview") && <header className="train-head">
+        {!workoutMode && !isDone && !(plan && preStart && displayFlowStep === "preview") && <header className="train-head">
           <p>{date === currentDate ? "Today" : dateLabel(date)}</p>
           <h2>{plan?.title ?? "Rest day"}</h2>
           {stageLabel && <span className={`stage-chip ${plan?.recoveryWeek ? "light" : ""}`}>{stageLabel}</span>}
@@ -416,31 +418,13 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
         </article>}
 
         {isDone && todaySession && doneMoment && <WorkoutCelebration session={todaySession} setsDone={setsDone} roziMood={doneMoment.mood} />}
-        {isDone && todaySession && doneMoment && <article className="panel done-card">
-          <Rozi mood={doneMoment.mood} size={170} />
-          <h3>{doneMoment.title}</h3>
-          <p>{doneMoment.message}</p>
-          <dl className="done-stats">
-            <div><dd>{todaySession.exerciseLogs.filter((log) => log.status === "completed" || log.status === "partial").length}</dd><dt>moves done</dt></div>
-            <div><dd>{setsDone}</dd><dt>sets done</dt></div>
-            <div><dd>{todaySession.review?.effort ?? "—"}<small>/10</small></dd><dt>effort</dt></div>
-          </dl>
-          <CoolDownCard focus={`${todaySession.plan.focus} ${todaySession.plan.title}`} />
-          {/* After a workout (2026-11-25): one full-width streak row, then two equal buttons; "Post to feed" below is the
-              screen's one primary action. */}
-          <div className={`done-actions ${!isDemo && browserClient ? "has-share" : ""}`}>
-            <button type="button" className="done-streak" onClick={() => router.push("/streak")}><span className="done-streak-icon"><Flame aria-hidden="true" /></span><span>See my streak</span><ArrowRight aria-hidden="true" /></button>
-            <button type="button" className="done-action" onClick={() => { setEditing(true); setFlowStep("workout"); }}><Pencil aria-hidden="true" /> Edit entries</button>
-            {!isDemo && browserClient && <button type="button" className="done-action" onClick={() => setSharing(true)}><MessageCircle aria-hidden="true" /> Share to chat</button>}
-          </div>
+        {isDone && todaySession && doneMoment && <>
+          <WorkoutDone session={todaySession} moment={doneMoment} streak={doneStreak} setsDone={setsDone}
+            post={isDemo || !browserClient || !canPostDate(todaySession.date, currentDate) ? null : postedDates.has(todaySession.date) ? "posted" : "open"}
+            onEdit={() => { setEditing(true); setFlowStep("workout"); }} onPost={() => setPosting(true)} onShare={isDemo || !browserClient ? undefined : () => setSharing(true)} />
           {sharing && <ShareWorkoutSheet session={todaySession} onClose={() => setSharing(false)} />}
-          {!isDemo && browserClient && canPostDate(todaySession.date, currentDate) && <div className={`post-ask ${postedDates.has(todaySession.date) ? "done" : ""}`}>
-            {postedDates.has(todaySession.date)
-              ? <><Check aria-hidden="true" /><span><strong>Posted to your feed</strong><small>Your friends can send a 💪</small></span><Link href="/feed" className="text-button">See feed</Link></>
-              : <><span className="post-ask-emoji" aria-hidden="true">💪</span><span><strong>Share it with your friends?</strong><small>Post this workout to the feed — add a photo if you like.</small></span><button type="button" className="button button-primary small" onClick={() => setPosting(true)}>Post to feed</button></>}
-          </div>}
           {posting && <PostWorkoutSheet session={todaySession} onClose={() => setPosting(false)} onPosted={refreshPosted} />}
-        </article>}
+        </>}
 
         {logging && todaySession && plan && displayFlowStep !== "review" && <article className="logger">
           {!workoutMode && <div className="logger-progress">

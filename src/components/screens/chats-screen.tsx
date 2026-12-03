@@ -163,14 +163,15 @@ function NewChatSheet({ onClose }: { onClose: () => void }) {
 }
 
 /** A "share my workout" card, in a chat or in the share sheet. */
-export function WorkoutCardView({ card, note, unit }: { card: WorkoutCard; note?: string; unit: "kg" | "lb" }) {
+/** `first`: list only the first moves and say how many more there are (the post preview). */
+export function WorkoutCardView({ card, note, unit, first = card.exercises.length }: { card: WorkoutCard; note?: string; unit: "kg" | "lb"; first?: number }) {
   return (
     <div className="workout-card">
       <div className="workout-card-head"><Dumbbell aria-hidden="true" /><span><strong>{card.title}</strong><small>{card.totalSets} sets{card.durationMinutes ? ` · ${card.durationMinutes} min` : ""}</small></span></div>
-      <ul>{card.exercises.map((exercise, index) => (
+      <ul>{card.exercises.slice(0, first).map((exercise, index) => (
         <li key={`${exercise.name}-${index}`}><span>{exercise.name}{card.prs.includes(exercise.name) && <Trophy className="workout-card-pr" aria-label="New personal best" />}</span>
           <small>{exercise.sets} × {exercise.reps || "—"}{exercise.topKg ? ` · ${formatWeight(exercise.topKg, unit)}` : ""}</small></li>
-      ))}</ul>
+      ))}{card.exercises.length > first && <li>+ {card.exercises.length - first} more {card.exercises.length - first === 1 ? "move" : "moves"}</li>}</ul>
       {card.prs.length > 0 && <p className="workout-card-prs"><Trophy aria-hidden="true" /> New best: {card.prs.join(", ")}</p>}
       {note && <p className="workout-card-note">{note}</p>}
     </div>

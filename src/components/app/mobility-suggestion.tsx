@@ -55,7 +55,8 @@ export function WarmUpCard({ focus, date }: { focus: string; date: string }) {
   return <RoutineSuggestionCard routine={warmUpFor(focus)} quick label="Warm up first (optional)" reason="Loosen up for today’s moves — Rozi brings you back here after." then={`/today?date=${date}`} />;
 }
 
-/** Train: a cool-down after finishing. */
-export function CoolDownCard({ focus }: { focus: string }) {
-  return <RoutineSuggestionCard routine={coolDownFor(focus)} label="Cool down" reason="A few minutes of stretching helps you recover." />;
+/** The cool-down for a finished workout: where it opens, its picture and minutes. */
+export function coolDownLink(focus: string) {
+  const routine = coolDownFor(focus);
+  return { href: routineHref(routine, false), picture: stretchPicture(routine.moves[0]), minutes: routineMinutes(routine) };
 }
