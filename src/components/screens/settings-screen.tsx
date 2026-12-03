@@ -124,12 +124,12 @@ export function SettingsScreen() {
   // Only a real section (not a mistyped link that falls back to the menu) opens its own page.
   const inSection = Boolean(section) && items.some((item) => item.id === section && !item.href && !item.onClick);
   if (!inSection) {
-    return <section className="settings settings-sheet"><PageTop close back="/profile" title="Settings" /><SettingsMenu items={items} name={saved.displayName} avatar={saved.avatar} /></section>;
+    return <section key="list" className="settings settings-sheet"><PageTop close back="/profile" title="Settings" /><SettingsMenu items={items} name={saved.displayName} avatar={saved.avatar} /></section>;
   }
 
   const current = items.find((item) => item.id === section)!;
   return (
-    <section className="settings settings-sheet settings-detail">
+    <section key={section} className="settings settings-sheet settings-detail">
       <PageTop back="/settings" title={current.label} />
       {dirty && <SaveBar onSave={saveDraft} onDiscard={() => setDraft({})} disabled={nameMissing} note={nameMissing ? "Add your name to save" : undefined} />}
       {section === "plan" && <>

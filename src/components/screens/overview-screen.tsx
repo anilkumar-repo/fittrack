@@ -14,6 +14,7 @@ import { Rozi } from "@/components/app/rozi";
 import { Avatar } from "@/components/app/avatar";
 import { hasSupabaseConfig } from "@/lib/supabase-browser";
 import { calculateStreak, roziMoment, winsForWorkout } from "@/lib/rozi";
+import { useOpenPage } from "@/components/app/use-open-page";
 import { sessionForDate, useFitTrack } from "@/components/app/fit-track-provider";
 import { DEFAULT_CHECK_IN, useWorkoutDay } from "@/components/app/use-workout-day";
 import { dateLabel, hourIn, nextTrainingDate, todayHref, weekDates, weekdayOf } from "@/lib/dates";
@@ -37,6 +38,7 @@ function greetingFor(hour: number): string {
  */
 export function OverviewScreen() {
   const router = useRouter();
+  const [openToday, opening] = useOpenPage("/today");
   const { state, currentDate, recordedSessions, isDemo, yogaDays } = useFitTrack();
   const { session: todaySession, generatedPlan } = useWorkoutDay(currentDate, DEFAULT_CHECK_IN);
   const plan = todaySession?.plan ?? generatedPlan;
@@ -106,7 +108,7 @@ export function OverviewScreen() {
           </div>
           {done && <div className="today-chips"><Chip>{plan.durationMinutes} min</Chip><Chip>{plan.exercises.length} moves</Chip><Chip>{totalSets} sets</Chip></div>}
           {done && <p className="today-say">{sayTitle && <strong>{sayTitle} </strong>}{moment.message}</p>}
-          <Button variant="primary" size="lg" block icon={<i className="cta-arrow"><ArrowRight aria-hidden="true" /></i>} onClick={() => router.push("/today")}>{cta}</Button>
+          <Button variant="primary" size="lg" block icon={<i className="cta-arrow"><ArrowRight aria-hidden="true" /></i>} aria-busy={opening} onClick={() => openToday()}>{opening ? "Opening…" : cta}</Button>
         </> : <>
           <div className="today-hero-copy">
             <p className="today-tag">Rest day</p>
@@ -116,7 +118,7 @@ export function OverviewScreen() {
           <p className="today-say">{sayTitle && <strong>{sayTitle} </strong>}{moment.message}</p>
           {nextDate
             ? <div className="today-actions">
-              <Button variant="primary" size="lg" block onClick={() => router.push("/today?extra=1")}>Train today anyway</Button>
+              <Button variant="primary" size="lg" block aria-busy={opening} onClick={() => openToday("?extra=1")}>{opening ? "Opening…" : "Train today anyway"}</Button>
               <Button variant="glass" block onClick={() => openDay(nextDate)}>See next session</Button>
             </div>
             : <ButtonLink href="/settings?section=plan" variant="primary" size="lg" block>Choose your training days</ButtonLink>}

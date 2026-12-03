@@ -41,7 +41,6 @@ export function TapHaptics() {
       });
       input.addEventListener("click", (event) => event.stopPropagation());
       input.addEventListener("change", (event) => { event.stopPropagation(); control.click(); });
-      control.classList.add("haptic-host");
       control.append(label);
     }
     let timer = 0;

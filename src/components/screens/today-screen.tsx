@@ -235,7 +235,7 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
   const titleSub = titleRest.join(" · ");
   const stageLabel = plan?.stage ? `${plan.level ? `${levelTitle(plan.level)} · ` : ""}Week ${plan.weekNumber} of 52 · ${plan.stage}` : plan?.level && !recoveryDay ? `${levelTitle(plan.level)} level` : "";
   const openCheckIn = () => { setFormError(""); setFlowStep("checkin"); };
-  const startButton = <button ref={watchStart} type="button" className="button button-primary live-next" onClick={openCheckIn}><span>Start workout</span><i><ArrowRight aria-hidden="true" /></i></button>;
+  const startButton = <button ref={watchStart} type="button" className="button button-primary live-next start-cta" onClick={openCheckIn}><span>Start workout</span><i><ArrowRight aria-hidden="true" /></i></button>;
   const isDone = todaySession?.status === "completed" && !editing;
   const logging = Boolean(todaySession) && !preStart && !isDone;
   // Workout mode: while you're logging sets, the phone dock slides away (a small handle brings it back).
@@ -398,7 +398,7 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
           </details>
           </div>}
 
-          {!isFuture && <div className={`train-cta float ${startInView ? "" : "show"}`}><button type="button" className="button button-primary" aria-label="Start workout" onClick={openCheckIn}><Play aria-hidden="true" /></button></div>}
+          {!isFuture && <div className={`train-cta float ${startInView ? "" : "show"}`}><button type="button" className="button button-primary start-cta" aria-label="Start workout" onClick={openCheckIn}><Play aria-hidden="true" /></button></div>}
         </>}
 
         {plan && preStart && displayFlowStep === "checkin" && <article className="panel flow-card">
