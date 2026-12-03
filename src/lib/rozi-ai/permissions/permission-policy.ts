@@ -13,7 +13,7 @@ export type PermissionCategory = "A" | "B" | "C";
 /** Things people may ask Rozi to do that it must never do itself, and where they can do it. */
 const NEVER: Array<[RegExp, string]> = [
   [/delet|erase|wipe|remove (all|my) (data|workouts?|history|account)/, "Deleting data has its own screen: Settings → Your data."],
-  [/password|sign.?in|security|two.?factor|email address|log ?out/, "Sign-in and security settings are only in Settings → Account."],
+  [/password|sign.?in|security|two.?factor|email address|log ?out/, "Sign-in settings are only in Settings → Account, and Sign out is at the bottom of Settings."],
   [/trainer|deadlift (approval|rule)|approve deadlift/, "Trainer rules and deadlift approval are set by your trainer."],
   [/post|share|publish|send (a )?message|chat|feed|friend|buddy|public profile|findable/, "Rozi doesn't post, share or message for you. Use Friends or the feed yourself."],
   [/buy|purchase|pay|subscription|order/, "Rozi can't buy anything."],
