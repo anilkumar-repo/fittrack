@@ -4003,3 +4003,16 @@ The owner picked L1 + L2 and D1 from `loading-done-options.html`, with three sma
 - **Done today card:** three equal pills across the card, taller and with larger text, right under the muscles line. The empty space above
   them was reserved for Rozi, who is a little smaller on this card, lower (the hop touched the edge) and without a shadow on the pills.
 - **Checked** in dark at 402 and 320 px with demo data. **Not checked:** a real iPhone.
+
+### 2026-12-03 · Sign-in emails fail (Gmail refuses the login), welcome page, install popup
+
+- **Sign-in emails, cause:** Supabase's auth log shows `535 5.7.8 Username and Password not accepted` from Gmail for every code request that
+  morning. The Gmail app password in Supabase is no longer valid (a changed Gmail password, 2-Step Verification turned off or a removed app
+  password all do this). **Owner's fix:** make a new app password and paste it in Supabase (section 5). No code change or deploy can fix it.
+- **Message:** people now see that the problem is on our side, instead of "Error sending magic link email".
+- **Welcome page (phones):** exactly one screen, also with the sign-in form, an error or the code step open. Rozi takes the space left. The
+  intro text hides on short phones while signing in.
+- **Close cross:** the shared `.modal-close` had the browser's own side padding, which pushed an icon off-centre. Padding is 0 now, icon 16 px.
+- **Install popup:** side space added, and the words in each step are one line of text again (the gaps split "Tap Add , then").
+- **Checked** with a fake reply in the browser (no real email was requested): 390 x 797, 375 x 647, 320 x 548. **Not checked:** a real iPhone
+  with its keyboard open, and a real email.
