@@ -4101,3 +4101,10 @@ From the owner's iPhone.
 Option A with a fine black line (owner): white button, black circle, white arrow, and a 1.5 px black line just inside the edge. On the edge itself
 it would vanish against the dark page. Light theme: black with a white line. The small round ▶ that shows after scrolling matches, so orange ▶
 always means a video. All other main buttons keep their colour. Checked at 390 px in dark and light, and scrolled. Not checked: a real iPhone.
+
+### 2026-12-03 · Dock highlight: the word fits inside
+
+The highlight was a 55 px circle and "Workouts" in bold is 54.5 px, so letters crossed its edge. Tabs on phones now share the width by the length
+of their word, and the highlight is a rounded box instead of a circle. The active word is a touch lighter (700). Space beside each word: about 6 px or
+more at 390 px, 5 px at 360, 3 px at 320. The folded dock is unchanged. Checked on all five tabs at those sizes, dark, and light at 360.
+Not checked: a real iPhone, and sliding a finger along the dock.
