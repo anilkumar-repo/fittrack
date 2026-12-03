@@ -4068,3 +4068,36 @@ post preview with a privacy choice.
 - **If the migration is ever missing:** "Friends and group" works as before. A smaller audience is refused with "Nothing was posted", never sent to everyone.
 - **Checked:** 2 new tests (496 in total); the page and the sheet with sample data and a temporary flag (restored, compared by checksum) at
   402, 360 and 320 px, light at 402, and desktop. **Not checked:** a signed-in account, a real post, a real iPhone.
+
+### 2026-12-03 · Wrong taps on iPhone, closing motion, post sheet, Sign out in Settings
+
+From the owner's iPhone.
+
+- **Wrong taps (serious, caused by the haptics work of 2026-12-02):** the invisible cover that makes a button tick needs its button to be
+  positioned. That came from a class added by script, and React removed it as soon as the button's own classes changed (a switch turning on).
+  The cover then spread over the whole sheet: every tap, also on the cross, flipped the switch. Now the rule finds the button by its cover
+  (`:where(:has(> .haptic-tap))`), so nothing can remove it. iPhone only; it could affect any button whose classes change when tapped.
+- **Post sheet:** no scroll line (on any phone sheet), and it fits one screen. With a long caption or a photo it can still scroll inside.
+- **Closing motion** (`leaving-motion.tsx`): sheets that React removed in one frame now slide away; a Settings page slides back to the list, and
+  Settings slides down when closed. One shared piece. Off with reduced motion and with Settings → Feel → Page motion off; the iPhone's own back
+  swipe is left alone.
+- **Settings:** Sign out and Delete account are on the Settings list, at the bottom, for signed-in people. Deleting still needs DELETE typed.
+- **Checked** with real clicks and the iPhone path forced on (flags restored, compared by checksum): the old behaviour reproduced, the new one
+  right; 53 covers after changing 12 buttons, none misplaced; half-way pictures of the closing motion. 496 tests. **Not checked:** a real iPhone,
+  a real sign-out or deletion.
+
+### 2026-12-03 · "Start workout" on Home needed several taps
+
+- **Cause, measured on the production build:** the button is not a link, so the workout page was never fetched in advance. The first tap started
+  the download with nothing on screen, and every further tap started it again: with a 4-second connection, 4 taps took 6.9 s.
+- **Fix** (`use-open-page.ts`, for Home's main button and "Train today anyway"): the page is fetched when Home opens, and again when the app comes
+  back to the screen. While it loads the button says "Opening…" and further taps do nothing. No page after 6 s: it is loaded the plain way.
+- **Measured after:** 21 ms and no download at the tap, also with the connection slowed to 4 s; tapped before the page was ready: 4.0 s for 4 taps.
+- The loose haptics cover (entry above) could also swallow taps on iPhone; both fixes go out together.
+- **Not checked:** a real iPhone, and the 6-second fallback.
+
+### 2026-12-03 · "Start workout" on the Train page is white
+
+Option A with a fine black line (owner): white button, black circle, white arrow, and a 1.5 px black line just inside the edge. On the edge itself
+it would vanish against the dark page. Light theme: black with a white line. The small round ▶ that shows after scrolling matches, so orange ▶
+always means a video. All other main buttons keep their colour. Checked at 390 px in dark and light, and scrolled. Not checked: a real iPhone.

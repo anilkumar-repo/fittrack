@@ -3400,7 +3400,6 @@ img[data-motion="float"] { --rozi-motion: rozi-float 3.6s ease-in-out infinite; 
 .comment-list .icon-button svg { width: 16px; height: 16px; }
 .comment-compose { position: sticky; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; padding-top: 6px; background: inherit; }
 .report-backdrop { z-index: 70; }
-.post-sheet .post-photo img { max-height: 320px; }
 .post-photo-remove { position: absolute; right: 8px; bottom: 8px; color: #fff !important; background: rgba(0, 0, 0, .55) !important; }
 @media (prefers-reduced-motion: reduce) { .post-photo-wait { animation: none; } }
 
@@ -4373,8 +4372,6 @@ img.coach-rozi { flex: none; width: 56px; height: 56px; }
 @media (min-width: 701px) { .together-tabs { margin-left: 0; margin-right: auto; } }
 
 /* Delete account (2026-11-26, account-cards.tsx): a quiet red link that opens a warning box you confirm by typing DELETE. */
-.account-panel .danger-link { display: inline-flex; align-items: center; gap: 6px; justify-self: start; color: var(--danger-ink); font-weight: 700; }
-.account-panel .danger-link svg { width: 16px; height: 16px; }
 .delete-account { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--danger-line); border-radius: var(--radius-md); background: var(--danger-soft); }
 .delete-account strong { color: var(--danger-ink); font-size: var(--text-lg); }
 .delete-account p { margin: 0; color: var(--ink-2); font-size: var(--text-md); line-height: 1.5; }
@@ -5159,7 +5156,9 @@ body:has(.settings-sheet) .mobile-nav { visibility: hidden; opacity: 0; }
 html.standalone .top-edge { position: fixed; z-index: 29; top: 0; right: 0; left: 0; display: block; height: calc(11px + env(safe-area-inset-top)); background: color-mix(in srgb, var(--page) 1%, transparent); -webkit-backdrop-filter: blur(.5px); backdrop-filter: blur(.5px); pointer-events: none; }
 
 /* iPhone haptics: the invisible label over a button (tap-haptics.tsx). :where keeps a button's own position. */
-:where(.haptic-host) { position: relative; }
+/* Found by its cover, never by a class on the button: React rewrites a button's classes when its state changes. Without a
+   positioned button the cover would spread over the whole sheet and catch every tap (bug fixed 2026-12-03). */
+:where(:has(> .haptic-tap)) { position: relative; }
 .haptic-tap { position: absolute; z-index: 3; inset: 0; margin: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .haptic-tap > input { position: absolute; width: 1px; height: 1px; margin: 0; visibility: hidden; pointer-events: none; }
 
@@ -5234,7 +5233,8 @@ html.standalone .top-edge { position: fixed; z-index: 29; top: 0; right: 0; left
 .done-small small { color: var(--muted); font-size: var(--text-sm); }
 
 /* Post to feed (2026-12-03): what they will see, who can see it, with or without weights. */
-.modal.chat-sheet.post-sheet { gap: 10px; max-height: 92dvh; padding-top: 18px; }
+.modal.chat-sheet.post-sheet { gap: 8px; max-height: calc(var(--page-h) - 16px); padding: 14px 18px calc(12px + env(safe-area-inset-bottom)) !important; }
+.post-sheet .post-photo img { max-height: 170px; }
 .post-label, .post-who legend { display: flex; align-items: center; gap: 7px; margin: 0; padding: 0; color: var(--success-ink); font-size: var(--text-md); font-weight: 700; }
 .post-label svg, .post-who legend svg { width: 17px; height: 17px; }
 .post-preview { display: grid; gap: 9px; padding: 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--page); }
@@ -5256,3 +5256,22 @@ html.standalone .top-edge { position: fixed; z-index: 29; top: 0; right: 0; left
 .post-who span, .post-weights > span { display: grid; flex: 1; min-width: 0; }
 .post-who small, .post-weights small { color: var(--muted); font-size: var(--text-md); }
 .post-weights { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 7px 14px; border-radius: var(--radius-md); background: var(--surface-2); }
+
+/* Sheets on phones never show a scroll line; a closing sheet slides away (leaving-motion.tsx). */
+@media (max-width: 700px) { .modal, .exercise-modal, .avatar-sheet { scrollbar-width: none; } :is(.modal, .exercise-modal, .avatar-sheet)::-webkit-scrollbar { display: none; } }
+.leaving, .leaving * { animation: none !important; }
+.leaving { position: relative; z-index: 2000; pointer-events: none; }
+.leaving-page { position: fixed; inset: 0; overflow: hidden; }
+
+/* Settings: sign out and delete account, on the list itself. */
+.settings-account-actions { margin-top: 20px; }
+.settings-account-actions button.danger { color: var(--danger-ink); }
+.settings-account-actions button:disabled { opacity: .6; }
+.settings-account-actions .delete-account { margin-top: 12px; }
+
+/* Start workout on the Train page (option A with a fine inner line, 2026-12-03): white, so orange stays for video play
+   buttons. Light theme: the same in reverse. The line sits just inside the edge, or it would vanish against the page. */
+.start-cta { --cta: color-mix(in srgb, black 94%, white); --cta-ink: white; }
+:root[data-theme="dark"] .start-cta { --cta: white; --cta-ink: var(--page); }
+.train .start-cta.button.button-primary { color: var(--cta-ink); background: var(--cta); box-shadow: inset 0 0 0 3px var(--cta), inset 0 0 0 4.5px var(--cta-ink), 0 14px 34px -14px color-mix(in srgb, var(--cta) 35%, transparent); }
+.train .start-cta.button > i { top: 9px; right: 9px; width: 42px; height: 42px; color: var(--cta); background: var(--cta-ink); }

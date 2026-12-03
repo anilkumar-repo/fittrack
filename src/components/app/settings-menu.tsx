@@ -3,6 +3,7 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { ChevronRight, type LucideIcon } from "lucide-react";
+import { AccountActions } from "./account-cards";
 import { BrandMark } from "./brand-mark";
 import { Avatar } from "./avatar";
 import { APP_VERSION } from "@/lib/app-info";
@@ -33,6 +34,7 @@ export function SettingsMenu({ items, name, avatar }: { items: MenuItem[]; name:
         })}</ul>
       </Fragment>
     ))}
+    <AccountActions />
     <footer className="settings-version"><BrandMark /><strong>RozFit</strong><span>Version {APP_VERSION}</span><span>Small steps, every day</span></footer>
   </>;
 }
