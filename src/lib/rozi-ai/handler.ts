@@ -18,7 +18,7 @@ import type { RateLimiter } from "./rate-limit.ts";
 import { isConversationId, type ReplyToSave, type StartQuestionResult } from "./history.ts";
 import { redactContactDetails } from "./privacy.ts";
 import type { RoziAiProviders } from "./server.ts";
-import { selectTools } from "./tool-select.ts";
+import { selectTools, staysHome, wantsAnother, wantsWorkout } from "./tool-select.ts";
 import { roziContext, type RoziContext, type ToolOutcome } from "./tools.ts";
 import { PROPOSE_ACTION_TOOL } from "./actions/action-service.ts";
 import { GOAL_PROGRESS_TOOL, PROPOSE_GOAL_TOOL } from "./planning/goal-service.ts";
@@ -195,6 +195,9 @@ async function ask(providers: AiProvider[], cooldowns: Cooldowns | undefined, da
   const ctx = roziContext(data, dayIn(data.profile.timeZone, now), hourIn(data.profile.timeZone, now));
   // Saved notes (R10): a failed read just means Rozi answers without them.
   if (memory) ctx.memories = (await memory.load().catch(() => null)) ?? [];
+  ctx.suggestedPlans = request.history.flatMap((line) => (line.plan ? [line.plan] : []));
+  ctx.staysHome = staysHome(request.message, request.history);
+  ctx.wantsAnother = wantsAnother(request.message, request.history);
   const tools = selectTools(request.message, request.history);
   // With actions / goals on, the model may also PROPOSE a change or a goal plan (the person approves it on a card).
   // Off: unchanged.
@@ -209,7 +212,7 @@ async function ask(providers: AiProvider[], cooldowns: Cooldowns | undefined, da
       ?? Promise.resolve({ result: { error: "Unknown tool." } } as ToolOutcome),
   } : undefined;
   try {
-    const answer = await askRoziWithFallback({ providers, cooldowns, ctx, message: request.message, history: request.history, signal, tools, extraTools,
+    const answer = await askRoziWithFallback({ providers, cooldowns, ctx, message: request.message, history: request.history, signal, tools, extraTools, needsBuilder: wantsWorkout(request.message, request.history),
       onTool: onCheck && ((name, state) => { const [label] = checkedLabels([name]); if (label) onCheck({ label, state }); }) });
     log({ event: "rozi_ai", ok: true, model: answer.model, attempts: attemptLog(answer.attempts), intent: answer.intent, toolsOffered: tools.length, tools: answer.toolsUsed, latencyMs: answer.latencyMs, tokens: answer.usage.totalTokens });
     const checked = checkedLabels(answer.toolsAnswered);

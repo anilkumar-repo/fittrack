@@ -20,7 +20,7 @@ const GROUPS: Array<[RegExp, string[]]> = [
   [/\b(how (do|to|should)|explain|form|technique|instead|alternative\w*|replace|swap|exercise|exercises|squats?|press|curls?|rows?|plank|deadlifts?|lunges?|pull[- ]?ups?|push[- ]?ups?|rdl)\b/, ["get_exercise_info"]],
   [/\b(stretch\w*|mobility|flexib\w*|tight|stiff|warm[- ]?up|cool[- ]?down)\b/, ["get_mobility_suggestion"]],
   [/\b(yoga|flows?|poses?|breath\w*|calm|relax\w*|stress\w*|anxious|sleep\w*|unwind|meditat\w*|sore)\b/, ["get_yoga_suggestion", "plan_yoga_flow"]],
-  [/\b(plan me|make me|build me|create|design|give me|suggest)\b.*\b(workout|session|routine|day)\b|\b\d{2,3}\s?(min|mins|minute|minutes)\b|\b(leg|push|pull|arm|chest|back|shoulder|core|full body|upper body|lower body) day\b/, ["plan_custom_workout"]],
+  [/\b(plan me|make me|build me|create|design|give me|suggest|i need|i want)\b.*\b(workouts?|sessions?|routines?|day)\b|\b\d{2,3}\s?(min|mins|minute|minutes)\b|\b(leg|push|pull|arm|chest|back|shoulder|core|full body|upper body|lower body) day\b/, ["plan_custom_workout"]],
   [/\b(level|equipment|my plan|my goal|profile|settings|beginner|intermediate|advanced)\b/, ["get_my_profile"]],
   [/\b(adjust\w*|change (my|the) plan|my plan|harder|easier|too easy|too hard|stuck|plateau\w*|deload|lighter week|level (me )?up|next level|coach\w*|review)\b/, ["get_coach_review"]],
   [/\b(swap\w*|replac\w*|switch\w*|substitut\w*|customi[sz]\w*|instead|alternative\w*|different (exercise|move)|don'?t like|change (my|the|this|that|an?) (exercise|move|workout))\b/, ["suggest_exercise_swap", "get_workout_for_day"]],
@@ -31,6 +31,22 @@ const SMALL_TALK = /^(hi|hello|hey|yo|hola|namaste|thanks|thank you|ok|okay|cool
 /** Short replies that lean on the earlier chat ("and last month?", "what about legs?"). */
 const FOLLOW_UP = /^(and|what about|how about|also|same for|then|why|really|ok so)\b/;
 
+/** Changing or replacing something ("another routine", "change it", "make it shorter", "no jumps"). */
+const CHANGE = /\b(another|different|other|else|new|more|again|change|swap|replace|instead|shorter|longer|easier|harder|less|without|make it|no|don't like)\b/;
+/** They want other moves than the last suggestion. Worked out here because the small model often forgets to say so. */
+export const wantsAnother = (message: string, history: ChatLine[]): boolean => Boolean(history.at(-1)?.plan) && /\b(another|different|new|other|else)\b/i.test(message);
+/** A change to a home workout stays at home unless they mention the gym. */
+export const staysHome = (message: string, history: ChatLine[]): boolean => history.at(-1)?.plan?.home === true && CHANGE.test(message.toLowerCase()) && !/\b(gym|barbells?|machines?)\b/i.test(message);
+/** Clearly about the person's own plan or log, not about a suggestion in the chat. */
+const OWN_PLAN = /\b(today|tonight|tomorrow|yesterday|my (plan|workout|schedule|next|last)|planned|scheduled|last (week|month|workout)|did i|have i)\b/;
+
+/** Asks Rozi for a workout, or to change the one just suggested: the answer has to come from the workout builder. */
+export function wantsWorkout(message: string, history: ChatLine[]): boolean {
+  const text = message.toLowerCase();
+  if (OWN_PLAN.test(text)) return false;
+  return /\b(plan|make|build|create|design|give|suggest|need|want)\b(?:\s+[\w-]+){0,5}\s+(workouts?|routines?|sessions?)\b/.test(text) || (Boolean(history.at(-1)?.plan) && CHANGE.test(text));
+}
+
 /** The tools to offer for this question (a subset of ROZI_TOOLS, in their usual order). */
 export function selectTools(message: string, history: ChatLine[] = []): AiTool[] {
   const text = message.toLowerCase().replace(/[’']/g, "'").trim();
@@ -39,6 +55,12 @@ export function selectTools(message: string, history: ChatLine[] = []): AiTool[]
   if (history.length && FOLLOW_UP.test(text)) return ROZI_TOOLS;
   if (SMALL_TALK.test(text)) return ROZI_TOOLS.filter((tool) => tool.name === "get_my_profile");
   const wanted = new Set(GROUPS.filter(([pattern]) => pattern.test(text)).flatMap(([, names]) => names));
+  // Right after a suggested workout, "give me another routine" is about that suggestion. Offering today's plan as well
+  // made the model answer with the person's gym plan (2026-12-03).
+  if (history.at(-1)?.plan && CHANGE.test(text) && !OWN_PLAN.test(text)) {
+    for (const name of ["get_workout_for_day", "get_next_workout", "get_workout_history", "suggest_exercise_swap"]) wanted.delete(name);
+    for (const name of ["plan_custom_workout", "get_exercise_info"]) wanted.add(name);
+  }
   if (!wanted.size) return ROZI_TOOLS;
   return ROZI_TOOLS.filter((tool) => wanted.has(tool.name));
 }
