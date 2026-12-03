@@ -76,6 +76,11 @@ export function workoutCard(session: WorkoutSession, history: WorkoutSession[]):
   };
 }
 
+/** The same card without any weight, for someone who keeps those private. */
+export function hideWeights(card: WorkoutCard): WorkoutCard {
+  return { ...card, exercises: card.exercises.map((exercise) => ({ name: exercise.name, sets: exercise.sets, reps: exercise.reps })) };
+}
+
 /** A card read back from a message (anything malformed is dropped rather than shown wrong). */
 export function readWorkoutCard(payload: unknown): WorkoutCard | null {
   if (!payload || typeof payload !== "object") return null;

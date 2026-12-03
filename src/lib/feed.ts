@@ -2,6 +2,8 @@ import { shiftDate } from "./dates.ts";
 
 // ---------- Feed (Phase 7 step B) ----------
 
+/** Who may see a workout post, besides its author. Never strangers. The database checks it (posts.audience). */
+export type PostAudience = "all" | "friends" | "group";
 export const CAPTION_MAX = 1000;
 export const COMMENT_MAX = 500;
 /** Posts can be made for workouts from the last week (the database checks this too). */

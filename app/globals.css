@@ -1080,12 +1080,12 @@ select option { color: #143229; background: #ffffff; }
 .plateau-note p { margin: 0; color: var(--muted); font-size: var(--text-base); line-height: 1.5; }
 .train-cta { position: sticky; z-index: 5; bottom: 18px; padding-top: 4px; }
 .train-cta .button, .flow-cta { width: 100%; min-height: 58px; font-size: var(--text-lg); }
-.train-cta .button svg, .flow-cta svg, .logger-nav svg, .done-actions svg { width: 18px; height: 18px; }
+.train-cta .button svg, .flow-cta svg, .logger-nav svg { width: 18px; height: 18px; }
 .train-cta .button { box-shadow: var(--button-primary-shadow), 0 14px 30px var(--shadow-tint); }
 .train-rest { display: grid; justify-items: center; gap: 12px; padding: 36px 22px !important; text-align: center; }
 .train-rest p { max-width: 380px; margin: 0; color: var(--muted); font-size: var(--text-base); line-height: 1.55; }
-.train-rest-icon, .done-badge { display: grid; width: 64px; height: 64px; place-items: center; border-radius: 50%; color: var(--accent-ink); background: var(--accent-soft-2); }
-.train-rest-icon svg, .done-badge svg { width: 28px; height: 28px; }
+.train-rest-icon { display: grid; width: 64px; height: 64px; place-items: center; border-radius: 50%; color: var(--accent-ink); background: var(--accent-soft-2); }
+.train-rest-icon svg { width: 28px; height: 28px; }
 
 /* Check-in and review. */
 .flow-card { display: grid; gap: 20px; }
@@ -1111,15 +1111,6 @@ select option { color: #143229; background: #ffffff; }
 .flow-card textarea { width: 100%; margin-top: 8px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface-2); font-size: var(--text-lg); }
 
 /* Done. */
-.done-card { display: grid; justify-items: center; gap: 12px; padding: 32px 22px !important; text-align: center; }
-.done-card h3 { font-size: var(--text-3xl); }
-.done-card > p { max-width: 400px; margin: 0; color: var(--muted); font-size: var(--text-base); line-height: 1.55; }
-.done-stats { display: flex; justify-content: center; gap: 28px; margin: 8px 0; }
-.done-stats dd { margin: 0; color: var(--ink); font-size: var(--text-4xl); font-weight: 800; }
-.done-stats dd small { color: var(--muted); font-size: var(--text-base); }
-.done-stats dt { margin-top: 2px; color: var(--muted); font-size: var(--text-md); }
-.done-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-.done-actions .button { min-height: 50px; padding: 0 22px; font-size: var(--text-base); }
 
 /* Logger. */
 .logger { display: grid; gap: 14px; }
@@ -1413,7 +1404,6 @@ img.rozi { display: block; width: auto; height: auto; max-width: 100%; user-sele
 .rozi-bubble { position: relative; padding: 9px 13px; border-radius: 16px 16px 16px 4px; color: var(--ink-2); background: var(--surface); box-shadow: var(--glass-shadow); font-size: var(--text-base); line-height: 1.45; }
 .streak-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: var(--radius-pill); color: #8a3a1f; background: var(--tint-coral, var(--accent-soft)); font-size: var(--text-md); font-weight: 800; }
 .streak-chip svg { width: 15px; height: 15px; color: #e2694a; }
-.done-card img.rozi { width: 170px; height: 170px; animation: rozi-pop .6s cubic-bezier(.2, 1.4, .4, 1) both; }
 .train-rest img.rozi { width: 150px; height: 150px; }
 .target-figure img.rozi { width: 180px; height: 180px; margin: 0 auto; }
 .rozi-energy { display: grid; justify-items: center; gap: 6px; }
@@ -1431,7 +1421,7 @@ img.rozi { display: block; width: auto; height: auto; max-width: 100%; user-sele
 .rozi-energy-range::-moz-range-thumb { width: 32px; height: 32px; border: 0; border-radius: 50%; background: #ffffff; box-shadow: 0 2px 8px rgba(22, 24, 26, .25); }
 @keyframes rozi-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 @keyframes rozi-pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .rozi-greet img.rozi, .done-card img.rozi { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rozi-greet img.rozi { animation: none; } }
 @media (max-width: 700px) {
   .rozi-greet { align-items: flex-start; }
   .rozi-greet img.rozi { width: 104px; height: 104px; }
@@ -2262,7 +2252,6 @@ img.live-rozi { flex: none; width: 72px; height: 72px; animation: rozi-bob 2.6s 
 .suggest-copy strong { font-size: var(--text-base); line-height: 1.25; }
 .suggest-copy em { color: var(--muted); font-size: var(--text-sm); font-style: normal; line-height: 1.4; }
 .suggest-card > svg { width: 18px; height: 18px; color: var(--muted); }
-.done-card .suggest-card { margin: 4px 0 10px; text-align: left; }
 .area-card.area-mobility { text-decoration: none; color: var(--ink); background: linear-gradient(155deg, rgba(255, 255, 255, .5), transparent 70%), var(--tint-soft); }
 
 /* Guided player */
@@ -2919,7 +2908,6 @@ img[data-motion="float"] { --rozi-motion: rozi-float 3.6s ease-in-out infinite; 
 /* Screens whose Rozi used the plain bob now use the mood's motion instead. */
 .rozi-greet img.rozi[data-motion], .streak-hero img.rozi[data-motion], img.day-rozi[data-motion], img.live-rozi[data-motion] { animation: var(--rozi-motion); }
 /* The finish card pops Rozi in first, then the motion carries on. */
-.done-card img.rozi[data-motion] { animation: rozi-pop .6s cubic-bezier(.2, 1.4, .4, 1) both, var(--rozi-motion); }
 
 /* Wave: a little lean side to side (a hello), then a rest. */
 @keyframes rozi-wave {
@@ -2990,7 +2978,6 @@ img[data-motion="float"] { --rozi-motion: rozi-float 3.6s ease-in-out infinite; 
 
 @media (prefers-reduced-motion: reduce) {
   img[data-motion] { --rozi-motion: none; }
-  .done-card img.rozi[data-motion] { animation: none; }
   .real-body-tint, .real-body-tint.tone-sore:not(.picked) { animation: none; }
   .move-loop > img { transition: none; }
 }
@@ -3415,17 +3402,6 @@ img[data-motion="float"] { --rozi-motion: rozi-float 3.6s ease-in-out infinite; 
 .report-backdrop { z-index: 70; }
 .post-sheet .post-photo img { max-height: 320px; }
 .post-photo-remove { position: absolute; right: 8px; bottom: 8px; color: #fff !important; background: rgba(0, 0, 0, .55) !important; }
-.post-photo-add { display: grid; grid-template-columns: 26px minmax(0, 1fr) 22px; align-items: center; gap: 12px; width: 100%; padding: 16px; border: 2px dashed var(--line-strong); border-radius: var(--radius-md); color: var(--ink); background: transparent; font: inherit; text-align: left; cursor: pointer; }
-.post-photo-add svg { width: 24px; height: 24px; color: var(--accent); }
-.post-photo-add span { display: grid; }
-.post-photo-add small { color: var(--muted); font-size: var(--text-md); }
-.post-ask { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; margin-top: 12px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--accent-soft); text-align: left; }
-.post-ask span:not(.post-ask-emoji) { display: grid; }
-.post-ask small { color: var(--muted); font-size: var(--text-md); }
-.post-ask-emoji { font-size: var(--text-3xl); }
-.post-ask.done { background: var(--surface-2); }
-.post-ask.done > svg { width: 22px; height: 22px; color: #2e8d72; }
-@media (max-width: 420px) { .post-ask { grid-template-columns: auto minmax(0, 1fr); } .post-ask > .button, .post-ask > .text-button { grid-column: 1 / -1; justify-self: stretch; } }
 @media (prefers-reduced-motion: reduce) { .post-photo-wait { animation: none; } }
 
 /* ===================== PHASE 7 STEP C · DISCOVER + PROFILES ===================== */
@@ -4284,17 +4260,6 @@ img.coach-rozi { flex: none; width: 56px; height: 56px; }
 .coach-ask { display: inline-flex; align-items: center; justify-self: start; gap: var(--space-1); min-height: 44px; color: var(--accent-ink); font-size: var(--text-md); font-weight: 700; text-decoration: none; }
 .coach-ask svg { width: 16px; height: 16px; }
 
-/* Workout done (2026-11-25): even buttons — a full-width streak row, then Edit entries | Share to chat as equal halves. */
-.done-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); width: 100%; }
-.done-actions.has-share { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.done-actions.has-share .done-streak { grid-column: 1 / -1; }
-.done-streak, .done-action { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 52px; padding: 0 var(--space-4); border: var(--glass-edge); border-radius: var(--radius-pill); color: var(--ink); background: var(--surface-2); font: inherit; font-size: var(--text-base); font-weight: 700; white-space: nowrap; cursor: pointer; }
-.done-streak { justify-content: flex-start; }
-.done-streak > span:nth-child(2) { flex: 1; text-align: left; }
-.done-streak-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--accent-ink); background: var(--accent-soft); }
-.done-actions .done-streak-icon svg { width: 16px; height: 16px; }
-.done-action svg, .done-streak > svg { width: 18px; height: 18px; color: var(--muted); }
-.done-streak:active, .done-action:active { transform: scale(.97); }
 
 /* YouTube-style top bar (2026-11-25) on Workouts, Progress and Feed: it slides up out of view while you scroll down and
    back as soon as you scroll up. It moves with a transform (no layout change, so nothing jumps). A page-coloured strip
@@ -5229,3 +5194,65 @@ html.standalone .top-edge { position: fixed; z-index: 29; top: 0; right: 0; left
   @container (max-height: 170px) { .onb-rozi-hello { display: none; } }
 }
 @media (max-width: 700px) and (max-height: 740px) { .onb-hero:has(.onb-sign-in) .onb-lead { display: none; } }
+
+/* Finished workout (approved sample, 2026-12-03, workout-done.tsx): Home's mint card, the moves, recovery, two small cards. */
+.done-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.done-page .today-chips.two { grid-template-columns: repeat(2, 1fr); }
+.done-page .today-hero-copy { min-height: 84px; }
+.done-share { display: flex; gap: 8px; }
+.done-share > .ui-button { flex: 1; min-width: 0; }
+.done-chat { display: flex; flex: none; align-items: center; justify-content: center; gap: 8px; width: 60px; height: 60px; border: 0; border-radius: var(--radius-pill); color: var(--hero-ink); background: var(--surface-3); font: inherit; font-weight: 700; cursor: pointer; }
+.done-chat.wide { flex: 1; }
+.done-chat svg { width: 21px; height: 21px; }
+.panel.done-moves { padding: 14px 16px 4px; }
+.done-moves h3 { margin: 0 0 4px; font-size: var(--text-base); }
+.done-moves ol { margin: 0; padding: 0; list-style: none; }
+.done-moves li { position: relative; display: flex; align-items: center; gap: 12px; min-height: 32px; font-size: var(--text-base); font-weight: 600; }
+.done-moves li > span { flex: 1; min-width: 0; }
+.done-moves li > small { flex: none; color: var(--muted); font-size: var(--text-md); font-weight: 500; }
+.done-moves li > i { z-index: 1; display: grid; flex: none; width: 22px; height: 22px; place-items: center; border-radius: 50%; color: var(--page); background: var(--success-ink); }
+.done-moves li > i svg { width: 13px; height: 13px; stroke-width: 3; }
+.done-moves li + li::before { content: ""; position: absolute; top: -50%; left: 10px; width: 2px; height: 100%; background: var(--success-line); }
+.done-moves li.skipped { color: var(--muted); }
+.done-moves li.skipped > i { color: var(--muted); background: var(--surface-3); }
+.done-moves .text-button { width: 100%; min-height: 44px; color: var(--success-ink); font-size: var(--text-md); font-weight: 700; }
+.panel.done-recovery { display: flex; align-items: center; gap: 12px; padding: 10px 14px; color: var(--ink); text-decoration: none; }
+.done-figures { display: flex; flex: none; gap: 4px; }
+.done-figures img { width: auto; height: 92px; }
+.done-recovery > span:last-of-type { display: grid; flex: 1; min-width: 0; }
+.done-recovery small { color: var(--success-ink); font-size: var(--text-md); font-weight: 700; }
+.done-recovery strong { font-size: var(--text-lg); }
+.done-recovery em { color: var(--muted); font-size: var(--text-sm); font-style: normal; line-height: 1.4; }
+.done-recovery > svg { flex: none; width: 20px; height: 20px; color: var(--muted); }
+.done-small { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.done-small .panel { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 9px 12px; border-radius: var(--radius-lg); color: var(--ink); text-decoration: none; }
+.done-small i { display: grid; flex: none; width: 38px; height: 38px; place-items: center; border-radius: 50%; color: var(--accent-ink); background: var(--accent-soft); }
+.done-small i svg { width: 19px; height: 19px; }
+.done-small img { flex: none; width: 46px; height: 38px; object-fit: contain; }
+.done-small span { display: grid; min-width: 0; }
+.done-small strong { font-size: var(--text-md); }
+.done-small small { color: var(--muted); font-size: var(--text-sm); }
+
+/* Post to feed (2026-12-03): what they will see, who can see it, with or without weights. */
+.modal.chat-sheet.post-sheet { gap: 10px; max-height: 92dvh; padding-top: 18px; }
+.post-label, .post-who legend { display: flex; align-items: center; gap: 7px; margin: 0; padding: 0; color: var(--success-ink); font-size: var(--text-md); font-weight: 700; }
+.post-label svg, .post-who legend svg { width: 17px; height: 17px; }
+.post-preview { display: grid; gap: 9px; padding: 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--page); }
+.post-preview > p { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.post-preview-me { display: flex; align-items: center; gap: 10px; }
+.post-preview-me span { display: grid; }
+.post-preview-me small { color: var(--muted); font-size: var(--text-md); }
+.post-add { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.post-add button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 0; border-radius: var(--radius-pill); color: var(--ink); background: var(--surface-2); font: inherit; font-size: var(--text-base); font-weight: 700; cursor: pointer; }
+.post-add svg { width: 18px; height: 18px; }
+.post-caption { width: 100%; }
+.post-who { min-width: 0; margin: 0; padding: 0; border: 0; }
+.post-who legend { margin-bottom: 8px; }
+.post-who label { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 7px 14px; background: var(--surface-2); cursor: pointer; }
+.post-who label:first-of-type { border-radius: var(--radius-md) var(--radius-md) 0 0; }
+.post-who label:last-of-type { border-radius: 0 0 var(--radius-md) var(--radius-md); }
+.post-who label + label { border-top: 1px solid var(--line); }
+.post-who input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.post-who span, .post-weights > span { display: grid; flex: 1; min-width: 0; }
+.post-who small, .post-weights small { color: var(--muted); font-size: var(--text-md); }
+.post-weights { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 7px 14px; border-radius: var(--radius-md); background: var(--surface-2); }
