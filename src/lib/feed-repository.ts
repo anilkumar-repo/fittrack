@@ -1,3 +1,4 @@
+import type { PostAudience } from "./feed";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readWorkoutCard, type WorkoutCard } from "./chats";
 
@@ -101,8 +102,12 @@ async function createWithPhoto(client: SupabaseClient, userId: string, photo: Bl
 }
 
 /** Posts a finished workout (card, caption, optional photo). */
-export async function createPost(client: SupabaseClient, userId: string, input: { date: string; card: WorkoutCard; caption: string; photo?: Blob | null }): Promise<string> {
-  return createWithPhoto(client, userId, input.photo, "create_post", { p_date: input.date, p_card: input.card, p_caption: input.caption });
+export async function createPost(client: SupabaseClient, userId: string, input: { date: string; card: WorkoutCard; caption: string; photo?: Blob | null; audience?: PostAudience }): Promise<string> {
+  // "all" is sent without the new argument, so posting works before the database update too. A smaller audience then
+  // fails (nothing is posted): it must never go out to more people than chosen.
+  const limited = input.audience && input.audience !== "all";
+  return createWithPhoto(client, userId, input.photo, "create_post", { p_date: input.date, p_card: input.card, p_caption: input.caption, ...(limited ? { p_audience: input.audience } : {}) })
+    .catch((cause) => { throw limited && cause instanceof Error && cause.message === NOT_READY ? new Error("Choosing who sees it isn’t switched on yet. Nothing was posted.") : cause; });
 }
 
 /**

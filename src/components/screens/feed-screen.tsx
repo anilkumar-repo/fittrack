@@ -4,15 +4,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { createPortal } from "react-dom";
-import { Camera, Flag, ImagePlus, MessageCircle, Send, Trash2, X } from "lucide-react";
+import { Eye, Flag, ImagePlus, Lock, MessageCircle, Pencil, Send, Trash2, X } from "lucide-react";
 import { Avatar } from "@/components/app/avatar";
 import { useFitTrack } from "@/components/app/fit-track-provider";
 import { Rozi } from "@/components/app/rozi";
 import { useScrollLock } from "@/components/app/use-scroll-lock";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SheetGrip } from "@/components/ui/sheet-grip";
-import { workoutCard } from "@/lib/chats";
-import { agoLabel, CAPTION_MAX, COMMENT_MAX, countLabel, preparePhoto } from "@/lib/feed";
+import { hideWeights, workoutCard } from "@/lib/chats";
+import { agoLabel, CAPTION_MAX, COMMENT_MAX, countLabel, preparePhoto, type PostAudience } from "@/lib/feed";
 import {
   addComment, createPost, createYogaPost, deleteComment, deletePost, loadFeed, loadPost, photoLinks, reportPost, setPostLike,
   type FeedComment, type FeedPost, type PostReportReason, type YogaCard,
@@ -258,15 +258,37 @@ export function YogaCardView({ card }: { card: YogaCard }) {
   );
 }
 
-/** "Post to feed" after a workout: the card, a caption and an optional photo. Nothing is shared until you tap Post. */
+const AUDIENCES: Array<{ id: PostAudience; label: string; note: string }> = [
+  { id: "all", label: "Friends and group", note: "Everyone in Friends and Train together" },
+  { id: "friends", label: "Friends only", note: "Only people in your Friends" },
+  { id: "group", label: "Group only", note: "Only your Train together group" },
+];
+
+/** "Post to feed" after a workout: a preview, who can see it, and whether it shows weights. Nothing is shared until you tap Post. */
 export function PostWorkoutSheet({ session, onClose, onPosted }: { session: WorkoutSession; onClose: () => void; onPosted: () => void }) {
   const { state, browserClient, weightUnit } = useFitTrack();
-  const card = useMemo(() => workoutCard(session, state.sessions), [session, state.sessions]);
+  const [audience, setAudience] = useState<PostAudience>("all");
+  const [weights, setWeights] = useState(true);
+  const full = useMemo(() => workoutCard(session, state.sessions), [session, state.sessions]);
+  const card = full && (weights ? full : hideWeights(full));
   return (
-    <PostSheet onClose={onClose} onPosted={onPosted} placeholder="How did it go?" photoHint="Optional · gym selfie, the view, your progress"
+    <PostSheet onClose={onClose} onPosted={onPosted} placeholder="How did it go?"
       blocked={card ? "" : "Finish at least one set to post this workout."}
-      preview={card && <WorkoutCardView card={card} unit={weightUnit} />}
-      submit={(caption, photo) => createPost(browserClient!, state.profile.id, { date: session.date, card: card!, caption, photo })} />
+      posted={audience === "group" ? "Posted! Your Train together group can see it." : audience === "friends" ? "Posted! Your friends can see it in the feed." : "Posted! Your friends and group can see it in the feed."}
+      preview={card && <WorkoutCardView card={card} unit={weightUnit} first={3} />}
+      submit={(caption, photo) => createPost(browserClient!, state.profile.id, { date: session.date, card: card!, caption, photo, audience })}>
+      <fieldset className="post-who">
+        <legend><Lock aria-hidden="true" />Who can see it?</legend>
+        {AUDIENCES.map((option) => <label key={option.id}>
+          <input type="radio" name="post-audience" checked={audience === option.id} onChange={() => setAudience(option.id)} />
+          <span><strong>{option.label}</strong><small>{option.note}</small></span>
+        </label>)}
+      </fieldset>
+      {full?.exercises.some((exercise) => exercise.topKg) && <div className="post-weights">
+        <span><strong>Show my weights</strong><small>Off hides the {weightUnit} on every move</small></span>
+        <button type="button" role="switch" aria-checked={weights} aria-label="Show my weights" className={`toggle ${weights ? "on" : ""}`} onClick={() => setWeights(!weights)}><span /></button>
+      </div>}
+    </PostSheet>
   );
 }
 
@@ -274,19 +296,20 @@ export function PostWorkoutSheet({ session, onClose, onPosted }: { session: Work
 export function PostYogaSheet({ flowId, title, minutes, date, onClose, onPosted }: { flowId: string; title: string; minutes: number; date: string; onClose: () => void; onPosted?: () => void }) {
   const { state, browserClient } = useFitTrack();
   return (
-    <PostSheet onClose={onClose} onPosted={onPosted} placeholder="How do you feel?" photoHint="Optional · your mat, the view, the calm"
+    <PostSheet onClose={onClose} onPosted={onPosted} placeholder="How do you feel?" note="Your friends and your Train together group will see it. Never strangers."
       blocked="" preview={<YogaCardView card={{ title, minutes, flowId }} />}
       submit={(caption, photo) => createYogaPost(browserClient!, state.profile.id, { date, flowId, title, caption, photo })} />
   );
 }
 
-function PostSheet({ preview, blocked, placeholder, photoHint, submit, onClose, onPosted }: {
-  preview: React.ReactNode; blocked: string; placeholder: string; photoHint: string;
+function PostSheet({ preview, blocked, placeholder, note, posted = "Posted! Your friends can see it in the feed.", children, submit, onClose, onPosted }: {
+  preview: React.ReactNode; blocked: string; placeholder: string; note?: string; posted?: string; children?: React.ReactNode;
   submit: (caption: string, photo: Blob | null) => Promise<unknown>; onClose: () => void; onPosted?: () => void;
 }) {
-  const { browserClient, setNotice } = useFitTrack();
+  const { state, browserClient, setNotice } = useFitTrack();
   useScrollLock();
   const [caption, setCaption] = useState("");
+  const [writing, setWriting] = useState(false);
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
   const [busy, setBusy] = useState("");
@@ -307,7 +330,7 @@ function PostSheet({ preview, blocked, placeholder, photoHint, submit, onClose, 
     setBusy("post"); setError("");
     try {
       await submit(caption.trim(), photo);
-      setNotice("Posted! Your friends can see it in the feed.");
+      setNotice(posted);
       onPosted?.(); onClose();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "That didn’t post. Try again."); setBusy(""); }
   }
@@ -319,23 +342,27 @@ function PostSheet({ preview, blocked, placeholder, photoHint, submit, onClose, 
         <SheetGrip onClose={onClose} />
         <button type="button" className="modal-close" aria-label="Close" onClick={onClose}>×</button>
         <h2>Post to feed</h2>
-        <p className="card-note">Your friends and your Train together group will see it. Never strangers.</p>
+        {note && <p className="card-note">{note}</p>}
         {blocked ? <p className="card-note">{blocked}</p> : <>
-          <div className="post-photo-pick">
-            {previewUrl ? <div className="post-photo">
+          <p className="post-label"><Eye aria-hidden="true" />This is what they will see</p>
+          <div className="post-preview">
+            <div className="post-preview-me"><Avatar value={state.profile.avatar} name={state.profile.displayName} size={36} /><span><strong>{state.profile.displayName}</strong><small>Now</small></span></div>
+            {previewUrl && <div className="post-photo">
               {/* eslint-disable-next-line @next/next/no-img-element -- local preview of the shrunk photo */}
               <img src={previewUrl} alt="Your photo" />
               <button type="button" className="icon-button post-photo-remove" aria-label="Remove photo" onClick={() => { setPhoto(null); setPreviewUrl(""); }}><X aria-hidden="true" /></button>
-            </div> : <button type="button" className="post-photo-add" disabled={busy === "photo"} onClick={() => picker.current?.click()}>
-              {busy === "photo" ? <span role="status">Preparing photo…</span> : <><ImagePlus aria-hidden="true" /><span><strong>Add a photo</strong><small>{photoHint}</small></span><Camera aria-hidden="true" /></>}
-            </button>}
-            <input ref={picker} type="file" accept="image/*" hidden onChange={(event) => void pick(event.target.files?.[0])} />
+            </div>}
+            {caption.trim() && <p>{caption}</p>}
+            {preview}
           </div>
-          <label className="field-label">Caption <small className="field-hint">optional</small>
-            <textarea rows={2} maxLength={CAPTION_MAX} value={caption} placeholder={placeholder} onChange={(event) => setCaption(event.target.value)} />
-          </label>
-          {preview}
-          <button type="button" className="button button-primary full-width" disabled={Boolean(busy)} onClick={() => void post()}>{busy === "post" ? "Posting…" : "Post"}</button>
+          <div className="post-add">
+            <button type="button" disabled={busy === "photo"} onClick={() => picker.current?.click()}><ImagePlus aria-hidden="true" />{busy === "photo" ? <span role="status">Preparing…</span> : previewUrl ? "Change photo" : "Add a photo"}</button>
+            <button type="button" aria-expanded={writing} onClick={() => setWriting(!writing)}><Pencil aria-hidden="true" />Caption</button>
+          </div>
+          <input ref={picker} type="file" accept="image/*" hidden onChange={(event) => void pick(event.target.files?.[0])} />
+          {writing && <textarea className="post-caption" aria-label="Caption, optional" rows={2} maxLength={CAPTION_MAX} value={caption} placeholder={placeholder} autoFocus onChange={(event) => setCaption(event.target.value)} />}
+          {children}
+          <button type="button" className="button button-primary live-next" disabled={Boolean(busy)} onClick={() => void post()}><span>{busy === "post" ? "Posting…" : "Post"}</span><i><Send aria-hidden="true" /></i></button>
         </>}
         {error && <p role="alert" className="form-error">{error}</p>}
       </section>

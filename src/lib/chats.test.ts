@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dayLabel, isSticker, messagePreview, readWorkoutCard, startsGroup, STICKERS, textProblem, workoutCard } from "./chats.ts";
+import { dayLabel, hideWeights, isSticker, messagePreview, readWorkoutCard, startsGroup, STICKERS, textProblem, workoutCard } from "./chats.ts";
 import { ROZI_MOODS } from "./rozi.ts";
 import type { ExerciseLog, WorkoutPlan, WorkoutSession } from "./types";
 
@@ -65,4 +65,11 @@ test("day labels, grouping and the text check", () => {
   assert.equal(textProblem("  "), "Write a message first.");
   assert.equal(textProblem("x".repeat(2001)), "Keep it under 2,000 characters.");
   assert.equal(textProblem("hi"), null);
+});
+
+test("a card without weights holds no weight at all, and keeps the rest", () => {
+  const card = { title: "Legs B", date: "2026-12-03", totalSets: 5, exercises: [{ name: "Squat", sets: 3, reps: "8", topKg: 80 }, { name: "Plank", sets: 2, reps: "" }], prs: ["Squat"] };
+  const hidden = hideWeights(card);
+  assert.doesNotMatch(JSON.stringify(hidden), /topKg|80/);
+  assert.deepEqual({ ...hidden, exercises: hidden.exercises.length }, { ...card, exercises: 2 });
 });
