@@ -33,7 +33,11 @@ export function SignInForm({ beforeVerify, intro }: { beforeVerify?: () => void;
     const redirectTo = `${window.location.origin}/auth/callback`;
     const { error: sendError } = await browserClient.auth.signInWithOtp({ email: address, options: { emailRedirectTo: redirectTo, shouldCreateUser: true } });
     setBusy(false);
-    if (sendError) { setError(sendError.message); return; }
+    if (sendError) {
+      // "Error sending magic link email": the email service refused us, so nothing the person types can help.
+      setError(/error sending/i.test(sendError.message) ? "We can’t send emails right now. It’s a problem on our side, so please try again later." : sendError.message);
+      return;
+    }
     setSentTo(address);
     setCode("");
     setWait(RESEND_SECONDS);

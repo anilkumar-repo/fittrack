@@ -61,16 +61,16 @@ export function InstallHint() {
         <p>Add it to your Home Screen: it opens full screen, works offline and can send reminders. Takes 10 seconds.</p>
         {platform === "ios" ? (
           <ol className="install-hint-steps">
-            <li><span><Share aria-hidden="true" /></span>Tap <strong>Share</strong> at the bottom of Safari</li>
-            <li><span><SquarePlus aria-hidden="true" /></span>Choose <strong>Add to Home Screen</strong></li>
-            <li><span>✓</span>Tap <strong>Add</strong>, then open RozFit from your Home Screen</li>
+            <li><span><Share aria-hidden="true" /></span><div>Tap <strong>Share</strong> at the bottom of Safari</div></li>
+            <li><span><SquarePlus aria-hidden="true" /></span><div>Choose <strong>Add to Home Screen</strong></div></li>
+            <li><span>✓</span><div>Tap <strong>Add</strong>, then open RozFit from your Home Screen</div></li>
           </ol>
         ) : prompt ? (
           <button type="button" className="button button-primary full-width" onClick={() => void install()}><Download aria-hidden="true" /> Install RozFit</button>
         ) : (
           <ol className="install-hint-steps">
-            <li><span>⋮</span>Tap the <strong>menu</strong> in Chrome</li>
-            <li><span><Download aria-hidden="true" /></span>Choose <strong>Install app</strong> or <strong>Add to Home screen</strong></li>
+            <li><span>⋮</span><div>Tap the <strong>menu</strong> in Chrome</div></li>
+            <li><span><Download aria-hidden="true" /></span><div>Choose <strong>Install app</strong> or <strong>Add to Home screen</strong></div></li>
           </ol>
         )}
         <div className="install-hint-actions">

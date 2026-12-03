@@ -5,6 +5,7 @@ import type { OwnTrainingData } from "../supabase-repository";
 import { dayIn, handleRoziChat, parseChatBody, type RoziChatDeps } from "./handler.ts";
 import { RoziAiError, type AiProvider, type AiRequest } from "./provider.ts";
 import { createRateLimiter } from "./rate-limit.ts";
+import { planWorkout } from "../rozi-plan.ts";
 
 const NOW = new Date("2026-11-18T09:00:00Z");
 const adult = (birthYear?: number): OwnTrainingData => ({
@@ -163,7 +164,7 @@ test("the rate limiter allows 6 a minute and 60 a day, per person", () => {
 
 const CONV = "11111111-2222-4333-8444-555555555555";
 
-function withHistory(start: () => Promise<import("./history.ts").StartQuestionResult>, extra: Partial<Parameters<typeof deps>[0]> & { stored?: Array<{ from: "me" | "rozi"; text: string }> } = {}) {
+function withHistory(start: () => Promise<import("./history.ts").StartQuestionResult>, extra: Partial<Parameters<typeof deps>[0]> & { stored?: import("./prompt.ts").ChatLine[] } = {}) {
   const saved: Array<{ conversationId: string; reply: Omit<import("./history.ts").ReplyToSave, "source"> }> = [];
   const started: Array<[string | null, string]> = [];
   const loaded: Array<string | null> = [];
@@ -256,4 +257,31 @@ test("without the database limit, the in-memory one is used and logged as degrad
   const ok = withHistory(async () => ({ kind: "ok", conversationId: CONV }));
   await handleRoziChat({ token: "good-token", body: ASK }, ok.deps);
   assert.ok(!ok.logs.some((entry) => entry.event === "rozi_ai_limiter"), "not logged when the database limit works");
+});
+
+test("another routine: the model sees the last card, and the new one is at home with other moves", async () => {
+  const requests: AiRequest[] = [];
+  const provider: AiProvider = {
+    name: "fake", model: "fake-1",
+    async generate(request) {
+      requests.push(structuredClone({ ...request, signal: undefined }));
+      const call = { id: "c1", name: "plan_custom_workout", args: { area: "full_body", minutes: 30 } };
+      const first = requests.length === 1;
+      return { text: first ? "" : "Here's another one!\n[On the card: Squat, Plank]", toolCalls: first ? [call] : [], modelTurn: { role: "model", parts: [] }, finishReason: "STOP", usage: null, model: "fake-1", latencyMs: 1 };
+    },
+  };
+  const firstPlan = planWorkout("full body 30 min", adult(1990).profile, undefined, { home: true })!;
+  const earlier = firstPlan.routine.exercises.map((item) => item.exerciseId);
+  const { deps: d } = withHistory(async () => ({ kind: "ok", conversationId: CONV }), {
+    providers: () => ({ ok: true, providers: [provider] }),
+    stored: [{ from: "me", text: "I need 5 home workouts" }, { from: "rozi", text: "Here! [On the card: suggested workout]", plan: { target: "full", home: true, exerciseIds: earlier } }],
+  });
+  const result = await handleRoziChat({ token: "good-token", body: { ...ASK, message: "Give me another routine", conversationId: CONV } }, d);
+  assert.ok(result.body.ok);
+  assert.equal(result.body.text, "Here's another one!", "a copied card note is removed");
+  assert.match(JSON.stringify(requests[0].turns), /5 home workouts.*On the card.*another routine/);
+  assert.ok(!requests[0].tools?.some((tool) => tool.name === "get_workout_for_day"), "today's gym plan isn't offered");
+  const card = result.body.cards[0];
+  assert.ok(card.type === "plan" && card.plan.home === true);
+  assert.equal(card.plan.routine.exercises.filter((item) => earlier.includes(item.exerciseId)).length, 0, "other moves");
 });

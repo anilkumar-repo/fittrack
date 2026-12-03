@@ -2,7 +2,7 @@ import { exerciseEquipmentIsAvailable, isExerciseAllowedForProfile } from "./exe
 import { levelOf, levelTitle } from "./levels.ts";
 import type { Routine } from "./pro-tracking";
 import { EXERCISE_LIBRARY } from "./templates.ts";
-import type { ExerciseDefinition, ExperienceLevel, MovementPattern, Profile } from "./types";
+import type { EquipmentKey, ExerciseDefinition, ExperienceLevel, MovementPattern, Profile } from "./types";
 
 // ---------- Ask Rozi: "plan me a leg workout" ----------
 
@@ -73,6 +73,8 @@ function fitScore(exercise: ExerciseDefinition, level: ExperienceLevel): number 
 
 export interface RoziPlan {
   target: PlanTarget;
+  /** Made for home: no gym equipment. */
+  home?: boolean;
   routine: Routine;
   minutes: number;
   level: ExperienceLevel;
@@ -80,17 +82,33 @@ export interface RoziPlan {
   note: string;
 }
 
+/** What a home usually doesn't have. Someone who trains with any of these trains at a gym, so home means floor and chair. */
+const GYM_ONLY: EquipmentKey[] = ["cable_machine", "leg_press", "leg_curl_machine", "rack", "barbell", "smith_machine", "gym_machines", "back_extension", "cardio_machine"];
+
+export interface PlanOptions {
+  home?: boolean;
+  /** Exercise ids already suggested: other moves go first (they come back only when nothing else fits). */
+  avoid?: string[];
+  /** Exercise ids to keep when changing a suggestion ("make it shorter"). */
+  keep?: string[];
+  /** Exercise ids the person doesn't want. */
+  without?: string[];
+}
+
 /**
  * A workout Rozi plans on request: the moves for the asked area that are allowed for you (deadlifts only with your
  * trainer's OK) and use only equipment you've confirmed (bodyweight if you haven't), harder moves for higher levels,
  * sets by level and reps by goal. About one move per 8 minutes (3–7 moves). Null when nothing fits.
  */
-export function planWorkout(message: string, profile: Profile, library: ExerciseDefinition[] = EXERCISE_LIBRARY): RoziPlan | null {
+export function planWorkout(message: string, profile: Profile, library: ExerciseDefinition[] = EXERCISE_LIBRARY, options: PlanOptions = {}): RoziPlan | null {
   const target = planTarget(message);
   const minutes = planMinutes(message) ?? profile.preferredSessionMinutes ?? 45;
   const level = levelOf(profile);
+  const atGym = profile.availableEquipment.some((item) => GYM_ONLY.includes(item));
+  const place = options.home && atGym ? { ...profile, availableEquipment: profile.availableEquipment.filter((item) => item === "mat" || item === "chair") } : profile;
   const usable = library.filter((exercise) => exercise.movementPattern && isExerciseAllowedForProfile(exercise, profile)
-    && exerciseEquipmentIsAvailable(exercise, profile) && !NOT_TRAINING.test(exercise.name));
+    && exerciseEquipmentIsAvailable(exercise, place) && !NOT_TRAINING.test(exercise.name) && !options.without?.includes(exercise.id));
+  const score = (exercise: ExerciseDefinition) => fitScore(exercise, level) + (options.keep?.includes(exercise.id) ? 10 : 0) - (options.avoid?.includes(exercise.id) ? 10 : 0);
   const count = Math.min(7, Math.max(3, Math.round(minutes / 8)));
   const picked: ExerciseDefinition[] = [];
   const slots = SLOTS[target];
@@ -98,7 +116,7 @@ export function planWorkout(message: string, profile: Profile, library: Exercise
     for (const pattern of slots) {
       if (picked.length >= count) break;
       const choice = usable.filter((exercise) => exercise.movementPattern === pattern && !picked.includes(exercise))
-        .sort((a, b) => fitScore(b, level) - fitScore(a, level))[0];
+        .sort((a, b) => score(b) - score(a))[0];
       if (choice) picked.push(choice);
     }
   }
@@ -108,7 +126,7 @@ export function planWorkout(message: string, profile: Profile, library: Exercise
   const plain = /^\d{1,2}(–\d{1,2})?$/;
   const routine: Routine = {
     id: `rozi-${target}`,
-    name: `${TARGET_LABEL[target]} · by Rozi`,
+    name: `${TARGET_LABEL[target]}${options.home ? " at home" : ""} · by Rozi`,
     exercises: picked.map((exercise, index) => ({
       exerciseId: exercise.id,
       sets: exercise.category === "core" || exercise.category === "conditioning" ? Math.min(3, otherSets) : index < 2 ? mainSets : otherSets,
@@ -117,7 +135,7 @@ export function planWorkout(message: string, profile: Profile, library: Exercise
     })),
     updatedAt: "",
   };
-  const equipmentNote = profile.equipmentAvailability === "verified" ? "Only equipment you have." : "Bodyweight moves, since your equipment isn’t set yet.";
+  const equipmentNote = options.home && atGym ? "No gym equipment." : profile.equipmentAvailability === "verified" ? "Only equipment you have." : "Bodyweight moves, since your equipment isn’t set yet.";
   const note = `${levelTitle(level)} level: ${mainSets} sets on the big moves, ${reps} reps for your goal. ${equipmentNote}`;
-  return { target, routine, minutes, level, note };
+  return { target, ...(options.home ? { home: true } : {}), routine, minutes, level, note };
 }
