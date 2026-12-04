@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildStreakTimeline, monthGrid, REPAIRS_PER_STREAK, weekStrip } from "./streak.ts";
+import { buildStreakTimeline, monthGrid, REPAIRS_PER_STREAK, streakMilestone, weekStrip } from "./streak.ts";
 import type { MissedReason, WorkoutSession } from "./types";
 
 // Monday, Wednesday, Friday training. 2026-11-02 is a Monday.
@@ -74,4 +74,18 @@ test("calendar grid starts on Monday and the week strip covers Monday to Sunday"
   assert.equal(grid.flat().filter(Boolean).length, 30);
   const strip = weekStrip(buildStreakTimeline(profile, [done("2026-11-02")], "2026-11-04"), "2026-11-04");
   assert.deepEqual(strip.map((day) => day.status), ["done", "rest", "today", "upcoming", "upcoming", "upcoming", "upcoming"]);
+});
+
+test("the trail's flag: your best while below it, then the next round number, on a planned training day", () => {
+  const three = buildStreakTimeline(profile, [done("2026-11-02"), done("2026-11-04"), done("2026-11-06")], "2026-11-08");
+  // At your best (3): next is 7, four planned workouts away: Mon 9, Wed 11, Fri 13, Mon 16.
+  assert.deepEqual(streakMilestone(three, profile, "2026-11-08"), { target: 7, left: 4, date: "2026-11-16", matchesBest: false });
+  // Once today's workout is done, counting starts tomorrow: Wed 11, Fri 13, Mon 16.
+  const four = buildStreakTimeline(profile, [done("2026-11-02"), done("2026-11-04"), done("2026-11-06"), done("2026-11-09")], "2026-11-09");
+  assert.deepEqual(streakMilestone(four, profile, "2026-11-09"), { target: 7, left: 3, date: "2026-11-16", matchesBest: false });
+  const fresh = buildStreakTimeline(profile, [done("2026-11-02"), done("2026-11-04"), done("2026-11-06"), done("2026-11-23")], "2026-11-24");
+  assert.equal(fresh.current, 1);
+  assert.deepEqual(streakMilestone(fresh, profile, "2026-11-24"), { target: 3, left: 2, date: "2026-11-27", matchesBest: true });
+  const none = buildStreakTimeline(profile, [], "2026-11-08");
+  assert.equal(streakMilestone(none, profile, "2026-11-08"), null);
 });

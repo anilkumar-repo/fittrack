@@ -4108,3 +4108,44 @@ The highlight was a 55 px circle and "Workouts" in bold is 54.5 px, so letters c
 of their word, and the highlight is a rounded box instead of a circle. The active word is a touch lighter (700). Space beside each word: about 6 px or
 more at 390 px, 5 px at 360, 3 px at 320. The folded dock is unchanged. Checked on all five tabs at those sizes, dark, and light at 360.
 Not checked: a real iPhone, and sliding a finger along the dock.
+
+### 2026-12-04 · Tomorrow showed today's workout again
+
+The owner's Friday and Saturday both showed Push A.
+
+- **Cause:** a future day's workout came from what was logged so far. Today wasn't done yet, so the next day got the same workout. Opening a
+  future day also SAVES its plan, and a saved plan was only rebuilt for equipment or rule changes, so Saturday could stay Push A after Friday's.
+- **Fix:** `withPlannedDaysBefore` (planner.ts) plans a future day as if the training days from today up to it happen as planned; a skipped day
+  and your own routine don't move the rotation on. `use-workout-day.ts` rebuilds a saved, not-started plan when a different workout is due now
+  (swapped exercises carry over; your own routines are never replaced). Plans already saved the wrong way correct themselves when opened.
+- **Checked:** 1 new test (497 in total); sample data in the browser: Friday Push A, Saturday Pull A, Sunday Legs A; Saturday stays Pull A
+  after Friday is done; a Saturday saved as Push A by the old version turns into Pull A. **Not checked:** a signed-in account, Train together
+  groups (they follow the calendar and were not changed), the muscle goal's conditioning weeks.
+
+### 2026-12-04 — Skip today (app and Rozi)
+- **App:** (Home card on a skipped day: sleeping Rozi in the corner, no corner arrow, glass button, "Moves to your next training day".) A quiet "Skip today" link under Start workout (today only, before starting). It opens a sheet with the same reasons as the
+  missed-day question (`MissedReasonPicker`, now shared from `missed-day-prompt.tsx`) and saves through `recordMissedDays`, so the day is
+  stored as `skipped` with its reason. A skipped day shows a calm card on Train ("Skipping today", the reason, "{workout} moves to your
+  next training day", the streak note) with "Train after all", which sets the day back to planned. Home tags it "Skipped today".
+- **Streak:** unchanged rules: unwell, sore or travel pause the streak; other reasons count as a miss, won back within 7 days
+  (`skipStreakNote` in `missed-days.ts`). The rotation only moves on when a workout is done, so the skipped workout comes next.
+- **Rozi:** new approved action `skip_today` {reason, note}. Rozi asks why first; the card lists the moved workout and the streak note.
+  Refused on a rest day or when today is started, done or already skipped. No database change: `record_missed_workout` already allows today
+  and `rozi_actions.action_type` accepts any short lowercase name.
+- **Checked:** type check, lint, build, 498 tests (1 new). Browser with sample data: Skip today sheet (reasons, pain warning, streak note), skipped card, Monday then shows Foundation A, Home tags "Skipped today", "Train after all" brings back Start workout.
+  **Not checked:** a signed-in account (the save goes through `record_missed_workout`), Rozi with the real model.
+
+### 2026-12-04 — Streak page redesign: the trail map
+- **Design:** picked by the owner from several samples (the polished "Trail map"). The month is one winding trail: a week per row, going
+  back and forth like a board game. Done stretches glow coral. A missed day only fades the path to dots around a soft dashed stone (no red, no cross);
+  paused days are blue with a blue dotted stretch; repaired days are a gold stone with a plaster; rest days are calm moon stones; planned
+  training days ahead are dashed stones; Rozi stands on today; a flag marks the next milestone.
+- **Code:** new `src/components/app/streak-trail.tsx` (SVG trail, stones are keyboard-focusable buttons); `streak-screen.tsx` rebuilt around it:
+  big streak number with Best and repairs-left pills, the repair card (unchanged), a tap card explaining the chosen day (today by default;
+  repaired days name the workout that won the streak back; paused days show the reason), counts for the month, and a "Next milestone" card.
+  `streak.ts`: new `isTrainingDay` (now shared with `buildStreakTimeline`) and `streakMilestone` (your best while below it, then
+  3/7/14/21/30/50/75/100/150/200/365; counts planned training days to give the date). Streak rules themselves are unchanged.
+  "How streaks work" is kept, folded, at the bottom. Trail colours are defined once as `--trail-c*` tokens (design guard); sizes and radii use the type and radius tokens.
+- **Checked:** type check, lint, tests (1 new for the milestone), build; browser with sample data in dark and light: December (today, flag on Dec 7),
+  November (repaired, paused, done, rest), and tapping a stone. **Not checked:** a signed-in account, a month with an unrepaired missed day on screen,
+  small phones under 375 px wide.

@@ -25,13 +25,14 @@ export function actionsEnabled(env: Record<string, string | undefined> = process
 /** The one tool through which the model can ask for a change. It never changes anything by itself. */
 export const PROPOSE_ACTION_TOOL: AiTool = {
   name: "propose_action",
-  description: "Propose a change to the user's RozFit data. Nothing changes until the user taps Approve on the card. Use only when the user asks for the change. Types: swap_exercise {exercise, replacement} (today's workout); start_plan_today and save_routine: EITHER {exercises: [{name, sets, reps}], name} when the user lists their own exercises (use their exact words for each name, their sets/reps if given; this is how 'save my workout for today' works) OR {area, minutes} for a workout Rozi picks; update_training_preferences {goal: general|tone|fatloss|muscle, sessionMinutes, focusArea, typicalDay: seated|light|on_feet|active}; log_body_weight {kg}; log_water {ml}. Always include a short 'why'.",
+  description: "Propose a change to the user's RozFit data. Nothing changes until the user taps Approve on the card. Use only when the user asks for the change. Types: swap_exercise {exercise, replacement} (today's workout); start_plan_today and save_routine: EITHER {exercises: [{name, sets, reps}], name} when the user lists their own exercises (use their exact words for each name, their sets/reps if given; this is how 'save my workout for today' works) OR {area, minutes} for a workout Rozi picks; update_training_preferences {goal: general|tone|fatloss|muscle, sessionMinutes, focusArea, typicalDay: seated|light|on_feet|active}; log_body_weight {kg}; log_water {ml}; skip_today {reason: busy|unwell|tired|sore|travel|forgot|other, note} when the user asks to skip today's workout (ask why first if they didn't say; the workout moves to the next training day). Always include a short 'why'.",
   parameters: {
     type: "object",
     properties: {
       type: { type: "string", enum: [...ACTION_TYPES] },
       why: { type: "string", description: "One short sentence: why this change helps." },
       exercise: { type: "string" }, replacement: { type: "string" },
+      reason: { type: "string", enum: ["busy", "unwell", "tired", "sore", "travel", "forgot", "other"] }, note: { type: "string" },
       area: { type: "string" }, minutes: { type: "integer" },
       exercises: {
         type: "array",

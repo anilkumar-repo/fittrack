@@ -5288,3 +5288,90 @@ html.standalone .top-edge { position: fixed; z-index: 29; top: 0; right: 0; left
   .mobile-nav .dock-pill a:nth-child(4) { flex-grow: 62; }
   .mobile-nav .dock-pill a:nth-child(5) { flex-grow: 62; }
 }
+
+/* Skip today (2026-12-04): a quiet link under Start workout, and its sheet. */
+.train-bottom .train-skip { justify-self: center; min-height: 44px; color: var(--muted); font-size: var(--text-base); font-weight: 600; }
+.skip-sheet h2 { margin: 0; }
+/* Skipped day on Home (2026-12-04): no corner arrow, so the sleeping Rozi takes the corner. */
+.today-hero.is-skipped .cta-arrow { display: none; }
+.today-hero.is-skipped .today-rozi { top: 10px; right: 6px; width: 108px; height: 108px; filter: none; }
+
+/* Streak trail page (2026-12-04): the month as a winding trail; see streak-trail.tsx. Colours are trail tokens. */
+:root { --trail-c1: #ffc29a; --trail-c2: #ff6d3a; --trail-c3: #ff8a4c; --trail-c4: #e0a92a; --trail-c5: #ff7438; --trail-c6: #6aa8ff; --trail-c7: #000; --trail-c8: #fff; --trail-c9: #3a1406; --trail-c10: #d6e7ff; --trail-c11: #fff6dc; --trail-c12: #9c6c00; --trail-c13: #dbe7f3; --trail-c14: #b9cde3; --trail-c15: #4b7bb0; --trail-c16: #2d4f7a; --trail-c17: #4d7bb5; --trail-c18: #c9a594; --trail-c19: rgba(255, 138, 76, .07); --trail-c20: rgba(255, 138, 76, .55); --trail-c21: #e2694a; --trail-c22: #1d2a37; --trail-c23: #2f4359; --trail-c24: #9cc0e6; --trail-c25: #14171b; --trail-c26: #0f1215; --trail-c27: #ffd2b5; --trail-c28: #2a1208; --trail-c29: #ffa36c; --trail-c30: rgba(242, 193, 78, .1); --trail-c31: rgba(242, 193, 78, .3); --trail-c32: rgba(255, 138, 76, .08); --trail-c33: rgba(255, 138, 76, .25); --trail-c34: #f2c14e; --trail-c35: #3a2a05; --trail-c36: #fde6d8; --trail-c37: #fbeee2; --trail-c38: rgba(255, 140, 90, .25); --trail-c39: #3b2620; --trail-c40: #22191a; --trail-c41: rgba(255, 138, 76, .16); --trail-c42: #c46a43; --trail-c43: #e6b9a0; }
+.streak-top { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 10px; padding: 0 4px; }
+.streak-number { display: flex; align-items: flex-end; gap: 4px; }
+.streak-number strong { font-size: 72px; line-height: .85; font-weight: 900; letter-spacing: -3px; background: linear-gradient(180deg, var(--trail-c1), var(--trail-c2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.streak-number svg { width: 30px; height: 30px; margin-bottom: 4px; color: var(--trail-c3); fill: var(--trail-c3); }
+.streak-number.is-held strong { opacity: .45; }
+.streak-top p { margin: 6px 0 0; color: var(--ink); font-weight: 700; }
+.streak-pills { display: grid; justify-items: end; gap: 6px; }
+.streak-pill-best { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: var(--radius-pill); border: var(--glass-edge, 1px solid var(--line)); background: var(--glass-fill-strong, var(--surface)); color: var(--ink); font-size: var(--text-md); font-weight: 700; white-space: nowrap; }
+.streak-pill-best svg { width: 15px; height: 15px; color: var(--trail-c4); }
+.streak-trail { display: block; width: 100%; height: auto; overflow: visible; font-family: inherit; }
+.streak-trail text { font-family: inherit; text-anchor: middle; }
+.trail-seg { fill: none; stroke-linecap: round; }
+.trail-seg.is-done { stroke: var(--trail-c3); stroke-width: 5; }
+.trail-seg.is-glow { stroke: var(--trail-c5); stroke-width: 12; stroke-opacity: .18; }
+.trail-seg.is-gap { stroke: var(--muted); stroke-opacity: .5; stroke-width: 3; stroke-dasharray: 1 7; }
+.trail-seg.is-paused { stroke: var(--trail-c6); stroke-opacity: .65; stroke-width: 3; stroke-dasharray: 1 7; }
+.trail-seg.is-ahead { stroke: var(--trail-c3); stroke-opacity: .45; stroke-width: 3; stroke-dasharray: 2 8; }
+.trail-seg.is-later { stroke: var(--muted); stroke-opacity: .3; stroke-width: 3; stroke-dasharray: 2 8; }
+.trail-stone { cursor: pointer; outline: none; }
+.trail-stone:focus-visible .stone-hit { stroke: var(--accent); stroke-width: 2; }
+.stone-hit { fill: transparent; }
+.stone-selected { fill: none; stroke: var(--ink); stroke-opacity: .7; stroke-width: 1.5; stroke-dasharray: 1 4; stroke-linecap: round; }
+.stone-shadow { fill: var(--trail-c7); opacity: .3; filter: url(#trail-blur); }
+.stone-shine { fill: var(--trail-c8); opacity: .28; }
+.stone-icon { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.stone-icon.dark { stroke: var(--trail-c9); }
+.stone-icon.light { stroke: var(--trail-c10); }
+.stone-plaster { fill: var(--trail-c8)6dc; stroke: var(--trail-c12); stroke-width: 1.2; }
+.stone-plaster-dot { fill: var(--trail-c12); }
+.stone-rest { fill: var(--trail-c13); stroke: var(--trail-c14); stroke-width: 1.5; }
+.stone-moon { fill: var(--trail-c15); }
+.stone-paused { fill: var(--trail-c16); stroke: var(--trail-c17); stroke-width: 1.5; }
+.stone-missed { fill: var(--surface, var(--trail-c8)); stroke: var(--muted); stroke-opacity: .6; stroke-dasharray: 2.5 3; stroke-width: 1.4; }
+.stone-missed-dot { fill: var(--trail-c18); }
+.stone-planned { fill: var(--trail-c19); stroke: var(--trail-c20); stroke-dasharray: 3 3; stroke-width: 1.5; }
+.stone-free { fill: var(--muted); opacity: .35; }
+.stone-halo { fill: var(--ink); opacity: .08; }
+.stone-today { fill: var(--surface, var(--trail-c8)); stroke: var(--ink); stroke-width: 3; }
+.stone-today-num { fill: var(--ink); font-size: var(--text-base); font-weight: 800; }
+.stone-date { fill: var(--muted); font-size: var(--text-xs); font-weight: 700; }
+.stone-date.is-strong { fill: var(--trail-c21); }
+.trail-flag-pole { stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; }
+.trail-flag text { fill: var(--trail-c9); font-size: var(--text-2xs); font-weight: 900; }
+:root[data-theme="dark"] .stone-rest { fill: var(--trail-c22); stroke: var(--trail-c23); }
+:root[data-theme="dark"] .stone-moon { fill: var(--trail-c24); }
+:root[data-theme="dark"] .stone-missed { fill: var(--trail-c25); }
+:root[data-theme="dark"] .stone-today { fill: var(--trail-c26); }
+:root[data-theme="dark"] .stone-date.is-strong { fill: var(--trail-c27); }
+.trail-tip { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: center; padding: 10px 12px; border-radius: var(--radius-lg); background: var(--surface-2); border: 1px solid var(--line); }
+.trail-tip i, .trail-chip i { display: grid; place-items: center; border-radius: var(--radius-sm); color: var(--trail-c28); background: linear-gradient(160deg, var(--trail-c29), var(--trail-c5)); }
+.trail-tip i { width: 40px; height: 40px; }
+.trail-tip i svg { width: 20px; height: 20px; }
+.trail-tip b { display: block; color: var(--ink); font-size: var(--text-base); }
+.trail-tip small { color: var(--muted); font-size: var(--text-md); }
+.trail-tip.is-repaired { background: var(--trail-c30); border-color: var(--trail-c31); }
+.trail-tip.is-today, .trail-tip.is-planned { background: var(--trail-c32); border-color: var(--trail-c33); }
+.trail-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.trail-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 5px; border-radius: var(--radius-pill); background: var(--surface-2); color: var(--muted); font-size: var(--text-md); font-weight: 600; }
+.trail-chip b { color: var(--ink); }
+.trail-chip i { width: 22px; height: 22px; border-radius: var(--radius-xs); }
+.trail-chip i svg { width: 13px; height: 13px; }
+.trail-tip.is-rest i, .trail-chip i.is-rest { background: var(--trail-c13); color: var(--trail-c15); }
+.trail-tip.is-repaired i, .trail-chip i.is-repaired { background: var(--trail-c34); color: var(--trail-c35); }
+.trail-tip.is-paused i, .trail-chip i.is-paused { background: var(--trail-c16); color: var(--trail-c10); }
+.trail-tip.is-missed i, .trail-chip i.is-missed, .trail-tip.is-upcoming i, .trail-tip.is-before i { background: transparent; border: 1.5px dashed var(--muted); color: var(--trail-c18); }
+:root[data-theme="dark"] .trail-tip.is-rest i, :root[data-theme="dark"] .trail-chip i.is-rest { background: var(--trail-c22); color: var(--trail-c24); }
+.trail-dot { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+.trail-milestone { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; padding: 14px 16px; border-radius: var(--radius-xl, 24px); background: linear-gradient(140deg, var(--trail-c36), var(--trail-c37)); border: 1px solid var(--trail-c38); }
+:root[data-theme="dark"] .trail-milestone { background: linear-gradient(140deg, var(--trail-c39), var(--trail-c40)); }
+.trail-milestone > span { display: grid; place-items: center; width: 46px; height: 46px; border-radius: var(--radius-sm); background: var(--trail-c41); color: var(--trail-c5); }
+.trail-milestone > span svg { width: 24px; height: 24px; fill: currentColor; }
+.trail-milestone small { color: var(--trail-c42); font-size: var(--text-xs); font-weight: 800; letter-spacing: .5px; text-transform: uppercase; }
+:root[data-theme="dark"] .trail-milestone small { color: var(--trail-c43); }
+.trail-milestone b { display: block; color: var(--ink); font-size: var(--text-lg); }
+.trail-milestone p { margin: 0; color: var(--muted); font-size: var(--text-md); font-weight: 600; }
+.trail-steps { display: flex; gap: 5px; margin-top: 7px; }
+.trail-steps i { width: 22px; height: 8px; border-radius: var(--radius-xs); background: var(--trail-c33); }

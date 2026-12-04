@@ -6,7 +6,7 @@ export const REPAIRS_PER_STREAK = 5;
 /** A missed day can be repaired by any workout within this many days. */
 export const REPAIR_WINDOW_DAYS = 7;
 /** Missed-day reasons that pause the streak instead of breaking it: health and travel come first. */
-const PAUSE_REASONS = new Set<MissedReason>(["unwell", "sore", "travel"]);
+export const PAUSE_REASONS = new Set<MissedReason>(["unwell", "sore", "travel"]);
 
 /**
  * How each calendar day counts:
@@ -46,6 +46,11 @@ function daysBetween(later: string, earlier: string): number {
   return Math.round((Date.parse(`${later}T12:00:00Z`) - Date.parse(`${earlier}T12:00:00Z`)) / 86_400_000);
 }
 
+/** A day the plan has a workout on (from the start date onwards). */
+export function isTrainingDay(profile: Pick<Profile, "trainingDays" | "trainingStartDate">, date: string): boolean {
+  return date >= profile.trainingStartDate && profile.trainingDays.includes(weekdayOf(date));
+}
+
 /** `yogaDays`: dates with a finished yoga flow (2026-11-26); they keep the streak going like a workout does. */
 export function buildStreakTimeline(profile: Pick<Profile, "trainingDays" | "trainingStartDate">, sessions: WorkoutSession[], today: string, yogaDays: string[] = []): StreakTimeline {
   const real = sessions.filter((session) => !session.sampleData);
@@ -53,7 +58,7 @@ export function buildStreakTimeline(profile: Pick<Profile, "trainingDays" | "tra
   const reasons = new Map(real.filter((session) => session.missedReason).map((session) => [session.date, session.missedReason!.reason]));
   const firstDone = [...done].sort()[0];
   const firstDate = firstDone && firstDone < profile.trainingStartDate ? firstDone : profile.trainingStartDate;
-  const planned = (date: string) => date >= profile.trainingStartDate && profile.trainingDays.includes(weekdayOf(date));
+  const planned = (date: string) => isTrainingDay(profile, date);
 
   const days: Record<string, StreakDay> = {};
   const repairedOn: string[] = [];
@@ -131,4 +136,29 @@ export function weekStrip(timeline: StreakTimeline, date: string): Array<{ date:
     const day = shiftDate(monday, index);
     return { date: day, status: timeline.days[day] ?? (day > date ? "upcoming" : "before") };
   });
+}
+
+const MILESTONES = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 365];
+
+export interface StreakMilestone {
+  /** Streak length to reach: your best while below it, then the next round number. */
+  target: number;
+  /** Workouts still needed. */
+  left: number;
+  /** The training day that gets there if every planned workout happens (null without training days). */
+  date: string | null;
+  matchesBest: boolean;
+}
+
+/** The streak trail's flag (2026-12-04). Null while there is no streak to grow or a repair is pending. */
+export function streakMilestone(timeline: StreakTimeline, profile: Pick<Profile, "trainingDays" | "trainingStartDate">, today: string): StreakMilestone | null {
+  if (timeline.current === 0 || timeline.repair) return null;
+  const target = timeline.current < timeline.best ? timeline.best : MILESTONES.find((value) => value > timeline.current) ?? Math.ceil((timeline.current + 1) / 100) * 100;
+  const left = target - timeline.current;
+  let date: string | null = null;
+  let count = 0;
+  for (let day = timeline.days[today] === "done" ? shiftDate(today, 1) : today, guard = 0; guard < 400; day = shiftDate(day, 1), guard += 1) {
+    if (isTrainingDay(profile, day) && ++count === left) { date = day; break; }
+  }
+  return { target, left, date, matchesBest: target === timeline.best };
 }

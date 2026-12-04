@@ -169,6 +169,7 @@ function fakePort(sessions: WorkoutSession[] = []) {
     saveProfile: async (changes) => { log.push(`profile:${JSON.stringify(changes)}`); },
     saveWeight: async (entry) => { log.push(`weight:${entry.weightKg}`); },
     addWater: async (_, ml) => { log.push(`water:${ml}`); },
+    saveSkippedDay: async (session) => { log.push(`skipped:${session.status}:${session.missedReason?.reason}`); return true; },
   };
   return { port, log };
 }
@@ -295,4 +296,27 @@ test("the card never shows Done before the server says completed, and only offer
   assert.equal(actionView("failed", soon).tone, "problem");
   for (const status of ["rejected", "expired", "cancelled"] as const) assert.equal(actionView(status, soon).final, true);
   assert.equal(minutesLeft("not a date"), 0);
+});
+
+test("skip_today: asks for a reason, skips a planned day, refuses a started or done day", async () => {
+  const noReason = buildAction("skip_today", {}, regular);
+  const plan = generateWorkout({ date: regular.today, profile: regular.profile, sessions: regular.sessions, trainerRuleSettings: regular.trainerRuleSettings, trainerRuleRevision: 1 });
+  assert.ok(plan, "the sample day is a training day");
+  assert.equal(noReason.ok, false);
+  assert.match(String((noReason as { reason: string }).reason), /busy, unwell/);
+  assert.equal(buildAction("skip_today", { reason: "other" }, regular).ok, false, "other needs a note");
+  const built = buildAction("skip_today", { reason: "sore", why: "legs ache" }, regular);
+  assert.ok(built.ok);
+  if (!built.ok) return;
+  assert.deepEqual(built.payload, { type: "skip_today", date: regular.today, reason: "sore", note: "" });
+  assert.ok(built.summary.changes.some((line) => /paused, not broken/.test(line)));
+  const planned = { id: "s1", date: regular.today, status: "planned", plan, exerciseLogs: [] } as WorkoutSession;
+  const { port, log } = fakePort([planned]);
+  assert.deepEqual(await applyAction(built.payload, port), { ok: true });
+  assert.deepEqual(log, ["skipped:skipped:sore"]);
+  const started = fakePort([{ ...planned, status: "in_progress" }]);
+  assert.equal((await applyAction(built.payload, started.port)).ok, false);
+  assert.deepEqual(started.log, []);
+  const doneCtx = { ...regular, sessions: [...regular.sessions.filter((item) => item.date !== regular.today), { ...planned, status: "completed" }] } as typeof regular;
+  assert.equal(buildAction("skip_today", { reason: "busy" }, doneCtx).ok, false);
 });

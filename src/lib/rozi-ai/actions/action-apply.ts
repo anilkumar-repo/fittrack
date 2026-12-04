@@ -7,6 +7,7 @@
 
 import { swapInSession } from "../../exercise-swap.ts";
 import { routinePlan } from "../../pro-tracking.ts";
+import { missedDaySession } from "../../missed-days.ts";
 import { getExerciseDefinition } from "../../templates.ts";
 import type { BodyWeightEntry, WorkoutSession } from "../../types";
 import type { ActionPayload, PreferenceChanges } from "./action-types.ts";
@@ -19,6 +20,8 @@ export interface ApplyPort {
   saveProfile(changes: PreferenceChanges): Promise<void>;
   saveWeight(entry: BodyWeightEntry): Promise<void>;
   addWater(date: string, ml: number): Promise<void>;
+  /** Saves a skipped day the way the missed-day question does. */
+  saveSkippedDay(session: WorkoutSession): Promise<boolean>;
   profileId: string;
 }
 
@@ -56,6 +59,12 @@ export async function applyAction(payload: ActionPayload, port: ApplyPort): Prom
       case "log_water":
         await port.addWater(payload.date, payload.ml);
         return { ok: true };
+      case "skip_today": {
+        const today = port.sessionOn(payload.date);
+        if (today && today.status !== "planned") return fail(today.status === "completed" ? "Today's workout is already done." : today.status === "skipped" ? "Today is already skipped." : "Today's workout has started.");
+        if (!today) return fail("Today's workout isn't ready on this phone yet. Open Train once, then try again.");
+        return (await port.saveSkippedDay(missedDaySession(payload.date, today.plan, { reason: payload.reason, note: payload.note }, today.id))) ? { ok: true } : fail("The skipped day couldn't be saved.");
+      }
     }
   } catch (error) {
     return fail(error instanceof Error ? error.message.slice(0, 200) : "It couldn't be saved.");

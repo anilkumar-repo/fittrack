@@ -1,4 +1,5 @@
 import { shiftDate, weekdayOf } from "./dates.ts";
+import { PAUSE_REASONS, REPAIR_WINDOW_DAYS } from "./streak.ts";
 import type { MissedReason, MissedReasonEntry, Profile, WorkoutPlan, WorkoutSession } from "./types";
 
 export const MISSED_REASONS: Array<{ id: MissedReason; label: string }> = [
@@ -46,6 +47,11 @@ export function validateMissedReason(entry: MissedReasonEntry): string[] {
 /** The session saved for a missed day: skipped, with the reason and the plan that was due. */
 export function missedDaySession(date: string, plan: WorkoutPlan, entry: MissedReasonEntry, existingId = ""): WorkoutSession {
   return { id: existingId || `missed-${date}`, date, status: "skipped", plan, exerciseLogs: [], missedReason: { reason: entry.reason, note: entry.note.trim() } };
+}
+
+/** What skipping a training day does to the streak, in one sentence (same rules as streak.ts). */
+export function skipStreakNote(reason: MissedReason): string {
+  return PAUSE_REASONS.has(reason) ? "Your streak is paused, not broken." : `It counts as a missed day: a workout in the next ${REPAIR_WINDOW_DAYS} days wins your streak back.`;
 }
 
 /** Missed days with reasons, newest first, for the Progress screen and the trainer. */

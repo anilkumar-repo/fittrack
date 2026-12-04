@@ -16,7 +16,7 @@ export type ActionCallResult = { ok: true; action: RoziAction } | { ok: false; m
  * reports back so the server can check the result. Never shows "done" before the server says completed.
  */
 export function useRoziAction() {
-  const { getState, updateState, updateProfile, upsertSession, browserClient } = useFitTrack();
+  const { getState, updateState, updateProfile, upsertSession, recordMissedDays, browserClient } = useFitTrack();
 
   const token = useCallback(async () => (browserClient ? (await browserClient.auth.getSession()).data.session?.access_token ?? null : null), [browserClient]);
 
@@ -65,8 +65,9 @@ export function useRoziAction() {
         updateState({ ...current, bodyWeightEntries: upsertBodyWeightEntry(current.bodyWeightEntries, saved) });
       },
       addWater: async (date, ml) => { if (browserClient) await addCloudWater(browserClient, date, ml); },
+      saveSkippedDay: (session) => recordMissedDays([session]),
     };
-  }, [getState, updateState, updateProfile, upsertSession, browserClient]);
+  }, [getState, updateState, updateProfile, upsertSession, recordMissedDays, browserClient]);
 
   const approve = useCallback((id: string, hash: string): Promise<ActionCallResult> =>
     approveFlow(id, hash, { call, apply: (payload) => applyAction(payload, port()) }), [call, port]);
