@@ -12,6 +12,7 @@ import { levelOf } from "../../levels.ts";
 import { plainCardText } from "../privacy.ts";
 import { canUseExercise, findInWorkout, findNamedExercise, swapBlock, SWAP_BLOCK_TEXT } from "../../exercise-swap.ts";
 import { generateWorkout } from "../../planner.ts";
+import { MISSED_REASONS, missedReasonLabel, skipStreakNote } from "../../missed-days.ts";
 import { getExerciseDefinition } from "../../templates.ts";
 import type { BodyWeightEntry, TrainingGoal, WorkoutSession } from "../../types";
 import type { RoziContext } from "../tools.ts";
@@ -164,6 +165,26 @@ function buildWater(ctx: RoziContext, input: Input): BuildResult {
   return { ok: true, payload: { type: "log_water", date: ctx.today, ml: rounded }, summary: { title: `Log ${rounded} ml of water`, why: str(input, "why", 200), changes: [`Adds ${rounded} ml to today`] } };
 }
 
+function buildSkip(ctx: RoziContext, input: Input): BuildResult {
+  const session = ctx.sessions.find((item) => item.date === ctx.today);
+  if (session?.status === "completed") return { ok: false, reason: "Today's workout is already done." };
+  if (session?.status === "in_progress") return { ok: false, reason: "Today's workout has started. Finish it, or stop it in the app." };
+  if (session?.status === "skipped") return { ok: false, reason: "Today is already skipped." };
+  const plan = session?.plan ?? generateWorkout({ date: ctx.today, profile: ctx.profile, sessions: ctx.sessions, trainerRuleSettings: ctx.trainerRuleSettings, trainerRuleRevision: ctx.trainerRuleRevision });
+  if (!plan) return { ok: false, reason: "Today is a rest day, so there's nothing to skip." };
+  const asked = str(input, "reason").toLowerCase();
+  const reason = MISSED_REASONS.find((item) => item.id === asked)?.id;
+  if (!reason) return { ok: false, reason: `Ask why they're skipping, then give reason as one of: ${MISSED_REASONS.map((item) => item.id).join(", ")}.` };
+  const note = plainCardText(str(input, "note", 300), 300);
+  if (reason === "other" && note.length < 3) return { ok: false, reason: "For reason \"other\", add a short note in their words." };
+  const name = plan.title.split(" · ")[0];
+  return {
+    ok: true,
+    payload: { type: "skip_today", date: ctx.today, reason, note },
+    summary: { title: `Skip today's ${name}`, why: str(input, "why", 200), changes: [`Today: skipped (${missedReasonLabel(reason)})`, `${name} moves to your next training day`, skipStreakNote(reason)] },
+  };
+}
+
 /** Builds the exact change for an action type from the model's request, or refuses. */
 export function buildAction(type: ActionType, input: Input, ctx: RoziContext): BuildResult {
   switch (type) {
@@ -173,6 +194,7 @@ export function buildAction(type: ActionType, input: Input, ctx: RoziContext): B
     case "update_training_preferences": return buildPreferences(ctx, input);
     case "log_body_weight": return buildWeight(ctx, input);
     case "log_water": return buildWater(ctx, input);
+    case "skip_today": return buildSkip(ctx, input);
   }
 }
 
@@ -213,5 +235,7 @@ export function verifyAction(payload: ActionPayload, state: VerifyState): { ok: 
       return state.bodyWeightEntries.some((entry) => entry.measuredOn === payload.date && Math.abs(entry.weightKg - payload.kg) < 0.05) ? { ok: true } : { ok: false, reason: "The weight isn't saved." };
     case "log_water":
       return state.waterLogsSinceApproval?.includes(payload.ml) ? { ok: true } : { ok: false, reason: "The water isn't saved." };
+    case "skip_today":
+      return day(payload.date)?.status === "skipped" ? { ok: true } : { ok: false, reason: "Today isn't marked as skipped." };
   }
 }

@@ -32,6 +32,7 @@ Only actions that map to an existing FitTrack service. Each has a schema, a buil
 | `update_training_days` | `saveCloudProfile` | same buddy/trainer rules; uses the app's existing `trainingDaysValid` check |
 | `log_body_weight` | `saveCloudBodyWeightEntry` | 25–300 kg range check in the action schema |
 | `log_water` | `addCloudWater` | ≤ 2 L per action |
+| `skip_today` | `recordMissedDays` (the missed-day save) | today only; refused if started, done or already skipped; reason from the missed-day list |
 | `record_missed_day_reason` | `record_missed_workout` RPC | only past training days |
 | `create_milestone` (Level 4) | **new, smallest service**: a row in `rozi_plans` (goal + target + date) | read by the monitor only |
 

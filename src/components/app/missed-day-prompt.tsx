@@ -62,12 +62,25 @@ export function MissedDayPrompt({ dates }: { dates: string[] }) {
             <p id="missed-help">What happened? Your trainer sees this and can adjust your plan. No judgement.</p>
           </div>
         </header>
+        <MissedReasonPicker reason={reason} note={note} onReason={(value) => { setReason(value); setError(""); }} onNote={setNote} />
+        {more > 0 && <label className="missed-all"><input type="checkbox" checked={applyAll} onChange={(event) => setApplyAll(event.target.checked)} /> Same reason for all {dates.length} missed days</label>}
+        {error && <p className="missed-error" role="alert">{error}</p>}
+        <button type="button" className="button button-primary" disabled={saving || !reason} onClick={save}>{saving ? "Saving…" : more > 0 && !applyAll ? "Save and next" : "Save reason"}</button>
+      </section>
+    </div>,
+    document.body,
+  );
+}
+
+/** The reasons as icon tiles, a note, and the pain warning: for a missed day and for skipping today. */
+export function MissedReasonPicker({ reason, note, onReason, onNote }: { reason: MissedReason | null; note: string; onReason: (reason: MissedReason) => void; onNote: (note: string) => void }) {
+  return <>
         <div className="missed-reasons" role="radiogroup" aria-label="Reason">
           {MISSED_REASONS.map((item) => {
             const Icon = REASON_ICONS[item.id];
             const picked = reason === item.id;
             return (
-              <button key={item.id} type="button" role="radio" aria-checked={picked} className={`missed-tile ${picked ? "picked" : ""}`} onClick={() => { setReason(item.id); setError(""); }}>
+              <button key={item.id} type="button" role="radio" aria-checked={picked} className={`missed-tile ${picked ? "picked" : ""}`} onClick={() => onReason(item.id)}>
                 <span className="missed-icon"><Icon aria-hidden="true" /></span>
                 <span className="missed-label">{item.label}</span>
                 {picked && <span className="missed-tick"><Check aria-hidden="true" /></span>}
@@ -77,14 +90,8 @@ export function MissedDayPrompt({ dates }: { dates: string[] }) {
         </div>
         <label className="missed-note">
           {reason === "other" ? "What happened? (required)" : "Anything to add? (optional)"}
-          <textarea rows={2} maxLength={300} value={note} onChange={(event) => setNote(event.target.value)} placeholder={reason === "sore" ? "Where does it hurt, and how much?" : "A short note for your trainer"} />
+          <textarea rows={2} maxLength={300} value={note} onChange={(event) => onNote(event.target.value)} placeholder={reason === "sore" ? "Where does it hurt, and how much?" : "A short note for your trainer"} />
         </label>
         {reason === "sore" && <p className="missed-safety">If pain is new, severe or getting worse, please see a health professional before training.</p>}
-        {more > 0 && <label className="missed-all"><input type="checkbox" checked={applyAll} onChange={(event) => setApplyAll(event.target.checked)} /> Same reason for all {dates.length} missed days</label>}
-        {error && <p className="missed-error" role="alert">{error}</p>}
-        <button type="button" className="button button-primary" disabled={saving || !reason} onClick={save}>{saving ? "Saving…" : more > 0 && !applyAll ? "Save and next" : "Save reason"}</button>
-      </section>
-    </div>,
-    document.body,
-  );
+  </>;
 }

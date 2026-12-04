@@ -7,10 +7,10 @@
 
 import type { RoziPlan } from "../../rozi-plan.ts";
 import type { DailyActivity, FocusArea } from "../../onboarding.ts";
-import type { TrainingGoal } from "../../types";
+import type { MissedReason, TrainingGoal } from "../../types";
 
 /** Every action Rozi can propose (Category B). Anything else is refused. */
-export const ACTION_TYPES = ["swap_exercise", "start_plan_today", "save_routine", "update_training_preferences", "log_body_weight", "log_water"] as const;
+export const ACTION_TYPES = ["swap_exercise", "start_plan_today", "save_routine", "update_training_preferences", "log_body_weight", "log_water", "skip_today"] as const;
 export type ActionType = typeof ACTION_TYPES[number];
 
 export const ACTION_STATUSES = ["awaiting_approval", "approved", "executing", "completed", "failed", "rejected", "expired", "cancelled"] as const;
@@ -32,7 +32,8 @@ export type ActionPayload =
   | { type: "save_routine"; name: string; exercises: Array<{ exerciseId: string; sets: number; reps: string }> }
   | { type: "update_training_preferences"; changes: PreferenceChanges }
   | { type: "log_body_weight"; date: string; kg: number }
-  | { type: "log_water"; date: string; ml: number };
+  | { type: "log_water"; date: string; ml: number }
+  | { type: "skip_today"; date: string; reason: MissedReason; note: string };
 
 /** What the card shows: a title, why Rozi suggests it, and each change in plain words. */
 export interface ActionSummary { title: string; why: string; changes: string[] }
