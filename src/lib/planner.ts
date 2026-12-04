@@ -319,6 +319,29 @@ function recoveryPlan(date: string, completed: WorkoutSession[], phase: Training
   };
 }
 
+/**
+ * The sessions to plan a FUTURE day from: what was logged, plus the training days from `today` up to that day, as if they
+ * happen as planned (2026-12-04). Without them tomorrow repeated today's workout, because today wasn't done yet. A day
+ * that was skipped, or holds your own routine, doesn't move the rotation on.
+ */
+export function withPlannedDaysBefore(input: PlanInput, today: string): WorkoutSession[] {
+  if (input.date <= today) return input.sessions;
+  const sessions = [...input.sessions];
+  for (let day = today; day < input.date; day = nextDay(day)) {
+    const saved = sessions.find((session) => session.date === day);
+    if (saved && saved.status !== "planned") continue;
+    const plan = saved?.plan.focus === "Your routine" ? saved.plan : generateWorkout({ ...input, date: day, sessions, checkIn: undefined });
+    if (plan) sessions.push({ id: `assumed-${day}`, date: day, status: "in_progress", plan, exerciseLogs: [] });
+  }
+  return sessions;
+}
+
+function nextDay(date: string): string {
+  const next = new Date(`${date}T12:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  return next.toISOString().slice(0, 10);
+}
+
 export function generateWorkout({ date, profile, sessions, checkIn, trainerRuleSettings, trainerRuleRevision = 1 }: PlanInput): WorkoutPlan | null {
   const settings = normalizeTrainerRuleSettings(trainerRuleSettings ?? DEFAULT_TRAINER_RULE_SETTINGS);
   profile = profileWithTrainerEquipment(profile, settings);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { deadliftAllowedForPlan, generateWorkout, hasDuplicateExerciseIds, preserveManualExerciseChoices, preserveOriginalPlan } from "./planner.ts";
+import { deadliftAllowedForPlan, generateWorkout, withPlannedDaysBefore, hasDuplicateExerciseIds, preserveManualExerciseChoices, preserveOriginalPlan } from "./planner.ts";
 import { EQUIPMENT_OPTIONS, getExerciseDefinition } from "./templates.ts";
 import { hasEquipmentFor, isDeadliftVariation } from "./exercise-library.ts";
 import { AUTO_PICK_BEGINNER_ONLY, BATCH_E_VIDEOS } from "./library-additions.ts";
@@ -332,4 +332,17 @@ test("batch E (2026-12-01): the planner picks the new exercises, within the pers
     }
   }
   for (const [key, ids] of picked) assert.ok([...ids].some((id) => batchE.has(id)), `${key}: no batch E exercise was ever picked`);
+});
+
+test("a future day assumes the training days before it happen: tomorrow is not today's workout again", () => {
+  // Tuesday, Thursday, Saturday. Today is Tuesday 2026-10-27, nothing logged yet.
+  const today = "2026-10-27";
+  const plan = (date: string, sessions: WorkoutSession[] = []) => generateWorkout({ date, profile, sessions: withPlannedDaysBefore({ date, profile, sessions }, today) })?.focus;
+  assert.equal(plan(today), "Foundation A");
+  assert.equal(plan("2026-10-29"), "Foundation B", "Thursday follows today's workout");
+  assert.equal(plan("2026-10-31"), generateWorkout({ date: "2026-10-31", profile, sessions: [session("2026-10-27"), session("2026-10-29", { plan: generateWorkout({ date: "2026-10-29", profile, sessions: [session("2026-10-27")] }) as WorkoutPlan })] })?.focus);
+  // Today skipped: the rotation does not move on.
+  assert.equal(plan("2026-10-29", [session(today, { status: "skipped" })]), "Foundation A");
+  // Done today: counted once, not twice.
+  assert.equal(plan("2026-10-29", [session(today)]), "Foundation B");
 });

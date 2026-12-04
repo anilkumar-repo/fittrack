@@ -50,4 +50,5 @@ export const ACTION_TYPE_LABEL: Record<string, string> = {
   update_training_preferences: "Plan settings",
   log_body_weight: "Body weight",
   log_water: "Water",
+  skip_today: "Skip today",
 };

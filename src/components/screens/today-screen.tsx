@@ -16,6 +16,8 @@ import { loadPostedDates } from "@/lib/feed-repository";
 import { Rozi, RoziEnergy } from "@/components/app/rozi";
 import { WorkoutCelebration } from "@/components/app/workout-celebration";
 import { WorkoutDone } from "@/components/app/workout-done";
+import { SkipTodaySheet } from "@/components/app/skip-today-sheet";
+import { missedReasonLabel, skipStreakNote } from "@/lib/missed-days";
 import { MuscleThumb } from "@/components/app/muscle-thumb";
 import { ExerciseGuideModal, toGuideExercise } from "@/components/app/exercise-guide-modal";
 import { haptic } from "@/lib/haptics";
@@ -75,6 +77,7 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
   /** True while a saved session is reopened to correct its entries. */
   const [editing, setEditing] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [skipping, setSkipping] = useState(false);
   // "Post to feed?" after a finished workout (signed in, last week only); which days are already posted.
   const [posting, setPosting] = useState(false);
   const [postedDates, setPostedDates] = useState<Set<string>>(new Set());
@@ -237,7 +240,8 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
   const openCheckIn = () => { setFormError(""); setFlowStep("checkin"); };
   const startButton = <button ref={watchStart} type="button" className="button button-primary live-next start-cta" onClick={openCheckIn}><span>Start workout</span><i><ArrowRight aria-hidden="true" /></i></button>;
   const isDone = todaySession?.status === "completed" && !editing;
-  const logging = Boolean(todaySession) && !preStart && !isDone;
+  const skipped = todaySession?.status === "skipped";
+  const logging = Boolean(todaySession) && !preStart && !isDone && !skipped;
   // Workout mode: while you're logging sets, the phone dock slides away (a small handle brings it back).
   const workoutMode = logging && displayFlowStep === "workout";
   // The approved live workout screen (phase 2): one exercise at a time. "Show all" falls back to the list.
@@ -358,7 +362,7 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
               {isFuture ? <div className="train-cta future-note">
                 <p>This workout is planned for <strong>{dateLabel(date)}</strong>. It opens for logging on that day, so it is saved on the right date.</p>
                 <button className="button button-primary" onClick={() => router.push(state.profile.trainingDays.includes(weekdayOf(currentDate)) ? "/today" : "/today?extra=1")}>Train today instead <Play aria-hidden="true" /></button>
-              </div> : startButton}
+              </div> : <>{startButton}{date === currentDate && <button type="button" className="text-button train-skip" onClick={() => setSkipping(true)}>Skip today</button>}</>}
             </div>
           </div>
 
@@ -418,6 +422,13 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
         </article>}
 
         {isDone && todaySession && doneMoment && <WorkoutCelebration session={todaySession} setsDone={setsDone} roziMood={doneMoment.mood} />}
+        {skipping && plan && <SkipTodaySheet date={date} session={todaySession} plan={plan} onClose={() => setSkipping(false)} />}
+        {skipped && todaySession && <article className="panel train-rest">
+          <Rozi mood="rest" size={150} />
+          <h3>{date === currentDate ? "Skipping today" : "Skipped"}</h3>
+          <p>{todaySession.missedReason ? `${missedReasonLabel(todaySession.missedReason.reason)}. ` : ""}{date === currentDate ? `${todaySession.plan.title.split(" · ")[0]} moves to your next training day.` : ""}{todaySession.missedReason && date === currentDate ? ` ${skipStreakNote(todaySession.missedReason.reason)}` : ""}</p>
+          {date === currentDate && <button type="button" className="button button-subtle" onClick={() => void upsertSession({ ...todaySession, status: "planned", missedReason: undefined })}>Train after all <Play aria-hidden="true" /></button>}
+        </article>}
         {isDone && todaySession && doneMoment && <>
           <WorkoutDone session={todaySession} moment={doneMoment} streak={doneStreak} setsDone={setsDone}
             post={isDemo || !browserClient || !canPostDate(todaySession.date, currentDate) ? null : postedDates.has(todaySession.date) ? "posted" : "open"}
