@@ -87,7 +87,8 @@ export function buildStreakTimeline(profile: Pick<Profile, "trainingDays" | "tra
       }
       days[date] = "done";
       best = Math.max(best, current);
-    } else if (planned(date) && date < today) {
+    } else if (planned(date) && (date < today || reasons.has(date))) {
+      // Today counts too once the person has skipped it with a reason ("Skip today"); "Train after all" clears it.
       const reason = reasons.get(date);
       if (reason && PAUSE_REASONS.has(reason)) days[date] = "paused";
       else {
