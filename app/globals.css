@@ -2751,6 +2751,8 @@ html:not(.scroll-locked), html:not(.scroll-locked) body { overflow-x: clip; }
 .pro-kind-menu small { color: var(--muted); font-size: var(--text-sm); }
 .pro-kind-remove b, .pro-kind-remove strong { color: var(--danger); }
 .pro-set-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.pro-set input[aria-invalid="true"] { border-color: var(--danger); color: var(--danger-ink); }
+.pro-set-problem { grid-column: 1 / -1; margin: 0; color: var(--danger-ink); font-size: var(--text-md); font-weight: 600; }
 @media (max-width: 380px) { .pro-set-head, .pro-set { grid-template-columns: 38px minmax(0, 1fr) 66px 54px 40px; gap: 4px; } }
 
 .plates-sheet { display: grid; gap: 12px; }

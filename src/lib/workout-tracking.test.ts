@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { generateWorkout } from "./planner.ts";
 import type { CheckIn, ExerciseLog, Profile, SessionStatus, WorkoutReview, WorkoutSession } from "./types.ts";
-import { canReadWorkoutData, canWriteWorkoutData, createExerciseLog, createInFlightDeduper, normalizeWorkoutSession, persistWorkoutSession, retrieveWorkoutSessions, validateWorkoutSession, type WorkoutActor, type WorkoutPersistencePort } from "./workout-tracking.ts";
+import { canReadWorkoutData, canWriteWorkoutData, createExerciseLog, createInFlightDeduper, normalizeWorkoutSession, persistWorkoutSession, retrieveWorkoutSessions, setEntryProblem, validateWorkoutSession, type WorkoutActor, type WorkoutPersistencePort } from "./workout-tracking.ts";
 
 const profile: Profile = {
   id: "client-1", displayName: "Maya", experience: "beginner", sessionsPerWeek: 3,
@@ -159,11 +159,24 @@ test("validates set completion, completed-session review, and bounds", () => {
   invalid.review = undefined;
   invalid.exerciseLogs[0].sets[0] = { ...invalid.exerciseLogs[0].sets[0], actualReps: 0 };
   const errors = validateWorkoutSession(invalid);
-  assert.ok(errors.some((error) => error.includes("actual reps")));
+  assert.ok(errors.some((error) => error.includes("reps must be")));
   assert.ok(errors.some((error) => error.includes("post-workout review")));
 
   const valid = completedSession();
   assert.deepEqual(validateWorkoutSession(valid), []);
+});
+
+test("a typo in weight or reps is caught per set, and the save error names the exercise", () => {
+  assert.equal(setEntryProblem({ actualReps: 8, loadKg: 80 }), null);
+  assert.equal(setEntryProblem({ actualReps: 8, loadKg: null }), null);
+  assert.match(setEntryProblem({ actualReps: 8, loadKg: -5 }) ?? "", /weight must be between 0 and 2000 kg/);
+  assert.match(setEntryProblem({ actualReps: 8, loadKg: 2500 }) ?? "", /weight/);
+  assert.match(setEntryProblem({ actualReps: 0, loadKg: 20 }) ?? "", /reps/);
+  assert.match(setEntryProblem({ actualReps: 8.5, loadKg: 20 }) ?? "", /reps/);
+  const typo = completedSession();
+  typo.exerciseLogs[0].sets[0] = { ...typo.exerciseLogs[0].sets[0], loadKg: 2500 };
+  const name = typo.plan.exercises.find((exercise) => exercise.id === typo.exerciseLogs[0].exerciseId)?.name ?? "";
+  assert.ok(name && validateWorkoutSession(typo).some((error) => error.startsWith(`${name}, set 1: weight`)), "uses the exercise name, not its ID");
 });
 
 test("only the owner and an explicitly linked trainer may read, and only the owner may save", () => {

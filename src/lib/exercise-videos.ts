@@ -30,7 +30,6 @@ export const EXERCISE_VIDEO_SIDES: Record<string, string> = {
   cable_lateral_raise: "mf",
   cable_one_arm_curl: "mf",
   cable_rear_delt_fly: "mf",
-  calf_raise: "mf",
   captains_chair_leg_raise: "mf",
   chest_dip: "mf",
   chest_row: "mf",

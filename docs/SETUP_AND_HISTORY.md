@@ -4149,3 +4149,27 @@ The owner's Friday and Saturday both showed Push A.
 - **Checked:** type check, lint, tests (1 new for the milestone), build; browser with sample data in dark and light: December (today, flag on Dec 7),
   November (repaired, paused, done, rest), and tapping a stone. **Not checked:** a signed-in account, a month with an unrepaired missed day on screen,
   small phones under 375 px wide.
+
+### 2026-12-04 — Fixes from the persona test (5 bugs)
+Found in the phone-size persona test (report: `test-report/REPORT.md`, outside the repo).
+- **Weight and reps typos are caught on the set.** -5 kg or 2500 kg used to be ticked and saved; only "Save my session" complained,
+  after the whole workout, with the exercise ID (`barbell_bench, set 2: …`). New `setEntryProblem()` in `workout-tracking.ts` (the same
+  0–2000 kg and 1–1000 reps rules) is used by both the logger and `validateWorkoutSession`. The logger marks the field (`aria-invalid`),
+  shows "Set 2: weight must be between 0 and 2000 kg." under the set (`.pro-set-problem`, `role="alert"`) and won't tick it.
+  Save errors now name the exercise ("Barbell bench press, set 2: …").
+- **Setup answers survive the email step.** They were saved only when the 6-digit code was checked, so a reload while reading the email,
+  or opening the email's link (a fresh load at `/auth/callback`), lost all 22 answers. `SignInForm`'s `beforeVerify` is now `beforeSignIn`
+  and also runs as soon as the code is sent (`stageOnboarding` keeps the answers on this device). After a reload the person lands in the
+  app with their plan and can sign in from "Sign in"; sign-in picks the answers up as before.
+- **Standing calf raise no longer shows a machine.** Its video and picture were "Lever Standing Calf Raise" (a machine) for a
+  wall-or-step move. The pack has no bodyweight version, so, like the earlier near-misses, it has no video now and shows the calves
+  figure: removed from `scripts/exercise-videos/map.json` and `src/lib/exercise-videos.ts`; the four files went to the Trash.
+- **Skipping today counts on the streak.** `buildStreakTimeline` treated a skipped today as "today" ("Foundation A keeps the trail going"),
+  while the skip screen said it counts as a missed day. A planned day with a missed reason now counts as missed (or paused for unwell,
+  sore, travel) even when it is today, so the repair card shows at once. "Train after all" clears the reason and brings today back.
+- **Coach review header.** "0 of 0 workouts in 3 weeks · effort 5/10" right after a workout: the counts left today out but the effort
+  included it. Today now counts in both once its workout is finished; an unfinished today still doesn't count against anyone.
+- **Checked:** type check, lint (no new warnings), 502 tests (3 new: set check, streak skip today, coach count). Browser with sample data:
+  2500 kg flagged and the tick refused, fixed to 80 and ticked; skip today → streak "Missed" and repair card; Train after all + workout →
+  "3 of 3 workouts"; standing calf raise shows the calves figure. **Not checked:** sending a real email code (needs a real inbox), so the
+  new early save was checked by reading the code only; pounds users see the limit in kg ("2000 kg").

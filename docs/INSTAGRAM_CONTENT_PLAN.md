@@ -3,6 +3,49 @@
 Started 2026-12-01. One Instagram account for RozFit, with Rozi (the mascot) as its face. This file is the plan and the
 working rules; update it when the plan changes.
 
+## Phase: pre-launch (from 2026-12-04 until the owner says the app is public)
+
+- **App status:** private testing only. Stage 1: owner and friends. Stage 2: 10–15 testers (Google Play's closed test needs at
+  least 12 testers opted in for 14 days in a row for new personal developer accounts; check the Play Console for the current rule).
+  Public launch on the App Store and Google Play planned for about February.
+- **Message:** "RozFit is coming soon. Meet Rozi. Follow to be first." Never "start today" or a download link until launch.
+  Add "join the waitlist" once a waitlist page exists (it needs a line in the privacy policy).
+- **Channels:** Instagram, and every reel also as a YouTube Short (same 1080×1920 file). Optional: a short "building RozFit"
+  YouTube video every couple of weeks.
+- **Mix in pre-launch:** Rozi and fitness tips (reason to follow), app sneak peeks, behind the scenes, and a countdown in the last weeks.
+
+## Storytelling strategy (set by the owner, 2026-12-04)
+
+Authentic, impactful communication. Every post is one of three stories, opens with one hook, and ties back at the end.
+
+**The three stories**
+
+| Story | What it shows | RozFit example |
+|---|---|---|
+| **Problem** | A real struggle the viewer feels, before any app appears | Walking into a gym, not knowing what to do, and walking out |
+| **Solution** | How RozFit and Rozi take that struggle away | Today's plan ready, every move shown, one-tap tracking (Reel 1) |
+| **Victory** | The win after showing up: small, believable, earned | "15 in a row", the first push-up from the floor, a missed day repaired |
+
+Run them as a set (problem → solution → victory) so each story points to the next.
+
+**Hooks (the first line or first second)**
+
+| Hook | RozFit example |
+|---|---|
+| Short story | "Day 1. I opened the gym door, looked around, and went home." |
+| Startling statement | Only true, checkable facts (no invented numbers): "Most people quit not from laziness, but from not knowing what to do." |
+| Rhetorical question | "Ever paid for a gym and used it twice?" |
+| Short, powerful quote | Our own line ("Small steps. Every day.") or a correctly credited one. Never a made-up attribution. |
+| One word, a theme | "Start." · "Show up." · "Again." |
+| A meaningful date | Jan 1 resolutions, the launch countdown (about Feb 2027), Day 1 vs Day 30 |
+| Imagine… | "Imagine opening your phone and today's workout is already waiting." |
+
+**Tie back.** The ending returns to the opening: the person who walked out of the gym walks back in, the word "Start." comes
+back as "Started.", the date counts down one day closer.
+
+**Authentic means:** real app screens, real feelings, no fake results or before/after claims, sample data clearly made up
+("Maya"). The owner's own story ("why I built RozFit") is the most authentic problem story we have.
+
 ## The working rule (every post)
 
 1. **Discuss first.** For each post or reel: idea, hook (first second), script or beats, length, music mood, and the
@@ -66,14 +109,16 @@ Content mix: ~40% workouts and form, ~30% Rozi motivation and mood, ~15% educati
 
 ## How videos are made (Claude's toolkit)
 
-- **Motion graphics engine:** Remotion (React → video), rendered locally. Installed in `~/Downloads/Shorts/rozi-studio`
+- **Motion graphics engine:** Remotion (React → video), rendered locally. Installed in `~/Downloads/EDITS/rozi-studio`
   (Remotion 4.0.544, pinned; see its README). This gives real animation, not slides:
   squash-and-stretch bounces, blinks, follow-through, camera push-ins, particles, kinetic typography timed to the beat,
   transitions with matching sound effects. Everything is code, so a series keeps one consistent style and a new
   episode is mostly new text and assets.
-- **ffmpeg** (`~/Downloads/Shorts/tools/bin`) for cutting, scaling, audio mix and final encode.
-- **Whisper** (`~/Downloads/Shorts/tools/src/mlx_whisper`) for captions from any voice-over.
-- **Sound effects:** `~/Downloads/Shorts/tools/sfx` (whooshes, impacts, clicks, risers). Add cute pops/boings.
+- **Finals:** every approved reel/post (video, cover, caption) is saved in `~/Downloads/I-Y-Posts`, named `YYYY-MM-DD Reel N - Title`. Working files (drafts, previews, check stills) are cleared after final approval.
+- **Screen captures:** `rozi-studio/scripts/capture/` drives the local app with sample data ("Maya") at 3× phone size. Music beds: `rozi-studio/scripts/soft-music.py` (made from scratch, royalty-free).
+- **ffmpeg** (`~/Downloads/EDITS/tools/bin`) for cutting, scaling, audio mix and final encode.
+- **Whisper** (`~/Downloads/EDITS/tools/src/mlx_whisper`) for captions from any voice-over.
+- **Sound effects:** `~/Downloads/EDITS/tools/sfx` (whooshes, impacts, clicks, risers). Add cute pops/boings.
 - **Edits app** (connected): for final touches or when the owner wants to edit by hand.
 - **Exercise videos:** the licensed pack (also in the app). Check the licence allows social media use before
   Move of the Week / Quick Workout go out.
@@ -90,7 +135,7 @@ tool (Kling, Runway, Sora, Veo) with prompts Claude writes, then Claude edits th
 - [ ] Rozi in layers for "rigged" animation: body, eyes open, eyes closed, 3–4 mouths (smile, open, O, laugh), left and
       right arm, headband. Lets Rozi blink and "talk".
 - [ ] Rozi voice (optional): a cute character voice made with a TTS tool the owner chooses, or no voice + captions.
-- [ ] Royalty-free music tracks (upbeat, cheerful, chill) — a small library in `~/Downloads/Shorts/Music`.
+- [ ] Royalty-free music tracks (upbeat, cheerful, chill) — a small library in `~/Downloads/EDITS/Music`.
 - [ ] Brand fonts (same as the app).
 - [ ] App screen recordings for Inside RozFit (phone, 1080×1920 or higher).
 - [ ] Exercise video licence confirmed for social posting.
@@ -99,4 +144,12 @@ tool (Kling, Runway, Sora, Veo) with prompts Claude writes, then Claude edits th
 
 | Date | Day | Series | Title | Status |
 |---|---|---|---|---|
-| | | | | |
+| 2026-12-04 | Fri | Launch | Post 1: "Meet Rozi" carousel (docs/instagram/01-02-launch-intro.md) | Concept, waiting for go |
+| 2026-12-05 | Sat | Inside RozFit | Reel 1: "Inside RozFit in 28 seconds" | Approved 2026-12-04. Final, cover and caption in `~/Downloads/I-Y-Posts` |
+| 2026-12-07 | Mon | Move of the Week | Reel: Goblet squat, done right (solution, rhetorical question). Plan: `docs/instagram/03-week-2026-12-07.md` | Planned, waiting for go |
+| 2026-12-08 | Tue | Rozi Mood | Reel: Day 1 at the gym door (problem, short story) | Planned, needs 1 new pose |
+| 2026-12-09 | Wed | Learn in 30 s | Carousel: Motivation isn't the problem (problem → solution, startling statement) | Planned, waiting for go |
+| 2026-12-10 | Thu | Rozi's Quick Workout | Reel: Your 10-minute Day 1, at home (solution, imagine) | Planned, waiting for go |
+| 2026-12-11 | Fri | Rozi vs Excuses | Reel: "I'll start Monday" (victory, meaningful date) | Planned, waiting for go |
+| 2026-12-12 | Sat | Behind the scenes | Reel: Why I built RozFit (owner's story) | Needs the owner's answers |
+| 2026-12-13 | Sun | Weekly check-in | Stories: poll, quiz, question box, teaser | Planned, waiting for go |

@@ -68,6 +68,15 @@ test("missing for illness, soreness or travel pauses the streak instead of break
   assert.equal(busy.days["2026-11-04"], "missed");
 });
 
+test("skipping today counts today as missed (or paused), not as today's workout still to do", () => {
+  const skipped = buildStreakTimeline(profile, [done("2026-11-02"), missed("2026-11-04", "busy")], "2026-11-04");
+  assert.equal(skipped.days["2026-11-04"], "missed");
+  assert.equal(skipped.current, 0);
+  assert.deepEqual(skipped.repair, { lostStreak: 1, deadline: "2026-11-11" });
+  assert.equal(buildStreakTimeline(profile, [done("2026-11-02"), missed("2026-11-04", "unwell")], "2026-11-04").days["2026-11-04"], "paused");
+  assert.equal(buildStreakTimeline(profile, [done("2026-11-02")], "2026-11-04").days["2026-11-04"], "today");
+});
+
 test("calendar grid starts on Monday and the week strip covers Monday to Sunday", () => {
   const grid = monthGrid(2026, 11);
   assert.equal(grid[0][6], "2026-11-01"); // 1 November 2026 is a Sunday

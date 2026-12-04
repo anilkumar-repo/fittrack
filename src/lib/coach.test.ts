@@ -30,6 +30,17 @@ function day(date: string, extra: Extra = {}): WorkoutSession {
 
 const kinds = (sessions: WorkoutSession[], who: Profile = profile) => weeklyReview({ profile: who, sessions, today: TODAY }).suggestions.map((item) => item.kind);
 
+test("the header counts today's finished workout, so day one reads 1 of 1, not 0 of 0", () => {
+  const fresh = { ...profile, trainingStartDate: TODAY } as Profile;
+  const first = weeklyReview({ profile: fresh, sessions: [day(TODAY, { review: { effort: 5 } })], today: TODAY });
+  assert.equal(first.done, 1);
+  assert.equal(first.planned, 1);
+  assert.equal(first.averageEffort, 5);
+  const notYet = weeklyReview({ profile: fresh, sessions: [], today: TODAY });
+  assert.equal(notYet.done, 0);
+  assert.equal(notYet.planned, 0, "an unfinished today is not counted against anyone");
+});
+
 test("a calm, steady month: nothing to change", () => {
   const sessions = ["2026-11-02", "2026-11-04", "2026-11-06", "2026-11-09", "2026-11-11", "2026-11-13", "2026-11-16", "2026-11-18", "2026-11-20", "2026-11-23"].map((date, index) => day(date, { review: { effort: 7 }, load: 20 + index * 2.5 }));
   const review = weeklyReview({ profile, sessions, today: TODAY });

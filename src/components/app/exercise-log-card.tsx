@@ -12,7 +12,7 @@ import { useFitTrack } from "./fit-track-provider";
 import { MuscleThumb } from "./muscle-thumb";
 import { describeLastPerformance, displayToKg, formatWeight, kgToDisplay, lastLoadKg, type LastPerformance, type WeightUnit } from "@/lib/logging";
 import type { ExerciseDefinition, ExerciseLog } from "@/lib/types";
-import { statusForSets } from "@/lib/workout-tracking";
+import { setEntryProblem, statusForSets } from "@/lib/workout-tracking";
 import { formatAmount, trackingOf, UNIT_HEADING, UNIT_WORD, usesLoad } from "@/lib/tracking";
 
 interface ExerciseLogCardProps {
@@ -124,6 +124,8 @@ export function ExerciseLogCard({ exercise, index, count, log, substitutedForNam
           const kind = setKind(set);
           const previous = last?.sets[setIndex] ?? null;
           const planned = set.plannedReps ?? log.plannedReps;
+          // A typo (-5 kg, 2500 kg) is flagged as it is typed and can't be ticked, instead of failing the whole save later.
+          const problem = setEntryProblem(set);
           return (
             <div key={setIndex} className={`pro-set ${set.completed ? "done" : ""} kind-${kind}`} role="row">
               <span className="pro-set-cell">
@@ -141,17 +143,18 @@ export function ExerciseLogCard({ exercise, index, count, log, substitutedForNam
                 {previous ? `${previous.loadKg && showLoad ? `${kgToDisplay(previous.loadKg, unit)} × ` : ""}${showDistance && previous.distanceKm ? `${previous.distanceKm} km · ` : ""}${previous.reps}` : "—"}
               </button>
               {showLoad ? <input aria-label={`${exercise.name} set ${labels[setIndex]} weight in ${unit === "lb" ? "pounds" : "kilograms"}`} type="number" inputMode="decimal" min="0" max={unit === "lb" ? 4400 : 2000} step="0.5"
-                placeholder={previous?.loadKg ? String(kgToDisplay(previous.loadKg, unit)) : hintLoad === null ? "—" : String(kgToDisplay(hintLoad, unit))} value={set.loadKg === null ? "" : kgToDisplay(set.loadKg, unit)} disabled={skipped}
+                placeholder={previous?.loadKg ? String(kgToDisplay(previous.loadKg, unit)) : hintLoad === null ? "—" : String(kgToDisplay(hintLoad, unit))} value={set.loadKg === null ? "" : kgToDisplay(set.loadKg, unit)} disabled={skipped} aria-invalid={problem?.startsWith("weight") || undefined}
                 onChange={(event) => updateSet(setIndex, (item) => ({ ...item, loadKg: event.target.value === "" ? null : displayToKg(Number(event.target.value), unit) }))} />
                 : showDistance ? <input aria-label={`${exercise.name} set ${labels[setIndex]} distance in kilometres`} type="number" inputMode="decimal" min="0" max="1000" step="0.1"
                   placeholder={previous?.distanceKm ? String(previous.distanceKm) : "km"} value={set.distanceKm ?? ""} disabled={skipped}
                   onChange={(event) => updateSet(setIndex, (item) => ({ ...item, distanceKm: event.target.value === "" ? null : Math.round(Number(event.target.value) * 100) / 100 }))} />
                   : <span className="pro-set-empty" aria-hidden="true">—</span>}
-              <input aria-label={`${exercise.name} set ${labels[setIndex]} ${UNIT_WORD[counted]}`} type="number" inputMode="numeric" min="1" max="1000" placeholder={planned ? String(planned) : "—"} value={set.actualReps ?? ""} disabled={skipped}
+              <input aria-label={`${exercise.name} set ${labels[setIndex]} ${UNIT_WORD[counted]}`} type="number" inputMode="numeric" min="1" max="1000" placeholder={planned ? String(planned) : "—"} value={set.actualReps ?? ""} disabled={skipped} aria-invalid={problem?.startsWith("reps") || undefined}
                 onChange={(event) => updateSet(setIndex, (item) => ({ ...item, actualReps: event.target.value === "" ? null : Number(event.target.value), completed: event.target.value === "" ? false : item.completed }))} />
               <button type="button" className="pro-tick" aria-pressed={set.completed} disabled={skipped} aria-label={`Mark ${exercise.name} set ${labels[setIndex]} ${set.completed ? "not done" : "done"}`}
                 onClick={() => {
                   const checked = !set.completed;
+                  if (checked && problem) return;
                   // Ticking an empty row takes the numbers shown in grey (planned reps, last weight).
                   const fallbackLoad = previous?.loadKg ?? hintLoad;
                   updateSet(setIndex, (item, current) => ({ ...item, completed: checked,
@@ -159,6 +162,7 @@ export function ExerciseLogCard({ exercise, index, count, log, substitutedForNam
                     loadKg: checked && showLoad && item.loadKg === null && kind !== "warmup" ? fallbackLoad : item.loadKg }));
                   if (checked) onSetCompleted();
                 }}><Check aria-hidden="true" /></button>
+              {problem && <p className="pro-set-problem" role="alert">Set {labels[setIndex]}: {problem}</p>}
             </div>
           );
         })}
