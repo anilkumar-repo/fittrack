@@ -94,8 +94,11 @@ export function weeklyReview({ profile, sessions, today }: ReviewInput): CoachRe
   const real = sessions.filter((session) => !session.sampleData && session.date <= today);
   const completed = real.filter((session) => session.status === "completed").sort((a, b) => b.date.localeCompare(a.date));
   const since = (days: number) => shiftDate(today, -days);
-  const done = completed.filter((session) => session.date >= since(21) && session.date < today).length;
-  const planned = plannedDays(profile, since(21), today);
+  // Today counts once its workout is finished (the effort below already includes it), so the header never reads
+  // "0 of 0 workouts · effort 5/10" right after a workout. An unfinished today is not counted against anyone.
+  const doneToday = completed.some((session) => session.date === today);
+  const done = completed.filter((session) => session.date >= since(21) && session.date <= today).length;
+  const planned = plannedDays(profile, since(21), today) + (doneToday && profile.trainingDays.includes(weekdayOf(today)) && today >= profile.trainingStartDate ? 1 : 0);
   const recentEfforts = completed.slice(0, 3).map((session) => session.review?.effort).filter((value): value is number => typeof value === "number");
   const effort = average(recentEfforts);
   const review: CoachReview = { week, suggestions: [], done, planned, averageEffort: effort === null ? null : round1(effort) };

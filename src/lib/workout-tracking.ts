@@ -44,6 +44,14 @@ export function statusForSets(sets: ExerciseLog["sets"]): ExerciseStatus {
   return completed === sets.length ? "completed" : "partial";
 }
 
+/** What is wrong with the reps or weight typed into one set, in words for the person, or null. The logger checks this
+ *  when a set is ticked, so a typo is caught there and not only when the whole session is saved. */
+export function setEntryProblem(set: { actualReps: number | null; loadKg: number | null }): string | null {
+  if (set.loadKg !== null && (!Number.isFinite(set.loadKg) || set.loadKg < 0 || set.loadKg > 2000)) return "weight must be between 0 and 2000 kg.";
+  if (set.actualReps !== null && (!Number.isInteger(set.actualReps) || set.actualReps < 1 || set.actualReps > 1000)) return "reps must be a whole number from 1 to 1000.";
+  return null;
+}
+
 export function validateWorkoutSession(session: WorkoutSession): string[] {
   const errors: string[] = [];
   if (!/^\d{4}-\d{2}-\d{2}$/.test(session.date) || Number.isNaN(Date.parse(`${session.date}T12:00:00Z`))) errors.push("Choose a valid workout date.");
@@ -57,6 +65,8 @@ export function validateWorkoutSession(session: WorkoutSession): string[] {
   if (session.checkIn && !(session.status === "in_progress" || session.status === "completed")) errors.push(...validateCheckIn(session.checkIn));
 
   const expectedIds = new Set(planExercises.map((exercise) => exercise.id));
+  // People read these messages, so they name the exercise, not its ID.
+  const nameOf = (id: string) => planExercises.find((exercise) => exercise.id === id)?.name ?? id;
   const loggedIds = new Set<string>();
   if (!Array.isArray(session.exerciseLogs)) errors.push("Exercise logs must be a list.");
   else {
@@ -64,23 +74,23 @@ export function validateWorkoutSession(session: WorkoutSession): string[] {
       if (!expectedIds.has(log.exerciseId)) errors.push(`Exercise ${log.exerciseId} is not part of this workout plan.`);
       if (loggedIds.has(log.exerciseId)) errors.push(`Exercise ${log.exerciseId} is logged more than once.`);
       loggedIds.add(log.exerciseId);
-      if (!Number.isInteger(log.plannedSets) || log.plannedSets < 1 || log.plannedSets > 20) errors.push(`${log.exerciseId}: planned sets must be between 1 and 20.`);
-      if (!Number.isInteger(log.plannedReps) || log.plannedReps < 1 || log.plannedReps > 1000) errors.push(`${log.exerciseId}: planned reps must be between 1 and 1000.`);
-      if (typeof log.notes !== "string" || log.notes.length > NOTE_LIMIT) errors.push(`${log.exerciseId}: exercise notes must be at most ${NOTE_LIMIT} characters.`);
-      if (typeof log.substitutionName !== "string" || log.substitutionName.length > 120) errors.push(`${log.exerciseId}: substitution name must be at most 120 characters.`);
-      if (!(log.formQuality === "not_rated" || log.formQuality === "sound" || log.formQuality === "needs_practice")) errors.push(`${log.exerciseId}: choose a valid form rating.`);
-      if (!Array.isArray(log.sets) || log.sets.length > 30) errors.push(`${log.exerciseId}: log at most 30 sets.`);
+      if (!Number.isInteger(log.plannedSets) || log.plannedSets < 1 || log.plannedSets > 20) errors.push(`${nameOf(log.exerciseId)}: planned sets must be between 1 and 20.`);
+      if (!Number.isInteger(log.plannedReps) || log.plannedReps < 1 || log.plannedReps > 1000) errors.push(`${nameOf(log.exerciseId)}: planned reps must be between 1 and 1000.`);
+      if (typeof log.notes !== "string" || log.notes.length > NOTE_LIMIT) errors.push(`${nameOf(log.exerciseId)}: exercise notes must be at most ${NOTE_LIMIT} characters.`);
+      if (typeof log.substitutionName !== "string" || log.substitutionName.length > 120) errors.push(`${nameOf(log.exerciseId)}: substitution name must be at most 120 characters.`);
+      if (!(log.formQuality === "not_rated" || log.formQuality === "sound" || log.formQuality === "needs_practice")) errors.push(`${nameOf(log.exerciseId)}: choose a valid form rating.`);
+      if (!Array.isArray(log.sets) || log.sets.length > 30) errors.push(`${nameOf(log.exerciseId)}: log at most 30 sets.`);
       else {
         for (const [index, set] of log.sets.entries()) {
-          if (set.plannedReps !== null && (!Number.isInteger(set.plannedReps) || set.plannedReps < 1 || set.plannedReps > 1000)) errors.push(`${log.exerciseId}, set ${index + 1}: planned reps are invalid.`);
-          if (set.actualReps !== null && (!Number.isInteger(set.actualReps) || set.actualReps < 1 || set.actualReps > 1000)) errors.push(`${log.exerciseId}, set ${index + 1}: actual reps must be between 1 and 1000.`);
-          if (set.loadKg !== null && (!Number.isFinite(set.loadKg) || set.loadKg < 0 || set.loadKg > 2000)) errors.push(`${log.exerciseId}, set ${index + 1}: weight must be between 0 and 2000 kg.`);
-          if (set.distanceKm !== undefined && set.distanceKm !== null && (!Number.isFinite(set.distanceKm) || set.distanceKm < 0 || set.distanceKm > 1000)) errors.push(`${log.exerciseId}, set ${index + 1}: distance must be between 0 and 1000 km.`);
-          if (set.completed && set.actualReps === null) errors.push(`${log.exerciseId}, set ${index + 1}: enter actual reps before marking the set complete.`);
-          if (log.status === "skipped" && set.completed) errors.push(`${log.exerciseId}: a skipped exercise cannot contain completed sets.`);
+          if (set.plannedReps !== null && (!Number.isInteger(set.plannedReps) || set.plannedReps < 1 || set.plannedReps > 1000)) errors.push(`${nameOf(log.exerciseId)}, set ${index + 1}: planned reps are invalid.`);
+          const problem = setEntryProblem(set);
+          if (problem) errors.push(`${nameOf(log.exerciseId)}, set ${index + 1}: ${problem}`);
+          if (set.distanceKm !== undefined && set.distanceKm !== null && (!Number.isFinite(set.distanceKm) || set.distanceKm < 0 || set.distanceKm > 1000)) errors.push(`${nameOf(log.exerciseId)}, set ${index + 1}: distance must be between 0 and 1000 km.`);
+          if (set.completed && set.actualReps === null) errors.push(`${nameOf(log.exerciseId)}, set ${index + 1}: enter actual reps before marking the set complete.`);
+          if (log.status === "skipped" && set.completed) errors.push(`${nameOf(log.exerciseId)}: a skipped exercise cannot contain completed sets.`);
         }
       }
-      if (log.status !== "skipped" && Array.isArray(log.sets) && log.status !== statusForSets(log.sets)) errors.push(`${log.exerciseId}: exercise status does not match its completed sets.`);
+      if (log.status !== "skipped" && Array.isArray(log.sets) && log.status !== statusForSets(log.sets)) errors.push(`${nameOf(log.exerciseId)}: exercise status does not match its completed sets.`);
     }
     if (session.status !== "planned" && expectedIds.size !== loggedIds.size) errors.push("Save a log for every exercise in this workout.");
   }

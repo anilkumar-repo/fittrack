@@ -472,7 +472,7 @@ export function Welcome() {
           <Rozi mood="signin" size={120} className="onb-account-rozi" />
           <WriteTitle>Save your plan{name.trim() ? `, ${name.trim()}` : ""}</WriteTitle>
           <p className="onb-lead">Enter your email and we’ll send a 6-digit code. No password. Your plan, streak and progress stay safe on any phone, and you can add friends.</p>
-          <div className="onb-sign-in"><SignInForm beforeVerify={() => { rememberFirstDay(); stageOnboarding(answers(), bodyStats.weightKg); }} /></div>
+          <div className="onb-sign-in"><SignInForm beforeSignIn={() => { rememberFirstDay(); stageOnboarding(answers(), bodyStats.weightKg); }} /></div>
         </>}
 
         {step !== "account" && step !== "reminders" && <button className="button button-primary onb-cta live-next" disabled={!canContinue}><span>{step === "program" ? (QUESTIONS.includes("account") ? "Save my program" : "Start my plan") : position === QUESTIONS.length - 1 ? "Start my plan" : "Continue"}</span><i><ArrowRight aria-hidden="true" /></i></button>}

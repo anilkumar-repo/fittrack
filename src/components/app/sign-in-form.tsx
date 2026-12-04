@@ -8,9 +8,10 @@ const RESEND_SECONDS = 60;
 /**
  * Email sign-in with a one-time code typed into the app. The email also carries a link as a backup.
  * A code works inside the installed Home Screen app on iPhone, where a link would open Safari instead.
- * `beforeVerify` runs just before the code is checked (the welcome steps save their answers there).
+ * `beforeSignIn` runs once the code is sent and again just before it is checked: the welcome steps save their answers
+ * there, so a reload while the person reads the email, or the email's link opening the app fresh, doesn't lose them.
  */
-export function SignInForm({ beforeVerify, intro }: { beforeVerify?: () => void; intro?: string } = {}) {
+export function SignInForm({ beforeSignIn, intro }: { beforeSignIn?: () => void; intro?: string } = {}) {
   const { browserClient } = useFitTrack();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -38,6 +39,7 @@ export function SignInForm({ beforeVerify, intro }: { beforeVerify?: () => void;
       setError(/error sending/i.test(sendError.message) ? "We can’t send emails right now. It’s a problem on our side, so please try again later." : sendError.message);
       return;
     }
+    beforeSignIn?.();
     setSentTo(address);
     setCode("");
     setWait(RESEND_SECONDS);
@@ -51,7 +53,7 @@ export function SignInForm({ beforeVerify, intro }: { beforeVerify?: () => void;
     if (token.length < 6) { setError("Enter the code from the email."); return; }
     setBusy(true);
     setError("");
-    beforeVerify?.();
+    beforeSignIn?.();
     const { error: verifyError } = await browserClient.auth.verifyOtp({ email: sentTo, token, type: "email" });
     setBusy(false);
     // On success the account loads and this screen is replaced, so there is nothing more to do here.
