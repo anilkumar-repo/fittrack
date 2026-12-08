@@ -4173,3 +4173,19 @@ Found in the phone-size persona test (report: `test-report/REPORT.md`, outside t
   2500 kg flagged and the tick refused, fixed to 80 and ticked; skip today → streak "Missed" and repair card; Train after all + workout →
   "3 of 3 workouts"; standing calf raise shows the calves figure. **Not checked:** sending a real email code (needs a real inbox), so the
   new early save was checked by reading the code only; pounds users see the limit in kg ("2000 kg").
+
+### 2026-12-08 — Workout-done popup: notebook design; history sheet button overlap
+- **Notebook popup.** The owner picked the "notebook" look from 8 samples, then 2. `WorkoutCelebration` now shows a spiral planner
+  page (`.celebrate-card.notebook`, `.nb-*` in `app/globals.css`): Rozi pointing at a hand-circled "15 day streak! 🔥" that still
+  counts up, the title and line as before ("Streak repaired!", "A streak is born!"…), a ticked list (Workout done · New best on N lifts
+  when there are records · Streak saved / started / kept going) and a yellow sticky note with the repairs left. The week checks,
+  moves/sets/minutes, recap and both buttons are unchanged below the page. New picture `public/rozi/point.webp` (480 px, from the
+  owner's "Playful Orange Mascot Pointing.png"). The `roziMood` prop is kept for `today-screen.tsx` but no longer used. The old
+  `.celebrate-burst` / `.celebrate-rozi` / `.celebrate-streak` styles stay because the level-change popup still uses them.
+  Handwriting uses system fonts (Marker Felt / Chalkboard SE on Apple, Segoe Print on Windows, the phone's cursive font on Android),
+  so no font download.
+- **History sheet overlap.** "Close details" sat on the "After the workout" card; `.history-detail-modal > .button-primary` now has
+  `margin-top: 20px`.
+- **Checked:** type check, lint on the popup file. The popup's markup was shown on a phone-size page with the app's styles (dark theme)
+  and looked right. **Not checked:** the popup after a real finished workout, the light theme, Android's handwriting font, and the
+  history sheet fix in the browser (both need a signed-in account with workouts).

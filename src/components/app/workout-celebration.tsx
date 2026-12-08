@@ -4,13 +4,13 @@ import { useScrollLock } from "./use-scroll-lock";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { Flame } from "lucide-react";
+import Image from "next/image";
+import { Check, Flame } from "lucide-react";
 import { workoutRecap } from "@/lib/insights";
 import { buildStreakTimeline, weekStrip } from "@/lib/streak";
 import type { RoziMood } from "@/lib/rozi";
 import type { WorkoutSession } from "@/lib/types";
 import { useFitTrack } from "./fit-track-provider";
-import { Rozi } from "./rozi";
 import { WeekCheck } from "./streak-day";
 
 const SEEN_PREFIX = "rozfit-celebrated-";
@@ -20,7 +20,8 @@ const WEEKDAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
  * Pops up once after a workout is finished: Rozi, the streak counting up, this week's checks and the
  * workout's numbers. A workout that repairs a broken streak gets its own message.
  */
-export function WorkoutCelebration({ session, setsDone, roziMood }: { session: WorkoutSession; setsDone: number; roziMood: RoziMood }) {
+// roziMood stays in the props for callers; the notebook design always shows the pointing Rozi.
+export function WorkoutCelebration({ session, setsDone }: { session: WorkoutSession; setsDone: number; roziMood: RoziMood }) {
   const { state, recordedSessions, yogaDays } = useFitTrack();
   const key = `${SEEN_PREFIX}${session.date}`;
   const [open, setOpen] = useState(false);
@@ -66,15 +67,28 @@ export function WorkoutCelebration({ session, setsDone, roziMood }: { session: W
     : streak <= 1 ? "Show up again on your next training day to help it grow." : "Rozi is proud of you. Keep it going!";
   const moves = session.exerciseLogs.filter((log) => log.status === "completed" || log.status === "partial").length;
   const week = weekStrip(timeline, session.date);
+  const records = recap?.records.length ?? 0;
+  const checks = ["Workout done", ...(records ? [`New best on ${records} ${records === 1 ? "lift" : "lifts"}`] : []), repaired ? "Streak saved" : streak <= 1 ? "Streak started" : "Streak kept going"];
 
   return createPortal(
     <div className="celebrate-backdrop" role="dialog" aria-modal="true" aria-labelledby="celebrate-title">
-      <section className="celebrate-card">
-        <span className="celebrate-burst" aria-hidden="true" />
-        <Rozi mood={repaired ? "cheer" : roziMood} size={150} eager className="celebrate-rozi" />
-        <div className="celebrate-streak" aria-live="polite"><Flame aria-hidden="true" /><span>{shown}</span></div>
-        <h2 id="celebrate-title">{title}</h2>
-        <p>{line}</p>
+      <section className="celebrate-card notebook">
+        <span className="nb-rings" aria-hidden="true">{Array.from({ length: 8 }, (_, index) => <i key={index} />)}</span>
+        <div className="nb-page">
+          <div className="nb-top">
+            <Image src="/rozi/point.webp" width={120} height={120} alt="" loading="eager" className="nb-rozi" />
+            <div className="nb-count" aria-live="polite">
+              <svg viewBox="0 0 200 110" aria-hidden="true"><ellipse cx="100" cy="55" rx="94" ry="48" pathLength="100" /></svg>
+              <span>{shown} day<br />streak! <Flame aria-hidden="true" /></span>
+            </div>
+          </div>
+          <h2 id="celebrate-title">{title}</h2>
+          <p>{line}</p>
+          <div className="nb-row">
+            <ul className="nb-checks">{checks.map((item) => <li key={item}><Check aria-hidden="true" />{item}</li>)}</ul>
+            <div className="nb-sticky"><strong>{timeline.repairsLeft}</strong>{timeline.repairsLeft === 1 ? "repair" : "repairs"}<br />left</div>
+          </div>
+        </div>
         <div className="celebrate-week" aria-label="This week">
           {week.map((day, index) => <span key={day.date} className="celebrate-day"><small className={day.date === session.date ? "on" : ""}>{WEEKDAY_LETTERS[index]}</small><WeekCheck status={day.status} today={day.date === session.date} /></span>)}
         </div>

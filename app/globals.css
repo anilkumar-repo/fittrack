@@ -733,6 +733,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .history-row-button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .status-pending { color: var(--warn-ink); font-size: var(--text-sm); font-weight: 600; }
 .history-detail-modal { width: min(620px, 100%); }
+/* The close button had no gap above it, so its glow sat on top of the "After the workout" card. */
+.history-detail-modal > .button-primary { margin-top: 20px; }
 .history-feedback { margin-top: 15px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); color: var(--ink-2); background: var(--surface-2); font-size: var(--text-md); line-height: 1.55; }
 .history-feedback strong { display: block; margin-bottom: 5px; color: var(--accent-ink); font-size: var(--text-md); }
 .history-feedback p { margin: 3px 0 0; }
@@ -5377,3 +5379,27 @@ html.standalone .top-edge { position: fixed; z-index: 29; top: 0; right: 0; left
 .trail-milestone p { margin: 0; color: var(--muted); font-size: var(--text-md); font-weight: 600; }
 .trail-steps { display: flex; gap: 5px; margin-top: 7px; }
 .trail-steps i { width: 22px; height: 8px; border-radius: var(--radius-xs); background: var(--trail-c33); }
+
+/* Workout-done popup, notebook design: a spiral planner page with a hand-circled streak, ticked list and sticky note. */
+.celebrate-card.notebook { --nb-hand: "Marker Felt", "Chalkboard SE", "Segoe Print", "Comic Sans MS", cursive; padding-top: 30px; overflow: visible; }
+.nb-rings { position: absolute; top: 14px; left: 34px; right: 34px; z-index: 2; display: flex; justify-content: space-between; pointer-events: none; }
+.nb-rings i { width: 10px; height: 28px; border: 3px solid #3a3a3a; border-bottom-color: transparent; border-radius: 6px; }
+.nb-page { position: relative; display: grid; gap: 6px; width: 100%; padding: 26px 14px 14px; border-radius: 16px; color: #3a2a22; text-align: left;
+  background: #fffbf2 repeating-linear-gradient(transparent 0 31px, rgba(120, 150, 200, .22) 31px 32px); box-shadow: 0 8px 20px rgba(120, 80, 50, .16); }
+.nb-top { display: flex; align-items: center; gap: 4px; }
+.nb-rozi { flex: none; width: 112px; height: 112px; object-fit: contain; }
+.nb-count { position: relative; padding: 10px 14px; font-family: var(--nb-hand); font-size: 30px; line-height: 1.05; transform: rotate(-4deg); }
+.nb-count svg { position: absolute; inset: -6px -10px; width: calc(100% + 20px); height: calc(100% + 12px); overflow: visible; }
+.nb-count ellipse { fill: none; stroke: #e8643e; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 92 8; }
+.nb-count span { position: relative; }
+.nb-count span svg { position: static; display: inline; width: 26px; height: 26px; fill: #f6b13c; color: #e8643e; vertical-align: -3px; }
+.celebrate-card.notebook h2 { color: #b4532f; font-family: var(--nb-hand); font-size: var(--text-2xl); font-weight: 700; }
+.celebrate-card.notebook .nb-page p { color: rgba(58, 42, 34, .72); font-size: var(--text-md); }
+.nb-row { display: flex; align-items: center; gap: 10px; }
+.nb-checks { flex: 1; display: grid; gap: 6px; margin: 4px 0 0; padding: 0; list-style: none; font-family: var(--nb-hand); font-size: var(--text-base); }
+.nb-checks li { display: flex; align-items: center; gap: 8px; }
+.nb-checks svg { flex: none; width: 22px; height: 22px; padding: 3px; border-radius: 6px; color: #fff; background: #4e9a4a; stroke-width: 3.5; }
+.nb-sticky { position: relative; flex: none; width: 84px; padding: 10px 4px 8px; background: #fbe28a; color: #3a2a22; font-family: var(--nb-hand); font-size: var(--text-sm); line-height: 1.15; text-align: center; transform: rotate(4deg); box-shadow: 0 6px 12px rgba(0, 0, 0, .15); }
+.nb-sticky::before { content: ""; position: absolute; top: -8px; left: 26px; width: 32px; height: 14px; background: rgba(255, 255, 255, .6); }
+.nb-sticky strong { display: block; font-size: 28px; }
+@media (prefers-reduced-motion: reduce) { .nb-count, .nb-sticky { transform: none; } }
