@@ -4186,6 +4186,9 @@ Found in the phone-size persona test (report: `test-report/REPORT.md`, outside t
   so no font download.
 - **History sheet overlap.** "Close details" sat on the "After the workout" card; `.history-detail-modal > .button-primary` now has
   `margin-top: 20px`.
-- **Checked:** type check, lint on the popup file. The popup's markup was shown on a phone-size page with the app's styles (dark theme)
+- **CI fix (same day).** The first push failed `design-guard.test.ts`: the notebook styles used raw px font sizes and radii and pushed
+  raw colours to 451 (ceiling 448). The notebook colours are now `--nb-*` tokens on `.celebrate-card.notebook`, sizes use
+  `var(--text-4xl)` and corners `var(--radius-xs/md)`. The ceiling was not raised.
+- **Checked:** 502 tests, type check, lint. The popup's markup was shown on a phone-size page with the app's styles (dark theme)
   and looked right. **Not checked:** the popup after a real finished workout, the light theme, Android's handwriting font, and the
   history sheet fix in the browser (both need a signed-in account with workouts).
