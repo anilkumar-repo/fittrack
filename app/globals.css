@@ -2282,7 +2282,7 @@ img.live-rozi { flex: none; width: 72px; height: 72px; animation: rozi-bob 2.6s 
 .player-ring small { color: var(--muted); font-size: var(--text-sm); font-weight: 700; }
 .player-ring.breathe-in { transform: scale(1.12); }
 .player-ring.breathe-out { transform: scale(.9); }
-.player-reps { display: grid; place-items: center; width: 132px; height: 132px; border: 0; border-radius: 50%; color: #ffffff; background: linear-gradient(180deg, color-mix(in srgb, var(--tint) 85%, #ffffff), var(--tint)); box-shadow: var(--glass-key); cursor: pointer; }
+.player-reps { display: grid; place-content: center; justify-items: center; gap: 4px; width: 132px; height: 132px; border: 0; border-radius: 50%; color: #ffffff; background: linear-gradient(180deg, color-mix(in srgb, var(--tint) 85%, #ffffff), var(--tint)); box-shadow: var(--glass-key); cursor: pointer; }
 .player-reps strong { font: 900 40px/1 Manrope, ui-sans-serif, sans-serif; }
 .player-reps small { max-width: 100px; font-size: var(--text-xs); font-weight: 700; text-align: center; }
 .player-controls { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; }
