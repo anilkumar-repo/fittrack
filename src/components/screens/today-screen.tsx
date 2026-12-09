@@ -6,7 +6,7 @@ import { notifyBuddies } from "@/lib/buddies-repository";
 import { levelTitle } from "@/lib/levels";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowLeftRight, ArrowRight, Check, ChevronDown, ChevronRight, Play, Timer, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, Play, RefreshCw, Timer, X } from "lucide-react";
 import { Chip } from "@/components/ui/chip";
 import Link from "next/link";
 import { ShareWorkoutSheet } from "./chats-screen";
@@ -385,7 +385,7 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
                     <span className="exercise-text"><strong>{exercise.name}</strong><small>{exercise.sets} × {exercise.reps}{area ? ` · ${REGION_LABELS[area]}` : ""}</small></span>
                     <ChevronRight aria-hidden="true" />
                   </button>
-                  {!isFuture && todaySession?.status === "planned" && <button type="button" className="exercise-row-swap" aria-label={`Swap ${exercise.name} for another exercise`} onClick={() => setSwapping(exercise)}><ArrowLeftRight aria-hidden="true" /></button>}
+                  {!isFuture && todaySession?.status === "planned" && <button type="button" className="exercise-row-swap" aria-label={`Swap ${exercise.name} for another exercise`} onClick={() => setSwapping(exercise)}><RefreshCw aria-hidden="true" />Swap</button>}
                 </li>
               );
             })}
