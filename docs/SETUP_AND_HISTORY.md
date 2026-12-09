@@ -3700,7 +3700,7 @@ Loader).
   260 videos, about 62 MB in total. `src/lib/exercise-videos.ts` lists which exist (generated). `exerciseVideo()` in
   `exercise-media.ts` picks the file.
 - **How to rebuild:** `scripts/exercise-videos/map.json` (exercise id → source file per figure),
-  `scripts/exercise-videos/convert.swift` (macOS AVFoundation; crops to the centre square, scales, writes MP4 + poster)
+  `scripts/exercise-videos/convert.swift` (macOS AVFoundation; crops to the centre square, scales, writes MP4 + poster; wide moves are then rebuilt whole by `refit-wide.py`, 2026-12-09)
   and `scripts/build-exercise-videos.mjs` (runs it for every entry and regenerates the list). The source pack stays
   outside the repo.
 - **Service worker** (`public/sw.js`) no longer handles `/exercises/` or any byte-range request, so iPhone Safari can
@@ -4192,3 +4192,26 @@ Found in the phone-size persona test (report: `test-report/REPORT.md`, outside t
 - **Checked:** 502 tests, type check, lint. The popup's markup was shown on a phone-size page with the app's styles (dark theme)
   and looked right. **Not checked:** the popup after a real finished workout, the light theme, Android's handwriting font, and the
   history sheet fix in the browser (both need a signed-in account with workouts).
+
+### 2026-12-09 — Plank stopwatch, whole exercise videos, small Swap link
+Asked by the owner with phone screenshots and a screen recording of another app's plank timer.
+- **Stopwatch for holds.** Timed sets (`tracking.unit === "seconds"`: plank, side plank…) no longer show a weight box. That column is
+  now "Timer" with ▶ (`SetStopwatch` in `exercise-log-card.tsx`, `.pro-stopwatch` in `app/globals.css`). It counts up; at the set's
+  target (the Sec box, or the planned seconds) it stops by itself, buzzes (`haptic("strong")`), saves the time and ticks the set, which
+  starts the rest timer like a normal tick. ■ stops early and saves the seconds held (0 seconds saves nothing). It counts from the
+  start time, so a locked phone or a slow tab doesn't lose seconds. Weight is still allowed for holds in the data (`usesLoad`); only
+  the logger hides the box.
+- **Whole exercise videos.** `convert.swift` cut the centre 1080×1080 square out of every 1920×1080 source, so moves that lie or reach
+  wide lost their head, feet or machine (side plank, plank, bench press, leg press, sit-up, hack squat…). New
+  `scripts/exercise-videos/refit-wide.py` finds every clip whose figure or machine reaches outside that square (59 of 258: 29
+  exercises, some for one figure only) and rebuilds it from a wider crop at its own wide shape, 360 px tall (e.g. side plank 528×360),
+  with a new poster. Run it after `build-exercise-videos.mjs`. The guide sheet's video (`.guide-anim video`) now fits inside its square
+  (`object-fit: contain` on white) instead of filling it, so it never crops; the workout box already used `contain`, and there the wide
+  clips now show about 1.5× bigger. Same URLs (`/exercises/v1/…`); there are no long cache headers, so phones fetch the new files.
+  The 240 stretch and yoga pictures were checked the same way: none touch an edge.
+- **Swap link.** On the Train page's exercise list (before the workout starts), the round ⇄ button beside each row is now a small
+  "⟳ Swap" text link inside the row on the right, where the chevron was (44 px tall tap area), like the reference screenshot.
+- **Checked:** 502 tests, type check, lint. In the browser at phone size, with the app's styles: the Swap rows, the timer column
+  (idle, running 0:12 with ■, done), the side plank video in the workout box and bench press in the guide box, all whole.
+  **Not checked:** a real timed set running to its target (the sample account starts with popups and no saved plan), the buzz on
+  iPhone (Safari only buzzes on a direct tap, so the automatic stop may be silent there), light mode.
