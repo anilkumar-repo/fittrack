@@ -3673,10 +3673,13 @@ img[data-motion="float"] { --rozi-motion: rozi-float 3.6s ease-in-out infinite; 
 
 /* ===================== 2026-11-19 · SWAP AN EXERCISE ===================== */
 /* Train (before starting): a round swap button beside each exercise. While logging: a small "Swap" pill. */
-.exercise-list > li:has(.exercise-row-swap) { display: flex; align-items: center; gap: 8px; }
-.exercise-list > li:has(.exercise-row-swap) .exercise-row { flex: 1; min-width: 0; }
-.exercise-row-swap { display: grid; flex: none; width: 44px; height: 44px; padding: 0; place-items: center; border: var(--glass-edge); border-radius: 50%; color: var(--ink-2); background: var(--surface); box-shadow: var(--glass-shadow); cursor: pointer; transition: transform .12s ease; -webkit-tap-highlight-color: transparent; }
-.exercise-row-swap svg { width: 18px; height: 18px; }
+/* Swap (2026-12-09): a small "⟳ Swap" link on the right of the row, where the chevron was, instead of a round button beside it. */
+.exercise-list > li:has(.exercise-row-swap) { position: relative; }
+.exercise-list > li:has(.exercise-row-swap) .exercise-row { padding-right: 86px; }
+.exercise-list > li:has(.exercise-row-swap) .exercise-row > svg { display: none; }
+.exercise-row-swap { position: absolute; top: 50%; right: 8px; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 10px; border: 0; border-radius: var(--radius-sm); color: var(--accent-ink); background: transparent; font-size: var(--text-md); font-weight: 800; transform: translateY(-50%); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.exercise-row-swap svg { width: 15px; height: 15px; }
+.exercise-row-swap:active { background: var(--accent-soft); }
 .exercise-row-swap:active { transform: scale(.92); }
 .exercise-swap { display: inline-flex; flex: none; align-items: center; gap: 4px; min-height: 32px; padding: 0 10px; border: 0; border-radius: var(--radius-pill); color: var(--ink-2); background: var(--surface-2); font: inherit; font-size: var(--text-md); font-weight: 800; cursor: pointer; }
 .exercise-swap svg { width: 14px; height: 14px; }
@@ -4686,7 +4689,7 @@ img.coach-rozi { flex: none; width: 56px; height: 56px; }
 /* Exercise guide: the licensed animated video in place of the picture (2026-12-01). The video is white, so it sits
    on a white rounded tile; square, and on phones capped by screen height like the picture. */
 .guide-anim { justify-self: center; width: 100%; max-width: 300px; aspect-ratio: 1; overflow: hidden; border-radius: var(--radius-lg); background: white; }
-.guide-anim video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.guide-anim video { display: block; width: 100%; height: 100%; object-fit: contain; }
 @media (max-width: 700px) { .guide-anim { max-width: min(320px, 36dvh); } }
 /* Exercise guide header (2026-12-01 fix): with the sheet's fixed phone height, the grid squeezed the sets/reps/rest card
    to a 1 px line. Rows now keep their own height (the sheet scrolls), and the top is tighter, the × in line with the title. */
@@ -5406,3 +5409,10 @@ html.standalone .top-edge { position: fixed; z-index: 29; top: 0; right: 0; left
 .nb-sticky::before { content: ""; position: absolute; top: -8px; left: 26px; width: 32px; height: 14px; background: var(--nb-tape); }
 .nb-sticky strong { display: block; font-size: var(--text-4xl); }
 @media (prefers-reduced-motion: reduce) { .nb-count, .nb-sticky { transform: none; } }
+
+/* Stopwatch for holds (plank): ▶ to start, a running clock with ■ to stop early; it stops by itself at the Sec target. */
+.pro-stopwatch { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 44px; border: 0; border-radius: var(--radius-md); color: var(--accent-contrast); background: var(--accent); font-size: var(--text-base); font-weight: 800; font-variant-numeric: tabular-nums; cursor: pointer; }
+.pro-stopwatch svg { width: 18px; height: 18px; fill: currentColor; }
+.pro-stopwatch.running { color: var(--ink); background: var(--accent-soft-2); box-shadow: inset 0 0 0 2px var(--accent); }
+.pro-stopwatch.running svg { width: 14px; height: 14px; color: var(--accent); }
+.pro-stopwatch:disabled { opacity: .45; cursor: default; }

@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowLeft, Check, Play, Plus } from "lucide-react";
+import { useEffect, useEffectEvent, useState } from "react";
+import { ArrowLeft, Check, Play, Plus, Square } from "lucide-react";
+import { haptic } from "@/lib/haptics";
 import { exerciseVideo, getDemoVideoLink } from "@/lib/exercise-media";
 import { shortDate } from "@/lib/dates";
 import { setKind, setLabels, SET_KINDS } from "@/lib/pro-tracking";
@@ -61,7 +62,9 @@ export function ExerciseLogCard({ exercise, index, count, log, substitutedForNam
   // Holds log seconds, cardio logs minutes (and km when it tracks distance); only reps and holds take a weight (R5).
   const tracking = trackingOf(exercise);
   const counted = tracking.unit;
-  const showLoad = usesLoad(tracking);
+  // Holds (planks) get a stopwatch in the weight column instead: the owner asked for it on 2026-12-09.
+  const timed = counted === "seconds";
+  const showLoad = usesLoad(tracking) && !timed;
   const showDistance = !showLoad && tracking.distance === true;
 
   function updateSet(setIndex: number, change: (set: SetLog, current: ExerciseLog) => SetLog) {
@@ -119,7 +122,7 @@ export function ExerciseLogCard({ exercise, index, count, log, substitutedForNam
         : <><strong>First time.</strong> Start light and comfortable.</>}</p>}
 
       <div className="pro-sets" role="table" aria-label={`${exercise.name} sets`}>
-        <div className="pro-set-head" role="row"><span role="columnheader">Set</span><span role="columnheader">{hero ? "Last time" : "Previous"}</span><span role="columnheader">{showLoad ? unit : showDistance ? "km" : ""}</span><span role="columnheader">{UNIT_HEADING[counted]}</span><span role="columnheader" aria-label="Done">{hero ? "Done" : <Check aria-hidden="true" />}</span></div>
+        <div className="pro-set-head" role="row"><span role="columnheader">Set</span><span role="columnheader">{hero ? "Last time" : "Previous"}</span><span role="columnheader">{showLoad ? unit : showDistance ? "km" : timed ? "Timer" : ""}</span><span role="columnheader">{UNIT_HEADING[counted]}</span><span role="columnheader" aria-label="Done">{hero ? "Done" : <Check aria-hidden="true" />}</span></div>
         {log.sets.map((set, setIndex) => {
           const kind = setKind(set);
           const previous = last?.sets[setIndex] ?? null;
@@ -148,6 +151,8 @@ export function ExerciseLogCard({ exercise, index, count, log, substitutedForNam
                 : showDistance ? <input aria-label={`${exercise.name} set ${labels[setIndex]} distance in kilometres`} type="number" inputMode="decimal" min="0" max="1000" step="0.1"
                   placeholder={previous?.distanceKm ? String(previous.distanceKm) : "km"} value={set.distanceKm ?? ""} disabled={skipped}
                   onChange={(event) => updateSet(setIndex, (item) => ({ ...item, distanceKm: event.target.value === "" ? null : Math.round(Number(event.target.value) * 100) / 100 }))} />
+                  : timed ? <SetStopwatch target={set.actualReps ?? planned ?? null} disabled={skipped} label={`${exercise.name} set ${labels[setIndex]}`}
+                    onDone={(seconds) => { updateSet(setIndex, (item) => ({ ...item, actualReps: seconds, completed: true })); onSetCompleted(); }} />
                   : <span className="pro-set-empty" aria-hidden="true">—</span>}
               <input aria-label={`${exercise.name} set ${labels[setIndex]} ${UNIT_WORD[counted]}`} type="number" inputMode="numeric" min="1" max="1000" placeholder={planned ? String(planned) : "—"} value={set.actualReps ?? ""} disabled={skipped} aria-invalid={problem?.startsWith("reps") || undefined}
                 onChange={(event) => updateSet(setIndex, (item) => ({ ...item, actualReps: event.target.value === "" ? null : Number(event.target.value), completed: event.target.value === "" ? false : item.completed }))} />
@@ -203,5 +208,40 @@ export function ExerciseLogCard({ exercise, index, count, log, substitutedForNam
       {skipped && tab === "sets" && <button type="button" className="skip-exercise" onClick={toggleSkip}>Undo skip</button>}
       </div>
     </div>
+  );
+}
+
+/**
+ * A hold's stopwatch (plank, side plank): ▶ counts up, and at the set's target (the Sec box) it stops by itself, buzzes,
+ * and saves the time and ticks the set. ■ stops early and saves the time held so far. It counts from the start time,
+ * so a locked phone or a slow tab doesn't lose seconds.
+ */
+function SetStopwatch({ target, disabled, label, onDone }: { target: number | null; disabled: boolean; label: string; onDone: (seconds: number) => void }) {
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [elapsed, setElapsed] = useState(0);
+  function stop(seconds: number) {
+    setStartedAt(null);
+    haptic("strong");
+    if (seconds > 0) onDone(seconds);
+  }
+  const finish = useEffectEvent(stop);
+  useEffect(() => {
+    if (startedAt === null) return;
+    const tick = window.setInterval(() => {
+      const seconds = Math.floor((Date.now() - startedAt) / 1000);
+      setElapsed(seconds);
+      if (target && seconds >= target) finish(target);
+    }, 200);
+    return () => window.clearInterval(tick);
+  }, [startedAt, target]);
+
+  const running = startedAt !== null;
+  const clock = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`;
+  return (
+    <button type="button" className={`pro-stopwatch ${running ? "running" : ""}`} disabled={disabled}
+      aria-label={running ? `Stop ${label} at ${elapsed} seconds` : `Start the timer for ${label}${target ? `, stops at ${target} seconds` : ""}`}
+      onClick={() => { if (running) stop(elapsed); else { setElapsed(0); setStartedAt(Date.now()); } }}>
+      {running ? <><span aria-live="off">{clock}</span><Square aria-hidden="true" /></> : <Play aria-hidden="true" />}
+    </button>
   );
 }
