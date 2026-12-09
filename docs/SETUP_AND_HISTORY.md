@@ -4211,7 +4211,10 @@ Asked by the owner with phone screenshots and a screen recording of another app'
   The 240 stretch and yoga pictures were checked the same way: none touch an edge.
 - **Swap link.** On the Train page's exercise list (before the workout starts), the round ⇄ button beside each row is now a small
   "⟳ Swap" text link inside the row on the right, where the chevron was (44 px tall tap area), like the reference screenshot.
-- **Checked:** 502 tests, type check, lint. In the browser at phone size, with the app's styles: the Swap rows, the timer column
+- **Stretch player reps circle.** "8 / reps — tap when done" sat with the number high and the label low: the button's grid spread
+  its two rows over the full 132 px. `.player-reps` now uses `place-content: center` with a 4 px gap, so both sit together in the
+  middle (31 px above and below, measured).
+- **Checked:** 502 tests, type check, lint. In the browser at phone size, with the app's styles: the reps circle, the Swap rows, the timer column
   (idle, running 0:12 with ■, done), the side plank video in the workout box and bench press in the guide box, all whole.
   **Not checked:** a real timed set running to its target (the sample account starts with popups and no saved plan), the buzz on
   iPhone (Safari only buzzes on a direct tap, so the automatic stop may be silent there), light mode.
