@@ -83,14 +83,14 @@ export function RestTimer({ endsAt, totalSeconds, exerciseName, onAdjust, onDism
 
   if (small) {
     return (
-      <div className={`rest-bar small ${finished ? "finished" : ""} ${leaving ? "leaving" : ""} ${morph ? `morph-${morph}` : ""}`} role="timer" aria-live="off" aria-label={label}>
+      <div className={`rest-bar small ${finished ? "finished" : ""} ${leaving ? "rest-out" : ""} ${morph ? `morph-${morph}` : ""}`} role="timer" aria-live="off" aria-label={label}>
         <button type="button" className="rest-bar-main" onClick={() => resize(false)} aria-label={`${label}. Show the rest controls`}>{ring}<strong>{time}</strong></button>
         <button type="button" className="rest-bar-skip" onClick={press(leave)} aria-label={finished ? "Close" : "Skip rest"}><X aria-hidden="true" /></button>
       </div>
     );
   }
   return (
-    <div className={`rest-bar ${finished ? "finished" : ""} ${leaving ? "leaving" : ""} ${morph ? `morph-${morph}` : ""}`} role="timer" aria-live="off" aria-label={label}>
+    <div className={`rest-bar ${finished ? "finished" : ""} ${leaving ? "rest-out" : ""} ${morph ? `morph-${morph}` : ""}`} role="timer" aria-live="off" aria-label={label}>
       <button type="button" className="rest-bar-main" onClick={() => resize(true)} aria-label={`${label}. Make the timer smaller`}>
         {ring}
         <span className="rest-bar-text"><strong>{time}</strong><small>{finished ? "Start your next set" : exerciseName}</small></span>
