@@ -50,6 +50,9 @@ const TABS: Tab[] = [
   { href: "/friends", label: "Together", icon: Users, pages: ["/friends", "/chats", "/feed", "/discover", "/buddies", "/people", "/clients", "/join"] },
 ];
 
+/** Fixed-position parts a page can hold; a page with one open isn't slid (see the page transitions in AppShell). */
+const HOLDS_FIXED = "[class*=\"backdrop\"], .rest-bar, .rest-ring-card, .save-bar";
+
 function tabFor(pathname: string | null): Tab | undefined {
   const path = pathname ?? "/";
   return TABS.find((tab) => tab.pages.some((page) => page === "/" ? path === "/" || path === "/today" : path === page || path.startsWith(`${page}/`)));
@@ -115,10 +118,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   // Unread chat messages (signed in only): a badge on the chat button and a dot on Friends.
   const { unread: unreadChats } = useChats();
-  // Page transitions (2026-11-25): the new page fades and slides in from the side it comes from (slideFor). It
-  // animates the page's own elements, never a wrapper, so layout rules that expect the page directly inside
-  // .main-area keep working. A back swipe or the browser's back button already has its own slide on iPhone, so those
-  // only get a short fade.
+  // Page transitions (2026-11-25): the new page slides in from the side it comes from (slideFor). It animates the
+  // page's own elements, never a wrapper, so layout rules that expect the page directly inside .main-area keep working.
+  // A back swipe or the browser's back button already has its own slide on iPhone, so those get none.
+  // Slide only, no fade (2026-12-10): on iPhone a fading page drops the blur of its glass cards until the fade ends,
+  // then it snaps back. A page holding an open sheet or the rest timer isn't moved: a moving page drags its
+  // fixed-position children with it.
   const previousPath = useRef<string | null>(null);
   const historyMove = useRef(false);
   // The slide waiting for the new page's content; the content can arrive a moment after the address changes (after
@@ -129,7 +134,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const onPop = () => { historyMove.current = true; };
     window.addEventListener("popstate", onPop);
     const main = document.querySelector<HTMLElement>(".main-area");
-    const isPagePart = (element: Element): element is HTMLElement => element instanceof HTMLElement && !element.matches(".topbar, .toasts, .sr-only, .together-tabs, .settings-sheet");
+    const isPagePart = (element: Element): element is HTMLElement => element instanceof HTMLElement && !element.matches(".topbar, .toasts, .sr-only, .together-tabs, .settings-sheet") && !element.querySelector(HOLDS_FIXED);
     // Whatever is on screen at the start counts as already shown.
     if (main) for (const child of main.children) animated.current.add(child);
     const watcher = new MutationObserver((changes) => {
@@ -155,12 +160,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (!main) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const shift = reduce || fromHistory || !feelOn("motion") ? 0 : slideFor(from, to) * 28;
-    const frames: Keyframe[] = shift ? [{ opacity: 0, transform: `translateX(${shift}px)` }, { opacity: 1, transform: "none" }] : [{ opacity: 0 }, { opacity: 1 }];
-    const duration = shift ? 320 : 180;
+    if (!shift) { pending.current = null; return; }
+    const frames: Keyframe[] = [{ transform: `translateX(${shift}px)` }, { transform: "none" }];
+    const duration = 320;
     pending.current = { frames, duration, until: performance.now() + 900 };
     // The new page's elements already in place now; later ones are caught by the watcher above.
     for (const child of main.children) {
-      if (!(child instanceof HTMLElement) || child.matches(".topbar, .toasts, .sr-only, .together-tabs, .settings-sheet") || animated.current.has(child)) continue;
+      if (!(child instanceof HTMLElement) || child.matches(".topbar, .toasts, .sr-only, .together-tabs, .settings-sheet") || child.querySelector(HOLDS_FIXED) || animated.current.has(child)) continue;
       animated.current.add(child);
       child.animate(frames, { duration, easing: "cubic-bezier(.2, .8, .2, 1)" });
     }

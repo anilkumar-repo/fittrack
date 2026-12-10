@@ -90,6 +90,7 @@ export function CoachReviewCard() {
       {recent.length > 0 && <div className="coach-history">
         <small>Changes in your plan</small>
         <ul>{recent.map((entry) => <li key={`${entry.id}-${entry.on}`}><span>{entry.title}{entry.auto ? " · by Rozi" : ""}</span><em>{dateLabel(entry.on, { month: "short", day: "numeric" })}</em></li>)}</ul>
+        <p className="coach-history-note">They apply to your coming workouts wherever that move or setting comes up. Today&apos;s workout only changes if it includes it.</p>
         {latest && <button type="button" className="coach-undo" onClick={() => { updateProfile(saveFields(undoLastChange(profile)), { quiet: true }); setNotice(`Undone: ${latest.title.toLowerCase()}.`); }}><RotateCcw aria-hidden="true" /> Undo “{latest.title}”</button>}
       </div>}
 

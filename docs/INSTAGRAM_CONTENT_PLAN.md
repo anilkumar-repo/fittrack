@@ -162,8 +162,9 @@ tool (Kling, Runway, Sora, Veo) with prompts Claude writes, then Claude edits th
 | 2026-12-09 | Wed | Learn in 30 s | Reel 5: "Who killed your gym streak?" (detective cork board, 27 s, Rozi photos cropped from the owner's 7 slides) + the 7 slides as an optional carousel | Approved 2026-12-08 (remade: the swiping-slides version looked like a slideshow). Own music at 120 BPM, mystery → bright, every scene on a beat. Source: `rozi-studio/src/WedCase.tsx`, sound `scripts/wed-case-music.py` |
 | 2026-12-10 | Thu | Rozi's Day 2 | Reel 6: "Rozi's Day 2" (Instagram vs real life look, 25 s, owner's 4 Day-2 poses) | Approved 2026-12-08. Own music at 120 BPM, every scene on a beat. Source: `rozi-studio/src/ThuDay2.tsx`, sound `scripts/thu-music.py` |
 | 2026-12-11 | Fri | Rozi vs Excuses | Reel 7: "The Excuse Receipt" (receipt printer look, 24 s, excuses as snooze reasons, male squat clip) | Approved 2026-12-08. Own funk music at 120 BPM, every scene on a beat. Source: `rozi-studio/src/FriStart.tsx`, sound `scripts/fri-music.py` |
-| 2026-12-12 | Sat | Behind the scenes | Reel: Why I built RozFit (owner's story) | Needs the owner's answers |
-| 2026-12-13 | Sun | Weekly check-in | Stories: reshare the week's best reel + one behind-the-scenes shot. No polls/quizzes until ~300–500 followers (too few viewers to answer) | Planned, waiting for go |
+| 2026-12-12 | Sat | Story series | Ep 1 "Walking back in", ends on the grey mirror (see `instagram/series-bible.md`); behind the scenes moved to launch | Story agreed 2026-12-09, needs 4 pictures | Final ready 2026-12-09 in I-Y-Posts (with blinks + effects library).
+| 2026-12-13 | Sun | Sunday post (no episode): Character file or Clue Sunday, see series bible + | Stories: reshare the week's best reel + one behind-the-scenes shot. No polls/quizzes until ~300–500 followers (too few viewers to answer) | Planned, waiting for go |
+| 2026-12-14 | Mon | Story series | Ep 2 "Just a blink" (meet Tank) | Needs 2 pictures |
 
 ## Exercise video library (added 2026-12-06)
 

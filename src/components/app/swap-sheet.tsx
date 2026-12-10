@@ -2,11 +2,13 @@
 
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeftRight, Search } from "lucide-react";
+import { ArrowLeftRight, ExternalLink, Play, Search } from "lucide-react";
+import { exerciseVideo, getDemoVideoLink } from "@/lib/exercise-media";
 import { canUseExercise, swapBlock, swapChoices, swapInSession, SWAP_BLOCK_TEXT } from "@/lib/exercise-swap";
 import { getExerciseDefinition } from "@/lib/templates";
 import type { ExerciseDefinition, WorkoutPlan } from "@/lib/types";
 import { SheetGrip } from "@/components/ui/sheet-grip";
+import { ExerciseVideoPlayer } from "./exercise-video-player";
 import { MuscleThumb } from "./muscle-thumb";
 import { sessionForDate, useFitTrack } from "./fit-track-provider";
 import { useScrollLock } from "./use-scroll-lock";
@@ -40,18 +42,34 @@ export function SwapSheet({ exercise, workoutExercises, onPick, onClose }: {
   exercise: ExerciseDefinition; workoutExercises: ExerciseDefinition[]; onPick: (replacement: ExerciseDefinition) => void; onClose: () => void;
 }) {
   useScrollLock();
-  const { planningProfile } = useFitTrack();
+  const { planningProfile, figure } = useFitTrack();
   const [query, setQuery] = useState("");
+  // Not everyone knows the names: tapping a picture shows that move's demo (and a YouTube link) right in the list.
+  const [preview, setPreview] = useState<string | null>(null);
+  const [failedVideo, setFailedVideo] = useState<string | null>(null);
   const choices = useMemo(() => swapChoices(exercise, planningProfile, workoutExercises, query), [exercise, planningProfile, workoutExercises, query]);
-  const row = (item: ExerciseDefinition) => (
-    <li key={item.id}>
-      <button type="button" className="swap-row" onClick={() => onPick(item)}>
-        <span className="exercise-thumb"><MuscleThumb exercise={item} /></span>
-        <span className="swap-row-text"><strong>{item.name}</strong><small>{item.equipment} · {item.targetMuscles.slice(0, 2).join(", ")}</small></span>
-        <span className="swap-row-use">Use</span>
-      </button>
-    </li>
-  );
+  const row = (item: ExerciseDefinition) => {
+    const open = preview === item.id;
+    const video = open ? exerciseVideo(item.id, figure) : null;
+    return (
+      <li key={item.id}>
+        <div className="swap-row">
+          <button type="button" className="swap-row-thumb" aria-expanded={open} aria-label={`${open ? "Hide" : "Show"} how to do ${item.name}`} onClick={() => setPreview(open ? null : item.id)}>
+            <span className="exercise-thumb"><MuscleThumb exercise={item} /></span>
+            <span className="swap-thumb-play" aria-hidden="true"><Play /></span>
+          </button>
+          <button type="button" className="swap-row-pick" onClick={() => onPick(item)} aria-label={`Use ${item.name}`}>
+            <span className="swap-row-text"><strong>{item.name}</strong><small>{item.equipment} · {item.targetMuscles.slice(0, 2).join(", ")}</small></span>
+            <span className="swap-row-use">Use</span>
+          </button>
+        </div>
+        {open && <div className="swap-preview">
+          {video && failedVideo !== video.src && <ExerciseVideoPlayer key={video.src} video={video} name={item.name} className="swap-preview-video" onError={() => setFailedVideo(video.src)} />}
+          <a className="swap-preview-link" href={getDemoVideoLink(item).url} target="_blank" rel="noopener noreferrer"><ExternalLink aria-hidden="true" /> Watch {item.name} on YouTube</a>
+        </div>}
+      </li>
+    );
+  };
 
   if (typeof document === "undefined") return null;
   return createPortal(

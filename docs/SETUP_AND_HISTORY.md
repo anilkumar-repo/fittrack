@@ -4218,3 +4218,50 @@ Asked by the owner with phone screenshots and a screen recording of another app'
   (idle, running 0:12 with ■, done), the side plank video in the workout box and bench press in the guide box, all whole.
   **Not checked:** a real timed set running to its target (the sample account starts with popups and no saved plan), the buzz on
   iPhone (Safari only buzzes on a direct tap, so the automatic stop may be silent there), light mode.
+
+### 2026-12-10 — Workout fixes from the owner's test (Swap tap, rest timer close, swap demos, coach note)
+
+- **Swap button didn't respond / dropped down:** its pressed style (`.exercise-row-swap:active`) replaced the centring
+  `translateY(-50%)` with `scale(.92)`, so the button jumped down under the finger and iPhone cancelled the tap. Now
+  `translateY(-50%) scale(.92)` (app/globals.css).
+- **Rest timer glitched when closing:** the timer used the class `leaving`, which is also the global closing-sheet
+  class (`position: relative; animation: none !important`). The bar jumped up over "Next", skipped its fade, then
+  vanished. Renamed to `rest-out` (rest-timer.tsx and CSS); the page's bottom space now eases back instead of jumping.
+- **Swap list demos:** the picture in each swap row is now its own button (▶ badge) that opens that move's demo clip
+  under the row, when the app has one, plus "Watch … on YouTube" (the same search link the guide uses). The rest of the
+  row still picks the move (swap-sheet.tsx).
+- **Coach review vs Today:** not a bug. A coach swap applies wherever that move comes up in coming workouts; today's
+  workout had no calf raise, so nothing changed there. The "Changes in your plan" box now says so in one line.
+- **Checked:** 502 tests, type check, lint. In the browser at phone size: the pressed Swap style keeps its place, the
+  swap list opens Push-up's clip and Wall sit's YouTube link, the closing timer stays fixed with its fade.
+  **Not checked:** on a real iPhone; a full audit of every page transition (only the timer cause was found and fixed).
+- Opus did all of this. No helpers were used.
+
+### 2026-12-10 — Transition audit (pages and sheets)
+
+Checked the page changes for every bottom tab, sheet open and close, and every CSS animation name. Fixed:
+- **Page changes no longer fade.** The new page faded from see-through, and an earlier note in globals.css records
+  that a fading page makes iPhone drop the blur of glass cards until the fade ends, then snap it back (Library has 23
+  of them). Pages now only slide 28 px in from the side they come from (app-shell.tsx). The back button / back swipe
+  gets no extra animation (iPhone already slides there). A page holding an open sheet or the rest timer isn't moved,
+  because a moving page drags its fixed-position parts along with it.
+- **Sheets open the way they close.** The dimming and blur behind a sheet appeared at once but faded on close; they now
+  ease in too (`scrim-in`, zero specificity so sheets with their own opening animation keep it; off with reduced motion).
+- **Two animations shared the name `rozi-think`.** The chat avatar's copy replaced the "thinking" mood tilt of every
+  Rozi. Renamed to `rozi-chat-think`.
+- **The closing-sheet stage class is now `sheet-leaving`** (was `leaving`, the cause of the rest timer glitch), so no
+  other part can pick it up by accident.
+- **Checked:** 502 tests, type check, lint; in the browser at phone size: tab-to-tab slides (Today, Library, Progress,
+  Home), back with no animation, Swap sheet open (scrim-in + slide up) and close.
+  **Not checked:** on a real iPhone (the blur snap can't be seen in a desktop browser), Settings sheet pages, players.
+- Opus did all of this. No helpers were used.
+
+### 2026-12-10 — No scrollbar lines anywhere
+
+- The owner saw a scroll line on the right of the "Quick update for your plan" card and the "Why are you training?"
+  picker (profile-gate). Scrollbars were hidden one card at a time (about 15 rules), so new cards kept missing out.
+  One app-wide rule now hides them everywhere (`*` and `::-webkit-scrollbar`, app/globals.css); scrolling still works.
+  The old per-card rules are harmless and were left in place.
+- **Checked:** in the browser, no element on the page keeps a scrollbar, and a scrolling test gate card shows none.
+  **Not checked:** on a real iPhone. On a desktop, people now have no scrollbar to drag (wheel, trackpad and keys still scroll).
+- Opus did all of this. No helpers were used.
