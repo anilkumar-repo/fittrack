@@ -34,7 +34,7 @@ export function LeavingMotion() {
       if (settings && list) list.style.animation = "none"; // back to the list: it was there all along
 
       const stage = document.createElement("div");
-      stage.className = `leaving ${settings ? "leaving-page" : ""}`;
+      stage.className = `sheet-leaving ${settings ? "sheet-leaving-page" : ""}`;
       stage.inert = true;
       stage.setAttribute("aria-hidden", "true");
       const { font, color } = getComputedStyle(document.body);
