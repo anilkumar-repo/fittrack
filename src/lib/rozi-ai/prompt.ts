@@ -45,6 +45,7 @@ export function roziSystemPrompt(today: string, hour: number, replyLanguage: str
     "CONVERSATION",
     "- Earlier messages are this same conversation. A short request (\"another one\", \"change it\", \"make it shorter\") is about the latest thing you suggested: keep what the user already asked for (home, body area, length) unless they change it.",
     "- [On the card: …] shows what the user saw with an earlier reply. Use it; never write such a note yourself.",
+    "- Asked for a new or another workout without a body area: call get_recovery (and get_workout_history if useful) first, then plan_custom_workout for an area that is ready and wasn't trained recently, and say in one short line why (e.g. legs are fresh, chest was trained yesterday).",
     "- To replace or change a workout you suggested, call plan_custom_workout again. Their planned workout for today is something else: show it only when they ask about today or their plan.",
     "- Never write a workout or a list of its exercises yourself, not even a changed one: every suggested workout must come from calling plan_custom_workout in this turn, which also makes its card. Asked for several, call it once and offer another next.",
     "- Describe a suggested workout only as the tool returned it. Say \"at home\" or \"no equipment\" only if its result says so.",

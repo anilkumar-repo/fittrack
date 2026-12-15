@@ -15,7 +15,32 @@ episode list. Add ideas at the bottom ("Idea box") any time; each week we turn t
 Ep 1 check: hook = Tuesday's gym door + GULP; problem = scared to restart at the gym; moment = funny GULP, then proud →
 grey mirror; RozFit = his own plan, set ticked, streak (Flicker); cliffhanger = "Who is that…?" → Monday.
 
-**Ep 1 built 2026-12-09 (waiting for owner's go):** `rozi-studio/src/Ep1.tsx`, sound `scripts/ep1-music.py`, out
+**Ep 1 fixed 2026-12-10 after an outside review (playbook below):** title, GULP! and caption one at a time; PUSH!
+with a gym door that swings open; phone says "Rozi" with the full body lit; punch-in on the logged set; the ✓ lights a
+tiny flame that becomes Flicker ("That tick lit a spark…", "Grows every day he shows up"); "Wait…" a second earlier (the reflection blinks
+in sync with Rozi: an off-sync blink looked like a mistake); teaser back to "Who is that…?"; end card "NEXT EPISODE · S1·E2". Music re-made with
+"Wait…" at 750. Final: `~/Downloads/I-Y-Posts/Reels/2026-12-12 Story Ep 1 - Walking back in.mp4`.
+
+**Ep 2 "Just a blink" built 2026-12-10 (draft, waiting for the owner):** `rozi-studio/src/Ep2.tsx`, sound
+`scripts/ep2-music.py`, out `rozi-studio/out/ep2/ep2.mp4` (36 s) + cover. Changes agreed with the owner after an outside
+review: timer line "RozFit counts down your rest." (no text on Go!: glow + ding + Rozi's hop carry it); flash 2 reads
+"2:51 AM · Call · 4 hrs 12 min" (a 4-hour call, not a missed call) held by the **torn grey hoodie sleeve**, the detail
+that ties every grey clue together; Tank's shadow lasts half a second, then warm rim light, crouched, open hand; card
+"Big. Quiet. Kinder than he looks."; Flicker peeks out of the top of the phone on the Go! ding (never over the timer);
+Tank leans in, worried, with no words (30–33 s); 3 s end card "NEXT EPISODE · S1·E3 / TUESDAY". The rest timer is the
+owner's real screen recording, top bar cropped. Ring = low two-tone buzz, unlike the ding. The show badge now takes
+the episode number (`<Stage ep="E2">`). Full season plan: `~/Downloads/I-Y-Posts/Story Series/Rozi Story - Complete Story.md`.
+
+**Ep 2 v2 (2026-12-10, second outside review):** timer caption moved below the bar so the screen is never covered;
+after Go! the camera pulls back only to 1.3× (screen stays readable); a green pulse runs from the timer to Rozi, who
+slides in and hops on it; Flicker bounces and glows above the phone. The ring is 2 s (flinch at 690) and its ripple
+washes the panel grey into the flash (the way into a memory). Full-white flashes replaced by a 2-frame grey glitch; the
+glitch line never crosses the clue (clean for about 0.45 s). Sweat drops kept off the headband R. Ending: Tank is
+worried (owner's face-edit pictures, pasted as face swaps: `blink/tank-worried.png`, `tank-grateful.png`), pauses,
+leans and reaches; Rozi nods; Tank's worry melts into a relieved smile. White breath puff on PHEW!. Pinned comment:
+"What do you think happened at 2:51?"
+
+**Ep 1 built 2026-12-09:** `rozi-studio/src/Ep1.tsx`, sound `scripts/ep1-music.py`, out
 `rozi-studio/out/ep1/ep1.mp4` (36 s) + cover. Owner's feedback applied: opens on Rozi at the door with the title stamped
 over the scene; caption "Last Tuesday, he ran away." makes the problem clear; the real RozFit screens (today's plan,
 a logged set) in a phone; Flicker gets a "NEW CHARACTER" intro card; ending teaser "He's seen this face before." +
@@ -37,9 +62,10 @@ words. Preview: `rozi-studio/out/eplooks/preview-hybrid.mp4`.
 1. **Hook in the first 2 seconds**, one genre per episode (comedy, suspense, love, action, heart).
 2. **One app benefit hidden in the story.** People watch for the story and remember the feature. Never a feature list.
 3. **End on a cliffhanger** ("Next: …").
-4. **Weekly rhythm (changed 2026-12-09):** **Sat = episode that ends on suspense** · **Sun = no episode** (other
-   content, see "Sundays") · **Mon = suspense revealed, story continues**. Tue–Fri stay short standalone posts (move of
-   the week, tips) with a character cameo.
+4. **Weekly rhythm (changed 2026-12-10, owner):** **Mon–Sat = a story episode every day**, each ending on a small
+   hook to the next day · **Sat = the week's big cliffhanger** · **Sun = no episode: short standalone posts** (see
+   "Sundays"). Ep 1 Sat 12 Dec, Ep 2 Mon 14 Dec, Ep 3 Tue 15 Dec, then daily. Episode dates further down are from the
+   old Sat + Mon plan and must be re-planned.
 5. **Not movie clichés:** no revenge, no "now I'm rich, look at me", the ex is not a villain, love is shown through
    respect, not chasing.
 6. **Colour = confidence.** In the past Rozi is **grey and looks bad** (see "Grey Rozi" below). Today he is orange. Each
@@ -50,6 +76,25 @@ words. Preview: `rozi-studio/out/eplooks/preview-hybrid.mp4`.
    app solves.
 9. Discuss each episode with the owner before building it; never post (owner posts).
 
+## Playbook: checks before every episode is shared (from the Ep 1 review, 2026-12-10)
+
+Claude steps through every draft one frame per half second and checks all ten before sending it to the owner.
+
+1. **One text per beat.** A new caption, title or sound word only lands once the last one could be read (about
+   0.8 s apart). The title leads alone, then the sound word, then the story caption.
+2. **Sound words match an action we can see.** PUSH! needs a door that moves; no word without its motion.
+3. **Phone screens show story data.** Rozi's name (never the test account), muscles that match the label
+   ("Full body" lights the whole body). Patch or re-capture the screenshot before building.
+4. **Every app feature shown gets a punch-in** (a short zoom onto the name / number / ✓) so it can be read, then back out.
+5. **Cause and effect between the app and the characters.** The person acts in the app, a character reacts on screen
+   (the ✓ lights Flicker; a missed day dims him).
+6. **Streaks are framed kindly.** Say what grows ("Grows every day he shows up"). Losing streak only appears in an
+   episode where the app's streak repair saves the day.
+7. **No still hold over about 1.5 s without a reaction** (a blink, a look, a reflection that moves on its own).
+8. **Mystery lines never claim what viewers haven't seen.** Ask ("Who is that…?"), don't state ("He's seen this face before").
+9. **The end card names only the next episode** ("NEXT EPISODE · S1·E2", day), never this episode's label.
+10. **Frame-by-frame pass before sharing:** contact sheets at 2 frames a second + loudness check; fix, re-render, then send.
+
 ## Cast
 
 | Character | Who they are on the outside | Their secret story (own episode) | App benefit they carry |
@@ -59,7 +104,7 @@ words. Preview: `rozi-studio/out/eplooks/preview-hybrid.mp4`.
 | **Flexy** | mirror selfies, ego lifting, bad form, loud "bro" talk | at home his dad only praises his cousin; the gym mirror is the only place someone "sees" him. Gets hurt from bad form, Rozi helps him | exercise videos and form tips, real progress charts instead of showing off |
 | **Mira** | calm, focused, trains alone with headphones | a dancer who stopped after a knee injury, rebuilding slowly, scared to start again | buddy streaks, gentle plans that fit your level |
 | **Tara** (the ex) | only in flashbacks: face never clearly shown (hair, back turned, phone light) | she simply didn't feel the same; not a villain. Her name is shown for the first time on Rozi's phone when she texts back | (the pain that started everything) |
-| **Flicker** | a tiny streak flame that lives in Rozi's phone | Flicker was "born" the day Rozi finished his first workout; if he skips, Flicker shrinks | streaks, calendar, streak repairs |
+| **Flicker** | a tiny streak flame that lives in Rozi's phone | Flicker was "born" the day Rozi finished his first workout; if he skips, Flicker shrinks (shown only with a streak repair, playbook 6) | streaks, calendar, streak repairs |
 
 **Her name is Tara** (owner, 2026-12-09). It is never said or written until her text in late January: "Tara: Can we talk?"
 
@@ -284,3 +329,48 @@ droopy half-closed lids, sad; keep grey and worn hoodie).
 **Ep 1 final (2026-12-09):** blinks added (scripts/blink-patch.py pastes only the closed eyes onto the originals; frames
 in rozi-studio/public/ep1/blink). The mirror reflection blinks a moment late. No blink for the phone pose (2-tick-set):
 no picture. Final reel, cover, caption: ~/Downloads/I-Y-Posts "2026-12-12 Story Ep 1 - Walking back in".
+
+- Ep 2 music (Dec 10): 0–1.5 s our own grey cue on the grey face (E minor piano, tape wobble, dust; E-major music-box run on the blink = grey→colour), then Pixabay (owner-picked): 1.5–21 s "Cute Cats Pets Music" (andriih), slowed 135→120 BPM, cuts dead on the phone ring; 21–36 s "cinematic mysterious piano" (fidelfortune), 120 BPM, beat 1 on the ring. Our SFX (ticks, ding, ring, flash) stay on top. Rule: a different music style every episode.
+
+- **Ep 2 FINAL (approved 2026-12-10):** `I-Y-Posts/Reels/2026-12-14 Story Ep 2 - Just a blink.mp4` (+ cover; caption in `I-Y-Posts/`). Post Mon 14 Dec; pin "What do you think happened at 2:51? 👀". Rebuild music: `scripts/ep2-cues.py public/ep2` then `scripts/ep2-mix.py`.
+
+- **Ep 2 v3 (2026-12-10, owner screenplay, all six changes):** Rozi hesitates, then takes Tank's hand (new pose `rozi-reach.png`; Tank lifts his palm to meet it; warm glow; push-in on the hands; Tank's card while they hold hands). After the flash the gym comes back grey and the colour returns while Tank stays. Music: opening = the **Grey theme locked as Ep 1's G-C-D-E♭** (C minor, detuned) + Ep 1 heartbeat, one bright E on the blink; cat track **stops dead on Tank's shadow**; **Tank's theme = deep cello in E** (E-B-C♯-B-E-A-B) with Rozi's four notes on bells at the handshake; piano starts on the memory flash (ringtone alone before it); end card opens in silence, then one low C. End card says **TOMORROW** (daily episodes). Series hashtag is now **#RoziChronicles** (Ep 1 caption updated too). Pinned comment: "Four hours and twelve minutes... What do you think happened that night? 👀".
+- **Ep 2 v3.1 (owner notes):** cat music eases in over 1.5 s after the blink; the 2:51 AM call log holds 2 s; new ending: Rozi sits hugging his knees, Tank sits beside him holding out his orange water bottle, leans in, Rozi reaches for it, Tank smiles, colour returns (pictures `tank-sit(-smile).png`, `rozi-sit(-reach).png`).
+- **Ep 2 v3.2 (owner notes, 5 changes):** Rozi hesitates, looks at Tank's hand, looks up, then accepts (handshake at 9.5 s); rest timer trimmed to 4.5 s, full app screen visible (owner: people should see the interface, no blur); Rozi's "LET'S GO!" reaction after Go!; ring build-up: smile drops, he freezes with eyes on the phone, slow push-in, one heartbeat, then the grey memory; ending: scared, notices the bottle (face softens), reaches. New pictures `rozi-look-hand.png`, `rozi-frozen.png`, `rozi-sit-notice.png`. Still 36 s, all cuts on beats.
+- **Ep 2 v4 FINAL, with voices (approved 2026-12-12):** owner's voice sheet. Tank 8.1 s "You okay, little guy?", Rozi 20.6 s "Let's go!", Tank 30.5 s "Take your time, little guy." (Daniel / Rishi, `mac-voices.py public/ep2/voice ep2`). Bubbles appear with the voice, music dips under each line, nothing spoken over the memory, 3 s without dialogue before the last line; Tank's face turns warm before he speaks. Mouths swap open/closed every 4 frames: `tank-talk.png`, `tank-sit-smile-talk.png`, `rozi-proud-shut.png` (only the mouth comes from the owner's edited pictures, the rest is the approved art).
+
+## Character voices (locked 2026-12-12, from Ep 2 on)
+Real spoken words, made free with the Mac's built-in voices (`rozi-studio/scripts/mac-voices.py`: voice + pitch shift + speed). Speech bubbles/subtitles stay on screen (most people watch muted).
+- **Rozi:** Rishi (English, India), +6 semitones, 175 wpm. Cute, youthful, warm, a little nervous.
+- **Tank:** Daniel (English, UK), -4 semitones, 140 wpm. Deep, calm, few words.
+- **Flexy:** Aman (English, India), +4 semitones, 175 wpm (owner: not too fast). Energetic, show-off.
+- **Flicker:** Tara (English, India), +4 semitones, 160 wpm (owner: clarity first). Small, bright, short phrases.
+Tried and rejected: synthesized creature babble (sounds odd, words not understood). Talking needs one mouth-open picture per character.
+
+## Ep 3 "The Mirror King" (Tue 2026-12-15): story LOCKED 2026-12-12 (owner script + all ten writers'-room ideas)
+Feature: exercise videos / learn the form. Characters: Rozi, Tank, Flexy (new). About 40 s, end card TOMORROW.
+1. Cold open on the joke: Rozi at the mirror ~1.5 s, Flexy slides in mid-selfie (camera click). Flexy (voice): "Brooo! This is MY mirror!"
+2. Gag: Rozi looks left/right, camera pulls back to a whole wall of empty mirrors. Optional sticky note "RESERVED – FLEXY". Flexy card: "Loud. Proud. Always on camera." (Scenes 1-3 merged, ~12 s.)
+3. Barbell = safe comedy: Flexy loads plates, "Easy bro! Watch this!", strains, red cheeks, the bar does not move; one plate slides off and clangs; record scratch; he leans on the bar like he meant it. No near-accident.
+4. Rozi decides to learn first: takes out his phone, hesitates half a second (quiet nod to Ep 2's phone fear), opens RozFit, squat exercise video (owner's screen recording; fallback the library Squat.mp4), slow controlled bodyweight squat. Text: "LEARN THE MOVE. THEN LIFT." Rozi's hopeful 4-note theme; Tank's small nod.
+5. Planted mystery: Flexy's selfie flash goes off while Rozi squats; Flexy glances at his screen.
+6. Flexy notices Rozi's good squat next to his own reflection (no crowd). "Yo! Little orange guy..."
+7. Phone stays hidden: screen glow lights Rozi's face, eyes widen. "Who taught you that?" Then "WAIT... WHAT'S ON HIS PHONE?" Silence, one heartbeat, page turn.
+Music: Flexy = Pixabay funk/slap bass at 120 BPM + own record scratch and camera click; Rozi = his 4-note theme. Voices: Flexy speaks (locked Aman voice); Rozi and Tank wordless in this episode.
+**Ep 3 FINAL v3 (approved 2026-12-12), 42.5 s:** owner's polish notes applied (Rozi bigger at the mirror + head tilt; Flexy flex/wink/selfie while talking; record scratch on "MY mirror!"; panic -> strain close-up -> clang -> silence -> sheepish look at Rozi -> "...TOTALLY MEANT THAT."; the REAL RozFit squat screen recording, nothing over it; one controlled squat + ding + Tank's nod, Tank present from the phone scene; funk slows, Flexy curious/jealous walks over; Flexy holds HIS phone out to Rozi (screen never shown), Rozi's eyes, Tank looks, cut to black "WAIT... WHAT'S ON HIS PHONE?"). End card: TOMORROW + "The story continues...". Flexy lines: "Brooo! This is MY mirror!", "Heh heh heh", "Easy, bro! Watch this!", grunts, "Yo! Little orange guy...", "Who taught you that?". Owner rule: every line's facial expression must match the words (mouth-open twins per talking pose). Flexy's leitmotif = funk (slap bass) at 120 BPM. Ep 4 must answer: what's on Flexy's phone (the selfie flash during Rozi's squat is the planted clue).
+**Ep 3 v4 (2026-12-12, replaces v3), 39.5 s:** after the insights check the owner asked to fix the opening. Rozi alone at the mirror (2.5 s) is cut; Flexy barges in on frame 0 and says "BROOO! This is MY mirror!" at 0.3 s. Everything after the opening is unchanged from v3. Opening rule for new episodes: a face and action in the first second, never text only or an empty scene.
+**Ep 3 v5 (2026-12-12, final, owner: "other complete video is good"):** same as v4 with Flexy's full pointing finger restored (video and cover).
+**Ep 3 v6 (2026-12-12, current final, owner approved):** same as v5 with cut-out holes filled (Rozi's eye and phone glow at ~33 s, two pin holes on Flexy) and a pale patch in Rozi's hair removed. Check for every new cut-out: look at it on a dark AND a bright magenta background before building.
+
+## Ep 4 "A Familiar Laugh" (Wed 2026-12-16): story LOCKED 2026-12-12 (owner script + nine suggested changes)
+Feature: "How to do it" page (written steps for a move). Characters: Rozi, Tank, Flexy, Flicker. Comedy first, mystery last. **40-43 s is fine (owner); nothing rushed, every character gets proper screen time.** Flash 3 (laugh, hair, café table). Times are estimates until the voices are recorded.
+1. 0-6.5 s: Flexy on frame 0 holding out his phone: "Bro... look at this!" It is a PHOTO (Ep 3's selfie flash): his selfie with Rozi's perfect squat behind him.
+2. 6.5-15 s: Rozi "RozFit showed me." Real app: squat "How to do it" page. Flexy "Wait... you learned that from an app?" ("How did you learn that?" cut: he already asked in Ep 3.)
+3. 15-20.5 s: Flexy tries a squat, wobbles, recovers: "Okay... not bad, bro!" Rozi smiles, Tank nods.
+4. 20.5-26.5 s: water cooler, Rozi holds the bottle Tank gave him in Ep 2. A girl laughs nearby; the funk goes muffled (not a hard stop like Ep 2); Rozi stops, smile gone, push-in, one heartbeat.
+5. 26.5-29.5 s: memory, two shots: her hair from behind, then a café table with two drinks. Faint music box (her sound). Never her face, hands or name; no phone; no dialogue.
+6. 29.5-37 s: Flexy walks on showing off, turns, Rozi isn't there. Smile fades, phone slowly lowers, a second of silence, "Bro...? You okay?" (quieter). Don't rush this. Tank says nothing: a hand on Rozi's shoulder.
+7. 37-43 s: Flicker glows softly. Rozi: "I... remember that laugh." Black: "WHO WAS SHE?", the laugh once more, very faint. End card: NEXT EPISODE · S1·E5, TOMORROW.
+Pictures: 19 (13 new + 6 mouth edits), prompts and references in `~/Downloads/Rozi pics/Ep4 - make these/`. Also needed: screen recording of the "How to do it" page, a natural girl's laugh (Pixabay).
+
+**Ep 4 FINAL (approved 2026-12-15), 43.1 s, -18.1 LUFS:** filed as `Reels/2026-12-16 Story Ep 4 - A Familiar Laugh.mp4` + cover + caption. Voices (locked Mac voices): Flexy "Bro... look at this!", "Wait... you learned that from an app?", "Okay... not bad, bro!", "Bro...? You okay?" (quiet, 140 wpm); Rozi "RozFit showed me.", "I... remember that laugh." (140 wpm). App shot = owner's screen recording of the squat "How to do it" page (no text over it except "EVERY MOVE. STEP BY STEP."). "Not bad, bro!" uses the owner's thumbs-up Flexy (mouth twin). The "a girl laughs nearby" caption was cut: the sound tells it. Music muffles (low-pass) under the laugh; music box in the memory and faint at Flicker; hard silence before "You okay?"; faint laugh once after WHO WAS SHE?. Owner fixes on 2026-12-15: (1) Tank + Rozi is ONE owner picture (Tank crouching, hand truly on Rozi's shoulder); (2) "You okay?" must be said ON screen, facing the one he talks to: Rozi left by the cooler, Flexy right, worried phone-lowered pose NOT mirrored (his eyes already look left). Lesson: before placing two characters, check which way each one's eyes look and put the listener there; never flip a picture to "fix" a gaze without checking the pupils first.

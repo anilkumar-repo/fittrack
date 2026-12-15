@@ -138,6 +138,13 @@ test("only the tools a question needs are sent; follow-ups and unclear questions
   }
   assert.ok(names("Change my workout today", suggested).includes("get_workout_for_day"), "their own plan, when they say so");
   assert.ok(names("Give me another routine").includes("plan_custom_workout"));
+  // The 2026-12-15 bug: after a swap card, "Plan another workout plan" got only today's-plan tools.
+  const afterSwap = [{ from: "me" as const, text: "Can you swap all which it work for me" }, { from: "rozi" as const, text: "Here's your updated plan." }];
+  for (const ask of ["Plan another workout plan", "plan a new workout"]) {
+    const offered = names(ask, afterSwap);
+    for (const tool of ["plan_custom_workout", "get_recovery", "get_progress"]) assert.ok(offered.includes(tool), `${ask}: ${tool}`);
+    assert.ok(!offered.includes("get_workout_for_day"), `${ask}: not today's plan`);
+  }
   assert.ok(wantsWorkout("Hey rozi i need 5 home workouts", []) && wantsWorkout("change it", suggested));
   assert.ok(staysHome("change it", suggested) && !staysHome("change it to a gym routine", suggested) && !staysHome("change it", []));
   assert.ok(!wantsWorkout("change it", []) && !wantsWorkout("What's my workout today?", suggested) && !wantsWorkout("Is my chest recovered?", []));
