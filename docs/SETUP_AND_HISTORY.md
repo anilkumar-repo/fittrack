@@ -4265,3 +4265,17 @@ Checked the page changes for every bottom tab, sheet open and close, and every C
 - **Checked:** in the browser, no element on the page keeps a scrollbar, and a scrolling test gate card shows none.
   **Not checked:** on a real iPhone. On a desktop, people now have no scrollbar to drag (wheel, trackpad and keys still scroll).
 - Opus did all of this. No helpers were used.
+
+### 2026-12-15 — Swap search box, swap error after Rozi swap, "plan another workout"
+- **Swap sheet search box:** a square orange box showed inside the round search pill when typing. The app-wide focus
+  outline (`!important`) landed on the input. Now the input draws no outline and the pill itself gets the orange
+  focus ring (`.swap-search`, `.library-find`, `.friends-search`; app/globals.css).
+- **"Exercise easy_cardio is not part of this workout plan":** swapping an exercise in a *planned* session changed the
+  plan but kept the old exercise's log, so the next save failed. `swapInSession` now replaces that log in every
+  session state (src/lib/exercise-swap.ts). Test: a planned session with logs stays valid after a swap.
+- **Rozi, "Plan another workout plan":** the tool picker offered only today's-plan tools (the builder needed "plan *me*"),
+  so Rozi showed today's plan and made up an "upper body" pitch that matched nothing. Any workout request now gets
+  the builder plus recovery, progress and history, and the prompt tells Rozi to pick an area that is ready and not
+  trained recently and say why (tool-select.ts, prompt.ts). Test added in fallback.test.ts.
+- **Checked:** `npm test` (502 pass), `tsc`. **Not checked:** on the phone, and Rozi's live answer (needs the AI keys).
+- Opus did all of this. No helpers were used.

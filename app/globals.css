@@ -4232,6 +4232,9 @@ a.text-button > svg { flex: none; width: 16px; height: 16px; }
   min-height: 0; padding: 0; border: 0 !important; border-radius: 0; background: transparent !important; box-shadow: none; -webkit-appearance: none; appearance: none;
 }
 .swap-search { border-radius: var(--radius-pill); }
+/* Focus shows on the pill, not as a square box on the input inside it (the global focus rule uses !important). */
+:is(.swap-search, .library-find, .friends-search) input:focus, :is(.swap-search, .library-find, .friends-search) input:focus-visible { outline: none !important; }
+:is(.swap-search, .library-find, .friends-search):focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
 
 /* Settings section header (2026-11-25): replaces the app top bar inside a section — round back, "Settings" eyebrow,
    the section name as the title. Pinned like the top bar. */

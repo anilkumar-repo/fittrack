@@ -61,6 +61,12 @@ export function selectTools(message: string, history: ChatLine[] = []): AiTool[]
     for (const name of ["get_workout_for_day", "get_next_workout", "get_workout_history", "suggest_exercise_swap"]) wanted.delete(name);
     for (const name of ["plan_custom_workout", "get_exercise_info"]) wanted.add(name);
   }
+  // "Plan another workout plan" (2026-12-15): only today's-plan tools matched, so Rozi showed today's plan and made up
+  // an "upper body" pitch. A new workout comes from the builder, with recovery, progress and history to pick the area.
+  if (wantsWorkout(message, history)) {
+    for (const name of ["get_workout_for_day", "get_next_workout", "suggest_exercise_swap"]) wanted.delete(name);
+    for (const name of ["plan_custom_workout", "get_recovery", "get_progress", "get_workout_history"]) wanted.add(name);
+  }
   if (!wanted.size) return ROZI_TOOLS;
   return ROZI_TOOLS.filter((tool) => wanted.has(tool.name));
 }

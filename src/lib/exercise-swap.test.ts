@@ -7,6 +7,7 @@ import { sampleContext } from "./rozi-ai/bench/fixtures.ts";
 import { getExerciseDefinition } from "./templates.ts";
 import type { WorkoutSession } from "./types";
 import { createInitialExerciseLogs } from "./supabase-repository.ts";
+import { validateWorkoutSession } from "./workout-tracking.ts";
 import { generateWorkout } from "./planner.ts";
 
 const regular = sampleContext("regular");
@@ -62,6 +63,11 @@ test("a swap keeps the sets, reps and rest, remembers the original, and gives a 
   assert.equal(after.exerciseLogs[1].exerciseId, choice.id);
   assert.equal(after.exerciseLogs[1].sets.length, source.sets);
   assert.equal(after.exerciseLogs[0], started.exerciseLogs[0], "other exercises untouched");
+  // A planned session that already holds logs (the bug: "Exercise easy_cardio is not part of this workout plan").
+  const plannedWithLogs = { ...session("planned", plan), exerciseLogs: createInitialExerciseLogs(plan) } as WorkoutSession;
+  const swappedPlanned = swapInSession(plannedWithLogs, plan, source.id, choice);
+  assert.deepEqual(validateWorkoutSession(swappedPlanned), []);
+  assert.equal(swappedPlanned.exerciseLogs[1].exerciseId, choice.id);
 });
 
 test("Rozi understands which exercise to swap and what to put in", () => {

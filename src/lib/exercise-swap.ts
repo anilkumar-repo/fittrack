@@ -91,7 +91,7 @@ export function swapInPlan(plan: WorkoutPlan, sourceId: string, replacement: Exe
   };
 }
 
-/** The session with the swap applied; a started workout gets a fresh log for the new exercise. */
+/** The session with the swap applied; any log of the swapped-out exercise is replaced by a fresh one for the new exercise. */
 export function swapInSession(session: WorkoutSession, plan: WorkoutPlan, sourceId: string, replacement: ExerciseDefinition, reason?: string): WorkoutSession {
   const nextPlan = swapInPlan(plan, sourceId, replacement, reason);
   if (nextPlan === plan) return session;
@@ -99,7 +99,8 @@ export function swapInSession(session: WorkoutSession, plan: WorkoutPlan, source
   return {
     ...session,
     plan: nextPlan,
-    exerciseLogs: session.status === "planned" ? session.exerciseLogs : session.exerciseLogs.map((log) => (log.exerciseId === sourceId ? createExerciseLog(swapped.id, swapped.sets, swapped.reps) : log)),
+    // planned sessions can hold logs too; a stale log for the old exercise fails the save ("not part of this workout plan").
+    exerciseLogs: session.exerciseLogs.map((log) => (log.exerciseId === sourceId ? createExerciseLog(swapped.id, swapped.sets, swapped.reps) : log)),
   };
 }
 
