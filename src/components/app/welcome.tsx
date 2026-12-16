@@ -63,7 +63,7 @@ const HEIGHTS_IN = Array.from({ length: 43 }, (_, i) => 48 + i);
 
 /** First-run setup, one question per screen (like the reference apps). Every answer can be changed later in Settings. */
 export function Welcome() {
-  const { state, isDemo, completeOnboarding, stageOnboarding, figure, setFigure, setWeightUnit } = useFitTrack();
+  const { state, isDemo, completeOnboarding, stageOnboarding, figure, setFigure } = useFitTrack();
   // With account sync available, the last step creates the account (or signs in) by email code.
   const [style, setStyle] = useState<TrainingStyle | null>(state.profile.trainingStyle ?? null);
   const [yogaDays, setYogaDays] = useState<number[]>(state.profile.yogaDays ?? []);
@@ -99,7 +99,7 @@ export function Welcome() {
     next.day = Math.min(next.day, daysInMonth(next.year, next.month));
     setBirth(next);
   }
-  const bodyStats = { ...draftStats(body), age: birthAge || undefined };
+  const bodyStats = { ...draftStats(body, "kg"), age: birthAge || undefined };
   const plan = validBodyStats(bodyStats) ? bodyPlan(bodyStats) : null;
   const position = QUESTIONS.indexOf(step);
   const daysValid = trainingDaysValid(days);
@@ -148,13 +148,10 @@ export function Welcome() {
     completeOnboarding(answers(), bodyStats.weightKg);
   }
 
-  /** One unit for height and weight: switching on either screen converts the weight too (it was left as the same
-   *  number, so 70 kg became "70 lb"). */
+  /** The unit is for height only: weight is always asked in kg (owner, 2026-12-16; feet-and-inches people in India
+   *  weigh in kg). */
   function switchUnit(unit: "metric" | "us") {
-    setBody((current) => current.unit === unit ? current : {
-      ...current, unit,
-      weight: unit === "metric" ? String(Math.round(Number(current.weight) * 0.45359237 * 2) / 2 || 70) : String(Math.round(Number(current.weight) / 0.45359237) || 154),
-    });
+    setBody((current) => current.unit === unit ? current : { ...current, unit });
   }
   // The question on screen fades out, then the next one fades in (CSS .onb-ask). A second tap while it fades is ignored.
   const leaving = useRef(false);
@@ -172,8 +169,6 @@ export function Welcome() {
     // The email step finishes by signing in, never by this button or a bubbled form submit.
     if (!canContinue || step === "account") return;
     if (step === "stats") {
-      // Imperial users see weights in pounds from now on.
-      if (body.unit === "us") setWeightUnit("lb");
       // The BMI result picks the suggested goal (until the person picks one themselves).
       if (plan && !goalTouched) { setGoal(plan.recommendedGoal); setDays(GOAL_OPTIONS.find((option) => option.id === plan.recommendedGoal)?.days ?? days); }
     }
@@ -289,9 +284,7 @@ export function Welcome() {
         {step === "weight" && <>
           <WriteTitle>What’s your weight?</WriteTitle>
           <p className="onb-lead">Only used for your plan. It stays private.</p>
-          {metric
-            ? <RulerPicker key="kg" label="Weight in kilograms" min={30} max={200} step={0.5} major={5} unit="kg" value={Number(body.weight) || 70} onChange={(kg) => setBody((current) => ({ ...current, weight: String(kg) }))} />
-            : <RulerPicker key="lb" label="Weight in pounds" min={66} max={440} step={1} major={10} unit="lb" value={Number(body.weight) || 154} onChange={(lb) => setBody((current) => ({ ...current, weight: String(lb) }))} />}
+          <RulerPicker key="kg" label="Weight in kilograms" min={30} max={200} step={0.5} major={5} unit="kg" value={Number(body.weight) || 70} onChange={(kg) => setBody((current) => ({ ...current, weight: String(kg) }))} />
           <div className="panel weight-water"><span aria-hidden="true">💧</span><div><strong>{(waterTargetMl(bodyStats.weightKg ?? null, false) / 1000).toFixed(1)} L</strong><small>Example water target a day</small></div></div>
         </>}
 
@@ -319,7 +312,7 @@ export function Welcome() {
           <div className="stats-grid">
             <div><strong>{bodyStats.age ?? "—"}</strong><small>Age</small></div>
             <div><strong>{metric ? `${body.heightCm} cm` : `${body.feet}′ ${body.inches}″`}</strong><small>Height</small></div>
-            <div><strong>{body.weight} {metric ? "kg" : "lb"}</strong><small>Weight</small></div>
+            <div><strong>{body.weight} kg</strong><small>Weight</small></div>
           </div>
           {plan ? <>
             <div className="bmi-toast" role="status"><Zap aria-hidden="true" /><span>Your BMI is <strong>{plan.bmi}</strong>. {plan.band === "healthy" ? "Nice! Let’s get you even stronger." : "Rozi has a plan for that."}</span></div>
