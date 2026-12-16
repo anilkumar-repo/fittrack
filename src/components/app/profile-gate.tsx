@@ -12,7 +12,7 @@ import { Rozi } from "./rozi";
  * their "why". It is required (no close button): the plan, BMI targets and reminders depend on it.
  */
 export function ProfileGate() {
-  const { state, getState, updateState, updateProfile, browserClient, currentDate, setWeightUnit } = useFitTrack();
+  const { state, getState, updateState, updateProfile, browserClient, currentDate } = useFitTrack();
   const profile = state.profile;
   const missing = !profile.heightCm || !profile.birthYear || !profile.why;
   const [draft, setDraft] = useState<BodyDraft>(EMPTY_BODY_DRAFT);
@@ -21,10 +21,9 @@ export function ProfileGate() {
   if (!state.onboarded || !missing) return null;
 
   async function save() {
-    const stats = draftStats(draft);
+    const stats = draftStats(draft, "kg");
     if (!stats.heightCm || !stats.weightKg || !stats.age) return;
     setBusy(true);
-    if (draft.unit === "us") setWeightUnit("lb");
     const entry = { id: `weight-${profile.id}-${currentDate}`, measuredOn: currentDate, weightKg: stats.weightKg };
     const latest = getState();
     updateState({ ...latest, bodyWeightEntries: [...latest.bodyWeightEntries.filter((item) => item.measuredOn !== currentDate), entry].sort((a, b) => a.measuredOn.localeCompare(b.measuredOn)) });
@@ -40,7 +39,7 @@ export function ProfileGate() {
         {step === "body" ? <>
           <h2 id="gate-title">Quick update for your plan</h2>
           <p>RozFit now tailors workouts to your body. Add your height, weight and age — it takes 20 seconds.</p>
-          <BodyFields draft={draft} onChange={setDraft} />
+          <BodyFields draft={draft} onChange={setDraft} kgOnly />
           <button type="button" className="button button-primary full-width" disabled={!bodyDraftValid(draft)} onClick={() => setStep("why")}>Continue <ArrowRight aria-hidden="true" /></button>
         </> : <>
           <h2 id="gate-title">Why are you training?</h2>

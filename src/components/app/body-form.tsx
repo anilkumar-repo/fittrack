@@ -19,9 +19,10 @@ export interface BodyDraft {
 
 export const EMPTY_BODY_DRAFT: BodyDraft = { unit: "metric", heightCm: "", feet: "", inches: "", weight: "", age: "", sex: "", whyChips: [], whyText: "" };
 
-export function draftStats(draft: BodyDraft): Partial<BodyStats> {
+/** `weightIn`: the first-run forms always ask for kg (owner, 2026-12-16); Settings follows the chosen weight unit. */
+export function draftStats(draft: BodyDraft, weightIn: "kg" | "lb" = draft.unit === "metric" ? "kg" : "lb"): Partial<BodyStats> {
   const heightCm = draft.unit === "metric" ? Number(draft.heightCm) : (Number(draft.feet) * 12 + Number(draft.inches || 0)) * 2.54;
-  const weightKg = draft.unit === "metric" ? Number(draft.weight) : Number(draft.weight) * 0.45359237;
+  const weightKg = weightIn === "kg" ? Number(draft.weight) : Number(draft.weight) * 0.45359237;
   return {
     heightCm: heightCm ? Math.round(heightCm * 10) / 10 : undefined,
     weightKg: weightKg ? Math.round(weightKg * 10) / 10 : undefined,
@@ -47,7 +48,8 @@ export function whyDraftValid(draft: BodyDraft): boolean {
 /** Changes always build on the latest draft, so quick taps never undo each other. */
 export type DraftUpdate = (update: (draft: BodyDraft) => BodyDraft) => void;
 
-export function BodyFields({ draft, onChange }: { draft: BodyDraft; onChange: DraftUpdate }) {
+export function BodyFields({ draft, onChange, kgOnly = false }: { draft: BodyDraft; onChange: DraftUpdate; kgOnly?: boolean }) {
+  const kg = kgOnly || draft.unit === "metric";
   const set = (patch: Partial<BodyDraft>) => onChange((current) => ({ ...current, ...patch }));
   const stats = draftStats(draft);
   const plan = validBodyStats(stats) ? bodyPlan(stats) : null;
@@ -55,14 +57,14 @@ export function BodyFields({ draft, onChange }: { draft: BodyDraft; onChange: Dr
   return (
     <div className="body-form">
       <div className="segmented body-units" role="radiogroup" aria-label="Units">
-        <button type="button" role="radio" aria-checked={draft.unit === "metric"} className={draft.unit === "metric" ? "selected" : ""} onClick={() => set({ unit: "metric" })}>cm · kg</button>
-        <button type="button" role="radio" aria-checked={draft.unit === "us"} className={draft.unit === "us" ? "selected" : ""} onClick={() => set({ unit: "us" })}>ft · lb</button>
+        <button type="button" role="radio" aria-checked={draft.unit === "metric"} className={draft.unit === "metric" ? "selected" : ""} onClick={() => set({ unit: "metric" })}>{kgOnly ? "cm" : "cm · kg"}</button>
+        <button type="button" role="radio" aria-checked={draft.unit === "us"} className={draft.unit === "us" ? "selected" : ""} onClick={() => set({ unit: "us" })}>{kgOnly ? "ft · in" : "ft · lb"}</button>
       </div>
       <div className="body-grid">
         {draft.unit === "metric"
           ? <label>Height<span className="unit-input"><input inputMode="decimal" type="number" min={100} max={250} placeholder="165" value={draft.heightCm} onChange={(event) => set({ heightCm: event.target.value })} /><em>cm</em></span></label>
           : <label>Height<span className="unit-pair"><span className="unit-input"><input inputMode="numeric" type="number" min={3} max={8} placeholder="5" value={draft.feet} onChange={(event) => set({ feet: event.target.value })} /><em>ft</em></span><span className="unit-input"><input inputMode="numeric" type="number" min={0} max={11} placeholder="6" value={draft.inches} onChange={(event) => set({ inches: event.target.value })} /><em>in</em></span></span></label>}
-        <label>Weight<span className="unit-input"><input inputMode="decimal" type="number" min={25} max={800} placeholder={draft.unit === "metric" ? "62" : "137"} value={draft.weight} onChange={(event) => set({ weight: event.target.value })} /><em>{draft.unit === "metric" ? "kg" : "lb"}</em></span></label>
+        <label>Weight<span className="unit-input"><input inputMode="decimal" type="number" min={25} max={800} placeholder={kg ? "62" : "137"} value={draft.weight} onChange={(event) => set({ weight: event.target.value })} /><em>{kg ? "kg" : "lb"}</em></span></label>
         <label>Age<span className="unit-input"><input inputMode="numeric" type="number" min={MIN_AGE} max={100} placeholder="28" value={draft.age} onChange={(event) => set({ age: event.target.value })} /><em>years</em></span></label>
       </div>
       <div className="body-sex">

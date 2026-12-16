@@ -4279,3 +4279,12 @@ Checked the page changes for every bottom tab, sheet open and close, and every C
   trained recently and say why (tool-select.ts, prompt.ts). Test added in fallback.test.ts.
 - **Checked:** `npm test` (502 pass), `tsc`. **Not checked:** on the phone, and Rozi's live answer (needs the AI keys).
 - Opus did all of this. No helpers were used.
+
+### 2026-12-16 — First-run weight always in kg
+- Picking "Feet and inches" for height also switched the weight question to pounds (and set the app to lb). Owner:
+  ask weight in kg. Now the height unit is for height only; the welcome weight ruler and the startup "your details"
+  form (`kgOnly`, toggle reads "cm" / "ft · in") always take kg, and setup no longer switches the app to lb.
+  Settings → Body still follows the weight unit chosen in Settings. Files: welcome.tsx, profile-gate.tsx, body-form.tsx.
+- **Checked:** tsc, `npm test` (502 pass), in the browser: feet and inches → weight screen shows kg.
+  **Not checked:** on the phone; the startup "your details" form on screen.
+- Opus did all of this. No helpers were used.
