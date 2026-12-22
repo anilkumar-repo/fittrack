@@ -59,8 +59,8 @@ export function ProfileScreen() {
       </div>
       <ul className="sheet-list">
         <Row href="/routines" label="My routines" value={routines ?? ""} />
-        <Row href="/progress#body" label="Body and measurements" />
-        <Row href="/progress#badges" label="Achievements" value={badges} />
+        <Row href="/progress?view=body#body" label="Body and measurements" />
+        <Row href="/progress?view=overview#badges" label="Achievements" value={badges} />
       </ul>
       <ul className="sheet-list">
         <Row href="/settings?section=plan" label="My equipment" value={GYM_OPTIONS.find((option) => option.id === profile.gymType)?.label} />

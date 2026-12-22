@@ -92,6 +92,9 @@ Display words (the giant "Day 1", 54–72 px) are the only sizes outside the sca
 - **Tab bars** (`.segmented`, `.library-chips`) work like the dock: tap a tab, or press and slide the orange lens.
   Keep them to one row that fits the screen.
 - **Top bar:** large page title, plus your picture at the top right, which opens Profile. Profile's ☰ holds the plan, settings and the rest.
+- **Progress:** three tabs, Overview · Strength · Body; link to one with `?view=`.
+- **Together:** two tabs, Friends · Chats. Buddies opens from "Train together" on Friends. There is no public feed.
+- **Long content:** show the few things people need first, the rest behind "See all" or "Add more".
 - **Targets:** at least 44 × 44 px.
 - **Content:** max 560 px wide on phones and tablets.
 

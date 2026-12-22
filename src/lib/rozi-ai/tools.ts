@@ -336,7 +336,7 @@ function progress(ctx: RoziContext, args: Args): ToolOutcome {
         type: "progress", exercise: exercise.name,
         records: best ? [{ exercise: exercise.name, kg: best.loadKg, reps: best.reps, date: best.date }] : [],
         trend: history.map((item) => ({ date: item.date, kg: item.heaviestKg, sets: item.sets, reps: item.reps })),
-        link: { href: "/progress", label: "See progress" },
+        link: { href: "/progress?view=strength", label: "See progress" },
       },
     };
   }
@@ -349,7 +349,7 @@ function progress(ctx: RoziContext, args: Args): ToolOutcome {
       stalledLifts: findPlateaus(ctx.sessions, ctx.profile, ctx.today).slice(0, 3).map(stalledResult),
       note: records.length ? null : "No weights are logged yet, so there are no best lifts.",
     },
-    card: { type: "progress", exercise: null, records: records.slice(0, 6).map((record) => ({ exercise: record.exerciseName, kg: record.loadKg, reps: record.reps, date: record.date })), trend: [], link: { href: "/progress", label: "See progress" } },
+    card: { type: "progress", exercise: null, records: records.slice(0, 6).map((record) => ({ exercise: record.exerciseName, kg: record.loadKg, reps: record.reps, date: record.date })), trend: [], link: { href: "/progress?view=strength", label: "See progress" } },
   };
 }
 
@@ -427,7 +427,7 @@ function bodyStats(ctx: RoziContext): ToolOutcome {
       bmi: value, bmiBand: value ? BMI_BAND_LABEL[bmiBand(value)] : null,
       note: latest ? null : "No weight logged yet.",
     },
-    card: latest ? { type: "stat", title: "Weight", value: `${latest.weightKg} kg`, detail: value ? `BMI ${value.toFixed(1)} · ${BMI_BAND_LABEL[bmiBand(value)].toLowerCase()}` : dateLabel(latest.measuredOn), link: { href: "/progress", label: "See Body & BMI" } } : undefined,
+    card: latest ? { type: "stat", title: "Weight", value: `${latest.weightKg} kg`, detail: value ? `BMI ${value.toFixed(1)} · ${BMI_BAND_LABEL[bmiBand(value)].toLowerCase()}` : dateLabel(latest.measuredOn), link: { href: "/progress?view=body#body", label: "See Body & BMI" } } : undefined,
   };
 }
 
@@ -528,7 +528,7 @@ function achievements(ctx: RoziContext): ToolOutcome {
   const next = list.filter((item) => !item.earned).sort((a, b) => b.current / b.target - a.current / a.target).slice(0, 3);
   return {
     result: { earned: earned.map((item) => item.title), next: next.map((item) => ({ title: item.title, description: item.description, current: item.current, target: item.target })) },
-    card: { type: "stat", title: "Badges", value: `${earned.length} of ${list.length}`, detail: next[0] ? `Next: ${next[0].title} (${next[0].current}/${next[0].target})` : "All earned!", link: { href: "/progress", label: "See badges" } },
+    card: { type: "stat", title: "Badges", value: `${earned.length} of ${list.length}`, detail: next[0] ? `Next: ${next[0].title} (${next[0].current}/${next[0].target})` : "All earned!", link: { href: "/progress?view=overview#badges", label: "See badges" } },
   };
 }
 

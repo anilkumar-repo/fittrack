@@ -7,9 +7,12 @@ import { BodyPanel } from "@/components/app/body-panel";
 import { FlexibilityCard } from "@/components/app/flexibility-card";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Activity, Award, Flower2, Leaf, Mountain, Sun, CalendarCheck, Check, ChevronRight, Clock, Dumbbell, Flame, Lock, Medal, Sparkles, Target, Trophy, Zap, type LucideIcon } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { ListRow } from "@/components/ui/list-row";
+import { Segmented } from "@/components/ui/segmented";
 import { useFitTrack } from "@/components/app/fit-track-provider";
 import { HistoryDetailModal } from "@/components/app/history-detail-modal";
 import { calculateAchievements, yogaAchievements, type AchievementId } from "@/lib/achievements";
@@ -27,6 +30,8 @@ import { Rozi } from "@/components/app/rozi";
 import { weeklyReport } from "@/lib/recovery";
 import { findPlateaus } from "@/lib/insights";
 import { weekDates } from "@/lib/dates";
+
+type ProgressTab = "overview" | "strength" | "body";
 
 const BADGE_ICONS: Record<AchievementId, LucideIcon> = {
   "first-workout": Sparkles, "full-week": CalendarCheck, "five-workouts": Medal, "two-weeks": Flame,
@@ -65,6 +70,10 @@ function BadgeItem({ item }: { item: ReturnType<typeof calculateAchievements>[nu
 
 export function ProgressScreen() {
   const { state, getState, updateState, browserClient, currentDate, recordedSessions, weightUnit, yogaLog } = useFitTrack();
+  // Three parts (2026-12-22). Links from other pages pick one with ?view=, so their #anchor is on the page to scroll to.
+  const view = useSearchParams().get("view");
+  const [picked, setPicked] = useState<{ view: string | null; tab: ProgressTab } | null>(null);
+  const tab: ProgressTab = picked && picked.view === view ? picked.tab : view === "strength" || view === "body" ? view : "overview";
   const [selectedHistorySession, setSelectedHistorySession] = useState<WorkoutSession | null>(null);
   const [progressExerciseId, setProgressExerciseId] = useState("");
   const [bodyWeightDate, setBodyWeightDate] = useState("");
@@ -136,11 +145,14 @@ export function ProgressScreen() {
   return (
     <>
       <section className="progress">
+        <Segmented label="Progress sections" value={tab} onChange={(next) => setPicked({ view, tab: next })}
+          options={[{ value: "overview", label: "Overview" }, { value: "strength", label: "Strength" }, { value: "body", label: "Body" }]} />
+        {tab === "overview" && <>
         <article className="panel progress-story">
           <Rozi mood="report-card" size={136} priority className="progress-story-rozi" />
           <p className="today-tag">This week</p>
           <h2 className="progress-story-title">{week.rozi}</h2>
-          <p className="today-meta">{week.completed} of {week.planned || state.profile.sessionsPerWeek} {(week.planned || state.profile.sessionsPerWeek) === 1 ? "workout" : "workouts"} · {week.sets} {week.sets === 1 ? "set" : "sets"}{week.newRecords.length ? ` · ${week.newRecords.length} new ${week.newRecords.length === 1 ? "record" : "records"}` : ""}</p>
+          <p className="today-meta">{week.completed} of {state.profile.sessionsPerWeek} {state.profile.sessionsPerWeek === 1 ? "workout" : "workouts"} · {week.sets} {week.sets === 1 ? "set" : "sets"}{week.newRecords.length ? ` · ${week.newRecords.length} new ${week.newRecords.length === 1 ? "record" : "records"}` : ""}</p>
           <ButtonLink href="/report" variant="glass" icon={<ChevronRight aria-hidden="true" />}>Your week with Rozi</ButtonLink>
         </article>
         {/* R14: what to change in your plan, from your logged weeks. */}
@@ -165,9 +177,41 @@ export function ProgressScreen() {
             })}
           </div>
           <p className="week-key"><span className="key done" /> Done <span className="key partial" /> Started <span className="key missed" /> Planned day, nothing logged <span className="key rest" /> Rest</p>
+          <Link href="/streak" className="text-button">See the full streak calendar</Link>
         </article>
-        <Card padding="md" className="progress-more"><ListRow href="/streak" title="Streak calendar" detail="Every day, done or rested" leading={<span className="profile-link-icon"><Flame aria-hidden="true" /></span>} /></Card>
-        <h2 className="progress-section">Strength</h2>
+        <h2 className="progress-section" id="badges">Level and badges</h2>
+        <LevelPanel />
+        <article className="panel progress-badges">
+          <div className="panel-title"><h3>Badges</h3><span className="panel-count">{earnedBadges.length} of {achievements.length} earned</span></div>
+          <ul className="badge-grid">{[...earnedBadges, ...nextBadges].map((item) => <BadgeItem key={item.id} item={item} />)}</ul>
+          {laterBadges.length > 0 && <details className="progress-more-badges">
+            <summary>{laterBadges.length} more to earn</summary>
+            <ul className="badge-grid">{laterBadges.map((item) => <BadgeItem key={item.id} item={item} />)}</ul>
+          </details>}
+        </article>
+        <h2 className="progress-section">History</h2>
+        <article className="panel">
+            <div className="panel-title"><h3>Missed workouts</h3><span className="panel-count">Reasons you gave</span></div>
+            <MissedDaysList sessions={recordedSessions} />
+        </article>
+        <article className="panel">
+          <div className="panel-title"><h3>Workout history</h3><span className="panel-count">{historySessions.length} saved</span></div>
+          {historySessions.length ? <>
+            <div className="recent-rows">{historySessions.slice(0, HISTORY_SHOWN).map((session) => <HistoryRow key={session.id} session={session} onOpen={setSelectedHistorySession} />)}</div>
+            {historySessions.length > HISTORY_SHOWN && <details className="progress-more">
+              <summary>Show {historySessions.length - HISTORY_SHOWN} older</summary>
+              <div className="recent-rows">{historySessions.slice(HISTORY_SHOWN).map((session) => <HistoryRow key={session.id} session={session} onOpen={setSelectedHistorySession} />)}</div>
+            </details>}
+          </> : <EmptyState mood="workout" title="No workouts yet" text="Finish your first session and it shows up here with every set." action={{ label: "Go to Train", href: "/today" }} />}
+        </article>
+        <details className="why-plan">
+          <summary>How these numbers are worked out</summary>
+          <p>Consistency is the number of planned training days with a completed session, divided by all planned training days since you started, over the 28 days ending today. Started, planned, and unlogged days do not count as completed.</p>
+          <p>A personal record is the heaviest load you logged on a completed set. Nothing is estimated. Achievements count only completed, saved sessions.</p>
+          <small>Each saved session keeps the plan and rule version it was made with. Signed-in accounts load the most recent 300 sessions and 1,000 body-weight entries.</small>
+        </details>
+        </>}
+        {tab === "strength" && <>
         {plateaus.length > 0 && <article className="panel progress-plateaus">
           <div className="panel-title"><h3>Stalled lifts</h3><span className="panel-count">No gain for 3+ weeks</span></div>
           <ul className="plateau-list">{plateaus.slice(0, 3).map((item) => <li key={item.exerciseId}><strong>{item.name}</strong><span>{item.advice}</span></li>)}</ul>
@@ -178,13 +222,13 @@ export function ProgressScreen() {
             {exerciseProgress.length ? <>
               <label className="progress-select">Exercise<select aria-label="Choose exercise performance" value={selectedProgressExercise?.exerciseId ?? ""} onChange={(event) => setProgressExerciseId(event.target.value)}>{exerciseProgress.map((item) => <option key={item.exerciseId} value={item.exerciseId}>{item.exerciseName}</option>)}</select></label>
               {performanceRecords.length ? <>
-                <p className="chart-caption">Total reps completed per workout for this exercise. Move over the chart to read each session; exact numbers are in the table below.</p>
+                <p className="chart-caption">Total reps completed per workout for this exercise. Exact numbers are under “See every session”.</p>
                 <LineChart points={performanceRecords.map((record) => ({ label: shortDate(record.date), value: record.completedReps }))} formatValue={(value) => `${value} reps`} ariaLabel={`Reps completed for ${selectedProgressExercise?.exerciseName} across ${performanceRecords.length} saved workouts`} />
                 {loadPoints.length > 1 && <>
                   <p className="chart-caption">Heaviest recorded load per workout.</p>
                   <LineChart points={loadPoints} formatValue={(value) => `${value} ${weightUnit}`} ariaLabel={`Heaviest recorded load for ${selectedProgressExercise?.exerciseName} across ${loadPoints.length} saved workouts`} />
                 </>}
-                <div className="progress-table-scroll"><table className="progress-table performance-table"><thead><tr><th scope="col">Date</th><th scope="col">Prescribed target</th><th scope="col">Completed actual</th><th scope="col">Recorded loads</th></tr></thead><tbody>{performanceRecords.slice().reverse().map((record) => <tr key={record.date}><th scope="row">{shortDate(record.date)}</th><td>{record.plannedSets} × {record.plannedReps} reps</td><td>{record.completedSets} sets · {record.completedReps} reps</td><td>{record.sets.filter((set) => set.completed && set.loadKg !== null).map((set) => formatWeight(set.loadKg as number, weightUnit)).join(", ") || "No load recorded"}</td></tr>)}</tbody></table></div>
+                <details className="progress-more"><summary>See every session</summary><div className="progress-table-scroll"><table className="progress-table performance-table"><thead><tr><th scope="col">Date</th><th scope="col">Prescribed target</th><th scope="col">Completed actual</th><th scope="col">Recorded loads</th></tr></thead><tbody>{performanceRecords.slice().reverse().map((record) => <tr key={record.date}><th scope="row">{shortDate(record.date)}</th><td>{record.plannedSets} × {record.plannedReps} reps</td><td>{record.completedSets} sets · {record.completedReps} reps</td><td>{record.sets.filter((set) => set.completed && set.loadKg !== null).map((set) => formatWeight(set.loadKg as number, weightUnit)).join(", ") || "No load recorded"}</td></tr>)}</tbody></table></div></details>
               </> : <div className="empty-inline">No completed set performance is recorded for this exercise yet.</div>}
             </> : <EmptyState mood="upper-body" title="No exercise results yet" text="Your set and rep trends appear here after you log workouts." />}
           </article>
@@ -204,9 +248,11 @@ export function ProgressScreen() {
             </details>
           </article>
         </div>
+        </>}
+        {tab === "body" && <>
         <h2 className="progress-section" id="body">Body</h2>
         <div className="progress-two-column">
-  <BodyPanel />
+          <BodyPanel />
           <article className="panel progress-panel bodyweight-panel">
             <div className="section-heading"><div><h3>Body weight <span className="optional-tag">OPTIONAL</span></h3><p>Private dated measurements. Leaving this blank does not affect your plan.</p></div></div>
             {state.mode === "supabase" && !state.bodyWeightAvailable ? <div className="empty-inline">Body-weight tracking isn’t available right now. Your workouts still save normally.</div> : <>
@@ -216,7 +262,7 @@ export function ProgressScreen() {
                 <button className="button button-primary" type="submit" disabled={bodyWeightSaving}>{bodyWeightSaving ? "Saving…" : "Save measurement"}</button>
               </form>
               {bodyWeightError && <p role="alert" className="form-error">{bodyWeightError}</p>}{bodyWeightNotice && <p role="status" className="success-note">{bodyWeightNotice}</p>}
-              {weightTrend.length ? <><p className="chart-caption">Your recent measurements. Exact values and dates are listed below.</p><LineChart points={recentWeightTrend.map((entry) => ({ label: shortDate(entry.date), value: kgToDisplay(entry.weightKg, weightUnit) }))} formatValue={(value) => `${value} ${weightUnit}`} ariaLabel={`Recorded body weight across ${recentWeightTrend.length} recent dates`} /><div className="progress-table-scroll"><table className="progress-table"><thead><tr><th scope="col">Date</th><th scope="col">Recorded body weight</th></tr></thead><tbody>{weightTrend.slice().reverse().map((entry) => <tr key={entry.date}><th scope="row">{dateLabel(entry.date, { month: "short", day: "numeric", year: "numeric" })}</th><td>{formatWeight(entry.weightKg, weightUnit)}</td></tr>)}</tbody></table></div></> : <div className="empty-inline">No body-weight measurements recorded. Add one only if it is useful to you.</div>}
+              {weightTrend.length ? <><p className="chart-caption">Your recent measurements. Exact values are under “See every measurement”.</p><LineChart points={recentWeightTrend.map((entry) => ({ label: shortDate(entry.date), value: kgToDisplay(entry.weightKg, weightUnit) }))} formatValue={(value) => `${value} ${weightUnit}`} ariaLabel={`Recorded body weight across ${recentWeightTrend.length} recent dates`} /><details className="progress-more"><summary>See every measurement</summary><div className="progress-table-scroll"><table className="progress-table"><thead><tr><th scope="col">Date</th><th scope="col">Recorded body weight</th></tr></thead><tbody>{weightTrend.slice().reverse().map((entry) => <tr key={entry.date}><th scope="row">{dateLabel(entry.date, { month: "short", day: "numeric", year: "numeric" })}</th><td>{formatWeight(entry.weightKg, weightUnit)}</td></tr>)}</tbody></table></div></details></> : <div className="empty-inline">No body-weight measurements recorded. Add one only if it is useful to you.</div>}
             </>}
           </article>
         </div>
@@ -235,18 +281,7 @@ export function ProgressScreen() {
           </article>
           <FlexibilityCard />
         </>}
-        <h2 className="progress-section" id="badges">Level and badges</h2>
-        <LevelPanel />
-        <article className="panel progress-badges">
-          <div className="panel-title"><h3>Badges</h3><span className="panel-count">{earnedBadges.length} of {achievements.length} earned</span></div>
-          <ul className="badge-grid">{[...earnedBadges, ...nextBadges].map((item) => <BadgeItem key={item.id} item={item} />)}</ul>
-          {laterBadges.length > 0 && <details className="progress-more-badges">
-            <summary>{laterBadges.length} more to earn</summary>
-            <ul className="badge-grid">{laterBadges.map((item) => <BadgeItem key={item.id} item={item} />)}</ul>
-          </details>}
-        </article>
         <h2 className="progress-section">Recovery</h2>
-        <div className="progress-two-column">
           <article className="panel progress-panel">
             <div className="section-heading"><div><h3>Recovery & exercise patterns</h3><p>Available check-ins, post-workout feedback, and explicit skips · last 28 days</p></div></div>
             {recoveryMetrics && (recoveryMetrics.checkInCount || recoveryMetrics.reviewCount || recoveryMetrics.skippedExercises.length) ? <>
@@ -255,39 +290,8 @@ export function ProgressScreen() {
               {recoveryMetrics.painCheckIns > 0 && <p className="pain-note">Pain was reported before one or more workouts. RozFit does not diagnose the cause; stop any painful movement and consider professional assessment when appropriate.</p>}
             </> : <div className="empty-inline">No check-in, recovery, or skipped-exercise feedback is recorded for this date range.</div>}
           </article>
-          <article className="panel">
-            <div className="panel-title"><h3>Missed workouts</h3><span className="panel-count">Reasons you gave</span></div>
-            <MissedDaysList sessions={recordedSessions} />
-          </article>
-        </div>
         <Card padding="md" className="progress-more"><ListRow href="/recovery" title="Recovery map" detail="Which muscles are ready" leading={<span className="profile-link-icon"><Activity aria-hidden="true" /></span>} /></Card>
-        <h2 className="progress-section">History</h2>
-
-
-
-
-
-
-
-
-
-        <article className="panel">
-          <div className="panel-title"><h3>Workout history</h3><span className="panel-count">{historySessions.length} saved</span></div>
-          {historySessions.length ? <>
-            <div className="recent-rows">{historySessions.slice(0, HISTORY_SHOWN).map((session) => <HistoryRow key={session.id} session={session} onOpen={setSelectedHistorySession} />)}</div>
-            {historySessions.length > HISTORY_SHOWN && <details className="progress-more">
-              <summary>Show {historySessions.length - HISTORY_SHOWN} older</summary>
-              <div className="recent-rows">{historySessions.slice(HISTORY_SHOWN).map((session) => <HistoryRow key={session.id} session={session} onOpen={setSelectedHistorySession} />)}</div>
-            </details>}
-          </> : <EmptyState mood="workout" title="No workouts yet" text="Finish your first session and it shows up here with every set." action={{ label: "Go to Train", href: "/today" }} />}
-        </article>
-
-        <details className="why-plan">
-          <summary>How these numbers are worked out</summary>
-          <p>Consistency is the number of planned training days with a completed session, divided by all planned training days since you started, over the 28 days ending today. Started, planned, and unlogged days do not count as completed.</p>
-          <p>A personal record is the heaviest load you logged on a completed set. Nothing is estimated. Achievements count only completed, saved sessions.</p>
-          <small>Each saved session keeps the plan and rule version it was made with. Signed-in accounts load the most recent 300 sessions and 1,000 body-weight entries.</small>
-        </details>
+        </>}
       </section>
       {selectedHistorySession && <HistoryDetailModal session={selectedHistorySession} onClose={() => setSelectedHistorySession(null)} />}
     </>

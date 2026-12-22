@@ -3,8 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { Check, ChevronRight, Flame, MessageCircle, Minus, Pencil, Send } from "lucide-react";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Check, ChevronRight, Flame, MessageCircle, Minus, Pencil } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { PageTop } from "@/components/ui/page-top";
@@ -25,11 +24,9 @@ const FIRST_MOVES = 3;
  * A finished workout (approved sample, 2026-12-03): Home's mint card with the main action, the moves, when the muscles
  * are ready again, then the streak and the cool-down as two small cards. Everything comes from what was logged.
  */
-export function WorkoutDone({ session, moment, streak, setsDone, post, onEdit, onPost, onShare }: {
+export function WorkoutDone({ session, moment, streak, setsDone, onEdit, onShare }: {
   session: WorkoutSession; moment: RoziMoment; streak: number; setsDone: number;
-  /** open = can be posted · posted = already in the feed · null = not available (sample mode, or over a week ago). */
-  post: "open" | "posted" | null;
-  onEdit: () => void; onPost: () => void;
+  onEdit: () => void;
   /** Absent in sample mode. */
   onShare?: () => void;
 }) {
@@ -63,11 +60,7 @@ export function WorkoutDone({ session, moment, streak, setsDone, post, onEdit, o
           {rest.length > 0 && <p className="today-sub">{rest.join(" · ")}</p>}
         </div>
         <div className={`today-chips ${session.review ? "" : "two"}`}><Chip>{movesDone} {movesDone === 1 ? "move" : "moves"}</Chip><Chip>{setsDone} {setsDone === 1 ? "set" : "sets"}</Chip>{session.review && <Chip>Effort {session.review.effort}/10</Chip>}</div>
-        {(post || onShare) && <div className="done-share">
-          {post === "open" && <Button variant="primary" size="lg" block icon={<i className="cta-arrow"><Send aria-hidden="true" /></i>} onClick={onPost}>Post to feed</Button>}
-          {post === "posted" && <ButtonLink href="/feed" variant="primary" size="lg" block icon={<i className="cta-arrow"><Check aria-hidden="true" /></i>}>Posted · See feed</ButtonLink>}
-          {onShare && <button type="button" className={`done-chat ${post ? "" : "wide"}`} aria-label="Share to chat" onClick={onShare}><MessageCircle aria-hidden="true" />{!post && "Share to chat"}</button>}
-        </div>}
+        {onShare && <div className="done-share"><button type="button" className="done-chat wide" onClick={onShare}><MessageCircle aria-hidden="true" />Share to chat</button></div>}
       </Card>
 
       <section className="panel done-moves" aria-labelledby="done-moves-title">

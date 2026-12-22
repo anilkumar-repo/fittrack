@@ -34,7 +34,7 @@ export function LevelChangePopup() {
         <p>{levelChange.reason}</p>
         <LevelSteps level={levelChange.to} />
         <button type="button" className="button button-primary full-width" onClick={dismissLevelChange}>{up ? "Let’s go" : "Okay"}</button>
-        <Link className="text-button" href="/progress#level" onClick={dismissLevelChange}>See what changed</Link>
+        <Link className="text-button" href="/progress?view=overview#level" onClick={dismissLevelChange}>See what changed</Link>
       </section>
     </div>,
     document.body,

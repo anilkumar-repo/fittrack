@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PersonScreen } from "@/components/screens/discover-screen";
+import { PersonScreen } from "@/components/screens/person-screen";
 
 export const metadata: Metadata = { title: "Profile · RozFit" };
 

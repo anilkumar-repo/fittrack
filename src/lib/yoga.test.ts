@@ -169,21 +169,12 @@ test("Phase 3: yoga log merge, stats and badges", async () => {
   assert.equal(yogaAchievements(week.slice(0, 6), 0).find((item) => item.id === "yoga-week")?.earned, false);
 });
 
-test("Phase 3: buddies get the same flow on a day, and yoga posts read back safely", async () => {
+test("Phase 3: buddies get the same flow on a day", async () => {
   const { buddyFlow } = await import("./yoga.ts");
-  const { toPost } = await import("./feed-repository.ts");
   assert.equal(buddyFlow("group-a", "2026-12-01").id, buddyFlow("group-a", "2026-12-01").id, "every buddy's phone picks the same flow");
   const week = new Set(Array.from({ length: 14 }, (_, day) => buddyFlow("group-a", `2026-12-${String(day + 1).padStart(2, "0")}`).id));
   assert.ok(week.size >= 3, "it changes from day to day");
   for (const id of week) assert.ok(YOGA_FLOWS.some((flow) => flow.id === id));
-
-  const base = { id: "p1", author_id: "u1", author: "Asha", date: "2026-12-01", caption: "", at: "", likes: 0, liked: false, comment_count: 0, comments: [] };
-  const yoga = toPost({ ...base, card: { kind: "yoga", title: "Calm before bed", flow_id: "calm-before-bed", minutes: 10, exercises: [] } });
-  assert.deepEqual(yoga.yoga, { title: "Calm before bed", minutes: 10, flowId: "calm-before-bed" });
-  assert.equal(yoga.card, null, "a yoga post never shows an empty workout card");
-  const workout = toPost({ ...base, card: { title: "Push A", exercises: [{ name: "Bench", sets: 3, reps: "8" }] } });
-  assert.equal(workout.yoga, null);
-  assert.equal(workout.card?.title, "Push A");
 });
 
 test("Phase 3: the monthly flexibility check-in asks every 28 days and keeps one answer a day", async () => {

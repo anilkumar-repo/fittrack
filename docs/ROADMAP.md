@@ -79,6 +79,8 @@ This is our own design, not a copy. It reuses `MusclePicture`, `regionsForExerci
 
 ## 4. Community: Feed, Discover, Chats (comment 12) — Phase C
 
+> **2026-12-22:** Feed and Discover were removed from the app (owner's decision). Friends, Chats and Buddies stay.
+
 - **Feed:** posts made from finished workouts. A post carries the title, a note, a photo (optional), the muscle map, the moves with sets and best weights, likes and comments. Who sees it is set per post: friends or public.
 - **Discover:** search by name, suggested people (friends of friends, the same gym, similar goals), a Follow button and *Invite friends*.
 - **Chats:** one-to-one and small groups (for example "Gym buddies"), with Rozi stickers (the 17 faces) and a "Share my workout" card. Supabase Realtime carries the messages.
@@ -288,3 +290,57 @@ Exercise gaps are listed in `docs/EXERCISE_LIBRARY_COVERAGE.md`.
 
 ### Still to check on a real phone (from earlier work)
 Progress page cut on the right (iPhone Safari, #14) · notifications after deploy (#13) · "BMI asked twice" on a real new sign-up (#10) · haptics on iOS 18+.
+
+## 11. Launch plan: Google Play, end of March 2027 (written 2026-12-22)
+
+**Decided by the owner:** Google Play only. The App Store waits until there are real users (Apple charges yearly). iPhone users open
+the web link in Safari, sign in, then Share → Add to Home Screen. An APK does not install on iPhone.
+
+### 11.1 What Google asks for and RozFit does not have yet
+| # | Google's rule | RozFit today | What is needed |
+| --- | --- | --- | --- |
+| 1 | Reviewers need a login that is reusable and works at any time, without a one-time code [a] | Sign-in is only an emailed code | A reviewer login. Touches sign-in: design it, get the owner's yes, review line by line |
+| 2 | An app with AI answers needs a way to report an offensive answer inside the app [b] | Rozi's answers have none | "Report this answer" on Rozi's AI replies. Needs a place to store reports (a migration, with approval) |
+| 3 | People accept the terms before they can send content [c] | Nobody is asked to accept | An "I agree" line with links at sign-in |
+| 4 | A web link where people can ask for account deletion, found easily, without going back to the app [d] | Deletion is only in Settings, Account | A public page, `/delete-account` |
+| 5 | A public privacy policy, linked in the app and in the Play Console [e] | Written, but hidden until `OWNER` in `src/lib/app-info.ts` is filled | Owner's legal name, country, contact email; a lawyer's check |
+| 6 | The Android app targets Android 16 (API 36) [f] | No Android app yet | Set when wrapping |
+| 7 | The website proves it belongs to the app: `/.well-known/assetlinks.json` with Play's signing key [g] | Not there | Add when wrapping. Without it the app shows a browser bar |
+
+Already there: report, block and mute in chats; account deletion inside the app, photos included; app icons, including the Android ones.
+
+**Gaps 1–4 were built on 2026-12-22, uncommitted.** Still to switch on, each with the owner's yes:
+- 1: the owner makes the reviewer's account in the Supabase dashboard (an adult, setup finished, Rozi AI on), then `REVIEWER_EMAIL` in `src/lib/app-info.ts` is filled in.
+  The password goes only into the Play Console.
+- 2: `supabase/migrations/20261222120000_rozi_answer_reports.sql` is **not applied**. Apply it before this code goes live; until then reporting says it isn't available.
+- 3: the line shows on the live site once `OWNER` is filled in, because the pages it links to are hidden until then.
+- 4: works as soon as the code is live.
+
+### 11.2 The owner decides first
+- **The web address.** The Android app is tied to one address, and changing it later means a new release. Buy a domain before wrapping, or
+  accept `rozfit-a.vercel.app`. A domain also lets sign-in emails come from a proper sender instead of landing in Spam.
+- **The app's package name** (for example `com.<domain>.rozfit`). It can never change after the first upload.
+- **Personal or organization account.** Google requires an organization account for health apps "such as medical apps"; a workout app
+  is probably fine as personal, but Google's page does not name fitness apps. Personal needs the 12-tester test below. Organization
+  needs a D-U-N-S number.
+
+### 11.3 Dates
+| When | What | Who |
+| --- | --- | --- |
+| By 10 January | Test Phases 1–3 signed in and on phones. Decide 11.2. Send Privacy and Terms to a lawyer | owner |
+| By 17 January | Open the Play account (USD 25 once; government ID, a credit card in the same legal name, age 18+, a real Android phone to verify) | owner |
+| 11–31 January | Switch on gaps 1–3 and test all four signed in | owner and Claude |
+| 1–12 February | Wrap for Android (6, 7). Test sign-in, notifications, Back button and links on two or three phones. Store listing and screenshots. Forms: Data safety, Health apps (Activity and Fitness), content rating, target age (13+) | Claude drafts, owner submits |
+| Mon 15 February | Start the closed test. Data safety must be done by now | owner |
+| To 1 March or later | At least 12 testers opted in for 14 days in a row. Invite 20: someone who leaves early does not count | owner |
+| Early March | Apply for production. Google usually answers within 7 days, sometimes longer | owner |
+| End of March | Release | owner |
+
+**Latest safe start of the closed test: Mon 1 March.** 14 days brings it to 15 March, a week of review to 22 March, which leaves about a week spare.
+
+### 11.4 Sources (read 2026-12-22; read again before each step)
+Base: `https://support.google.com/googleplay/android-developer/answer/`
+[a] 15748846 · [b] 13985936 · [c] 9876937 · [d] 13327111 · [e] 16679511 · [f] 11926878 ·
+[g] https://developer.chrome.com/docs/android/trusted-web-activity/quick-start · testers 14151465 · account 6112435, 13634885 ·
+health form 14738291 · Data safety 10787469. **Not settled:** what Google asks for ages 13–17; a question for the lawyer. How long copies of reported messages, posts and Rozi answers are kept:
+nothing deletes old reports today, and Google wants people told clearly what is kept [d]. The owner decides the period.

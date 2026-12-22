@@ -24,7 +24,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { PageTop } from "@/components/ui/page-top";
 import { AboutText, ContactText, HealthText, PrivacyText, TermsText } from "@/components/app/legal-text";
 import { feelOn, subscribeFeel } from "@/lib/feel";
-import { PublicProfileCard } from "./discover-screen";
+import { PublicProfileCard } from "./person-screen";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SaveBar, useUnsavedGuard } from "@/components/app/save-bar";
 import { BirthDateSetting, BodySettings } from "@/components/app/body-panel";
@@ -103,7 +103,7 @@ export function SettingsScreen() {
   const items: MenuItem[] = [
     { group: "Account", id: "account", icon: KeyRound, color: "#5b8fd0", label: "Account" },
     { group: "Account", id: "data", icon: Database, color: "#7a8a99", label: "Your data" },
-    { group: "Account", id: "public", icon: UserRound, color: "#e0714b", label: "Public profile" },
+    { group: "Account", id: "public", icon: UserRound, color: "#e0714b", label: "Username and bio" },
     { group: "Preferences", id: "plan", icon: CalendarDays, color: "#4a9e83", label: "Your plan", value: `${saved.trainingDays.length} days` },
     { group: "Preferences", id: "notifications", icon: Bell, color: "#a8701c", label: "Notifications" },
     { group: "Preferences", id: "appearance", icon: Palette, color: "#8a6fd8", label: "Appearance", value: themeLabel },
@@ -230,7 +230,7 @@ export function SettingsScreen() {
       {section === "account" && <AccountCard />}
       {section === "data" && <><RoziAiCard /><RoziMemorySettings /><RoziCheckinSettings /><LiftSharingCard /><DataCard /></>}
       {section === "public" && (isDemo
-        ? <EmptyState mood="hello" title="No public profile yet" text="Sign in to choose a @username, write a bio and let friends find you." action={{ label: "Sign in", href: "/sign-in" }} />
+        ? <EmptyState mood="hello" title="No profile yet" text="Sign in to choose a @username and write a bio for your friends." action={{ label: "Sign in", href: "/sign-in" }} />
         : <PublicProfileCard />)}
       {LEGAL[section ?? ""] && <article className="panel legal-text">{LEGAL[section ?? ""]}</article>}
       {section === "about" && <>

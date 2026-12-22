@@ -33,7 +33,7 @@ function MobilityHome() {
     <section className="mobility-page">
       <article className="panel mobility-hero">
         <Rozi mood="mobility" size={110} priority />
-        <div><h2>Stretch &amp; mobility</h2><p>Short guided routines — follow the pictures, Rozi keeps time. Stretch to mild tension, never pain.</p></div>
+        <div><p>Short guided routines — follow the pictures, Rozi keeps time. Stretch to mild tension, never pain.</p></div>
       </article>
       <MobilitySuggestion />
       <h3 className="mobility-heading">Routines</h3>

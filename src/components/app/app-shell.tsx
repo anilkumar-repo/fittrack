@@ -47,7 +47,7 @@ const TABS: Tab[] = [
   // Yoga is its own tab (2026-11-26, docs/YOGA_PLAN.md), separate from Stretch & mobility.
   { href: "/yoga", label: "Yoga", icon: LotusIcon, pages: ["/yoga"] },
   { href: "/progress", label: "Progress", icon: BarsIcon, pages: ["/progress", "/streak", "/recovery", "/report"] },
-  { href: "/friends", label: "Together", icon: Users, pages: ["/friends", "/chats", "/feed", "/discover", "/buddies", "/people", "/clients", "/join"] },
+  { href: "/friends", label: "Together", icon: Users, pages: ["/friends", "/chats", "/buddies", "/people", "/clients", "/join"] },
 ];
 
 /** Fixed-position parts a page can hold; a page with one open isn't slid (see the page transitions in AppShell). */
@@ -62,7 +62,7 @@ function tabFor(pathname: string | null): Tab | undefined {
 const TITLES: Record<string, string> = {
   "/": "Today", "/today": "Train", "/library": "Workouts", "/yoga": "Yoga", "/routines": "My routines", "/mobility": "Stretch & mobility",
   "/progress": "Your progress", "/streak": "Your streak", "/recovery": "Recovery", "/report": "Your week",
-  "/friends": "Together", "/chats": "Chats", "/feed": "Feed", "/discover": "Find friends", "/buddies": "Train together", "/clients": "My clients",
+  "/friends": "Together", "/chats": "Chats", "/buddies": "Train together", "/clients": "My clients",
   "/profile": "Profile", "/settings": "Settings", "/rozi": "Ask Rozi", "/install": "Install the app", "/sign-in": "Sign in",
 };
 function titleFor(pathname: string | null): string {
@@ -78,8 +78,8 @@ function titleFor(pathname: string | null): string {
 const PARENTS: Record<string, string> = {
   "/today": "/", "/routines": "/library", "/mobility": "/library",
   "/streak": "/progress", "/recovery": "/progress", "/report": "/progress",
-  // Feed, Chats and Train together are tabs of Together (Phase 6), so they need no back button.
-  "/discover": "/friends", "/clients": "/friends",
+  // Chats is a tab of Together, so it needs no back button.
+  "/buddies": "/friends", "/clients": "/friends",
   "/settings": "/profile", "/install": "/settings",
 };
 function parentFor(pathname: string | null): string | null {
@@ -98,14 +98,14 @@ function Icon({ children }: { children: React.ReactNode }) {
  * Which way a page change should slide: tabs follow their order in the dock (left/right), a page one level down comes
  * in from the right, and going back up comes in from the left.
  */
-const SUB_TABS = ["/friends", "/feed", "/chats", "/buddies"];
+const SUB_TABS = ["/friends", "/chats"];
 /** Long list pages where the top bar slides away while scrolling down, like YouTube. */
-const HIDE_BAR_PAGES = ["/library", "/progress", "/feed"];
+const HIDE_BAR_PAGES = ["/library", "/progress"];
 function slideFor(from: string, to: string): number {
   const fromTab = TABS.indexOf(tabFor(from) as Tab);
   const toTab = TABS.indexOf(tabFor(to) as Tab);
   if (fromTab >= 0 && toTab >= 0 && fromTab !== toTab) return toTab > fromTab ? 1 : -1;
-  // Sub-tabs (Together: Friends · Feed · Chats · Buddies) follow their order in the tab row too.
+  // Sub-tabs (Together: Friends · Chats) follow their order in the tab row too.
   const fromSub = SUB_TABS.indexOf(from);
   const toSub = SUB_TABS.indexOf(to);
   if (fromSub >= 0 && toSub >= 0) return toSub > fromSub ? 1 : -1;
