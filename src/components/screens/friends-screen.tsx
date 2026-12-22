@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { GooeySearch } from "@/components/ui/gooey-search";
-import { Bell, Check, ChevronRight, Copy, Dumbbell, Flame, MoreHorizontal, Search, Share2, Trophy, UserMinus, UserPlus, UserRound, Users } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { Card } from "@/components/ui/card";
+import { ListRow } from "@/components/ui/list-row";
+import { Bell, Check, Copy, Dumbbell, Flame, MoreHorizontal, Share2, Trophy, UserMinus, UserPlus, UserRound, Users } from "lucide-react";
 import { Rozi } from "@/components/app/rozi";
 import { Avatar } from "@/components/app/avatar";
 import { useFitTrack } from "@/components/app/fit-track-provider";
@@ -28,7 +29,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { MessageButton } from "@/components/app/message-button";
 import { useScrollLock } from "@/components/app/use-scroll-lock";
 import { SheetGrip } from "@/components/ui/sheet-grip";
-import { loadFriendRequests } from "@/lib/discover-repository";
+import { FriendRequestsCard } from "@/components/screens/person-screen";
 
 export function FriendsScreen() {
   const { state, isDemo, browserClient, currentDate, recordedSessions } = useFitTrack();
@@ -43,9 +44,6 @@ export function FriendsScreen() {
   const [linkHandled, setLinkHandled] = useState(false);
   const [tab, setTab] = useState<"friends" | "challenges" | "invite">("friends");
   const [sheetFor, setSheetFor] = useState<string | null>(null);
-  const [requestsWaiting, setRequestsWaiting] = useState(0);
-  const [search, setSearch] = useState("");
-  const router = useRouter();
   const userId = state.profile.id;
   const me = useMemo(() => computeFriendStats(state.profile, recordedSessions, currentDate), [state.profile, recordedSessions, currentDate]);
 
@@ -79,11 +77,6 @@ export function FriendsScreen() {
     });
     return () => { cancelled = true; };
   }, [browserClient, isDemo, userId]);
-
-  useEffect(() => {
-    if (!browserClient || isDemo) return;
-    void loadFriendRequests(browserClient).then((requests) => setRequestsWaiting(requests.incoming.length));
-  }, [browserClient, isDemo]);
 
   useEffect(() => {
     if (!browserClient || isDemo) return;
@@ -136,14 +129,6 @@ export function FriendsScreen() {
 
   return (
     <section className="friends friends-v2">
-      {/* Top of Friends (2026-11-25): a real search bar first (it opens Find friends with what you typed), friend
-          requests as a chip inside it, then your week as one compact row with a pip per planned workout. */}
-      <GooeySearch value={search} onChange={setSearch} placeholder="Name or @username" label="Find friends by name or @username" collapsedLabel="Find friends"
-        onSubmit={() => router.push(`/discover${search.trim() ? `?q=${encodeURIComponent(search.trim().slice(0, 60))}` : ""}`)}
-        trailing={requestsWaiting > 0
-          ? <Link href="/discover" className="friends-search-chip">{requestsWaiting} {requestsWaiting === 1 ? "request" : "requests"}</Link>
-          : <button type="submit" className="gooey-clear" aria-label="Search"><UserPlus aria-hidden="true" /></button>} />
-
       <article className="friends-me ui-card">
         <Avatar value={state.profile.avatar} name={state.profile.displayName} size={44} />
         <div className="friends-me-text">
@@ -154,10 +139,11 @@ export function FriendsScreen() {
         <Link href="/streak" className="friends-me-streak" aria-label={`${me.currentStreak} day streak`}><Flame aria-hidden="true" /><strong>{me.currentStreak}</strong><small>streak</small></Link>
       </article>
 
-      {/* Chats, Feed and Train together are tabs above (Phase 6); a row stays only for an invite waiting on you. */}
-      {(buddies?.invites.length ?? 0) > 0 && <nav className="friends-hub" aria-label="Waiting for you">
-        {(buddies?.invites.length ?? 0) > 0 && <HubTile href="/buddies" icon={<Users aria-hidden="true" />} title="Train together" note={buddies?.group ? `${buddies.members.filter((member) => member.status === "active").length} on one plan` : buddies?.invites.length ? `${buddies.invites.length} ${buddies.invites.length === 1 ? "invite" : "invites"}` : "Same plan"} badge={buddies?.invites.length ?? 0} />}
-      </nav>}
+      {/* Train together lives here (2026-12-22; it was a tab). */}
+      <Card padding="md"><ListRow href="/buddies" title="Train together" leading={<span className="profile-link-icon"><Users aria-hidden="true" /></span>}
+        detail={buddies?.invites.length ? `${buddies.invites.length} ${buddies.invites.length === 1 ? "invite" : "invites"} waiting for you` : buddies?.group ? `${buddies.members.filter((member) => member.status === "active").length} on one plan` : "Share one plan with up to 3 friends"} /></Card>
+
+      <FriendRequestsCard onAccepted={() => void refresh()} />
 
       {loadError && <p className="error-inline" role="alert">{loadError}</p>}
       {message && <p className="friends-message" role="status">{message}</p>}
@@ -177,7 +163,7 @@ export function FriendsScreen() {
 
       {tab === "friends" && <article className="panel friends-list-panel">
         {!data && !loadError ? <p className="loading-inline" role="status">Loading friends…</p> : friends.length === 0
-          ? <EmptyState mood="hello" title="No friends yet" text="Training is more fun together. Find people by name, or send an invite." action={{ label: "Find friends", href: "/discover" }} />
+          ? <EmptyState mood="hello" title="No friends yet" text="Training is more fun together. Send someone an invite to start." action={{ label: "Invite a friend", onClick: () => setTab("invite") }} />
           : <ul className="friend-rows">{sorted.map((friend) => {
             const nudged = data?.nudgedToday.has(friend.userId) ?? false;
             const isTrainer = trainerFriends.has(friend.userId);
@@ -209,14 +195,9 @@ export function FriendsScreen() {
         onLeave={(id) => void run(`leave-${id}`, async () => { await leaveChallenge(client!, id, userId); return "You left the challenge."; })} />}
 
       {tab === "invite" && <>
-        <Link href="/discover" className="panel friends-search-cta">
-          <Search aria-hidden="true" />
-          <span><strong>Find by name or @username</strong><small>People who turned on “Let people find me”</small></span>
-          <ChevronRight aria-hidden="true" />
-        </Link>
         <article className="panel friends-invite">
           <h3><Share2 aria-hidden="true" /> Invite with a code</h3>
-          <p className="card-note">Works for anyone — even if they can’t be found in search.</p>
+          <p className="card-note">Works for anyone with RozFit, or anyone who wants to try it.</p>
           {inviteCode ? <div className="invite-code">
             <span>Share this code (works once, for 7 days)</span>
             <strong>{inviteCode}</strong>
@@ -256,17 +237,6 @@ export function FriendsScreen() {
           }
         }} />}
     </section>
-  );
-}
-
-/** One tile in the Friends hub (Chats, Feed, Find friends, Train together). */
-function HubTile({ href, icon, title, note, badge = 0 }: { href: string; icon: React.ReactNode; title: string; note: string; badge?: number }) {
-  return (
-    <Link href={href} className="hub-tile">
-      <span className="hub-icon">{icon}{badge > 0 && <span className="hub-badge" aria-label={`${badge} new`}>{badge > 99 ? "99+" : badge}</span>}</span>
-      <strong>{title}</strong>
-      <small>{note}</small>
-    </Link>
   );
 }
 

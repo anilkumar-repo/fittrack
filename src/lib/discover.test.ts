@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isAdultOn, needsBirthDate, normalizeUsername, profileChecklist, relationAction, suggestUsername, usernameProblem } from "./discover.ts";
+import { isAdultOn, needsBirthDate, normalizeUsername, relationAction, suggestUsername, usernameProblem } from "./discover.ts";
 
 test("usernames: saved lower case without @, 3–20 letters/numbers/dots/underscores", () => {
   assert.equal(normalizeUsername("  @Anil.K "), "anil.k");
@@ -41,14 +41,6 @@ test("a full date of birth decides exactly: 18th birthday yesterday, today, tomo
   // Nonsense dates are ignored (then the year rule applies).
   assert.equal(isAdultOn({ birthYear: 2008, birthDate: "2008-02-31" }, "2026-11-18"), false);
   assert.equal(isAdultOn({ birthYear: 2000, birthDate: "not a date" }, "2026-11-18"), true);
-});
-
-test("profile checklist", () => {
-  const empty = profileChecklist({ workouts: 0, posts: 0 });
-  assert.equal(empty.filter((item) => item.done).length, 0);
-  const full = profileChecklist({ avatar: "rozi:cheer", username: "anil", bio: "Lifting", birthYear: 1994, workouts: 3, posts: 1 });
-  assert.equal(full.every((item) => item.done), true);
-  assert.equal(profileChecklist({ bio: "   ", workouts: 0, posts: 0 }).find((item) => item.id === "bio")?.done, false);
 });
 
 test("friend button for each relation", () => {

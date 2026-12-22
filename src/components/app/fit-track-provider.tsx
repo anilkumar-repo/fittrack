@@ -17,6 +17,7 @@ import { isFigureChoice, type FigureChoice } from "@/lib/figure";
 import type { WeightUnit } from "@/lib/logging";
 import type { FitTrackState, Profile, TrainerRuleSettings, WorkoutSession } from "@/lib/types";
 import { validateWorkoutSession } from "@/lib/workout-tracking";
+import { requestAccountDeletion } from "@/lib/account-deletion";
 import { clearSyncedYoga, clearYogaDevice, deviceYogaFor, localYogaLog, markFlowDone, markFlowSynced, mergeYogaLogs, type YogaEntry } from "@/lib/yoga";
 import { syncYogaToAccount } from "@/lib/yoga-sync";
 import { loadYogaLog, saveYogaSession } from "@/lib/yoga-repository";
@@ -434,11 +435,8 @@ export function FitTrackProvider({ children }: { children: React.ReactNode }) {
   const deleteAccount = useCallback(async (): Promise<string | null> => {
     if (!browserClient) return "Sign in first.";
     const { data } = await browserClient.auth.getSession();
-    const token = data.session?.access_token;
-    if (!token) return "Sign in again, then try once more.";
-    const response = await fetch("/api/account/delete", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify({ confirm: "DELETE" }) }).catch(() => null);
-    if (!response) return "You seem to be offline. Nothing was deleted.";
-    if (!response.ok) return ((await response.json().catch(() => ({}))) as { error?: string }).error ?? "Your account couldn't be deleted. Try again.";
+    const problem = await requestAccountDeletion(data.session?.access_token);
+    if (problem) return problem;
     await releasePush(browserClient, stateRef.current.profile.id).catch(() => undefined);
     await browserClient.auth.signOut({ scope: "local" }).catch(() => undefined);
     clearDemoState();

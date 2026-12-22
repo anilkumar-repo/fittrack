@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { isReviewer, legalReady } from "@/lib/app-info";
 import { useFitTrack } from "./fit-track-provider";
 
 const RESEND_SECONDS = 60;
@@ -19,6 +20,8 @@ export function SignInForm({ beforeSignIn, intro }: { beforeSignIn?: () => void;
   const [sentTo, setSentTo] = useState("");
   const [error, setError] = useState("");
   const [wait, setWait] = useState(0);
+  const [password, setPassword] = useState("");
+  const reviewer = isReviewer(email);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -60,6 +63,17 @@ export function SignInForm({ beforeSignIn, intro }: { beforeSignIn?: () => void;
     if (verifyError) setError(/expired|invalid/i.test(verifyError.message) ? "That code didn’t work or has expired. Check it, or send a new one." : verifyError.message);
   }
 
+  /** Google's app reviewers only (REVIEWER_EMAIL). */
+  async function passwordSignIn() {
+    if (!browserClient || busy) return;
+    setBusy(true);
+    setError("");
+    beforeSignIn?.();
+    const { error: signInError } = await browserClient.auth.signInWithPassword({ email: email.trim(), password });
+    setBusy(false);
+    if (signInError) setError("That email and password don’t match.");
+  }
+
   if (!browserClient) return <div className="setup-note">Account sync is not set up for this copy of RozFit. Your workouts are saved on this device.</div>;
 
   if (sentTo) {
@@ -84,12 +98,15 @@ export function SignInForm({ beforeSignIn, intro }: { beforeSignIn?: () => void;
   }
 
   return (
-    <form onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); void sendCode(email.trim()); }} className="sign-in-form">
+    <form onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); void (reviewer ? passwordSignIn() : sendCode(email.trim())); }} className="sign-in-form">
       {intro && <p className="sign-in-intro">{intro}</p>}
       <label className="field-label">Email address<input type="email" required autoComplete="email" inputMode="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></label>
+      {reviewer && <label className="field-label">Password<input type="password" required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>}
       {error && <p role="alert" className="form-error">{error}</p>}
-      <button className="button button-primary full-width" disabled={busy}>{busy ? "Sending…" : "Email me a code"}</button>
-      <small>No password needed. New here? The same code creates your account.</small>
+      <button className="button button-primary full-width" disabled={busy}>{reviewer ? "Sign in" : busy ? "Sending…" : "Email me a code"}</button>
+      {!reviewer && <small>No password needed. New here? The same code creates your account.</small>}
+      {/* Nobody is asked to agree to pages the live site still hides. They open beside the app, so setup answers stay. */}
+      {(legalReady || process.env.NODE_ENV !== "production") && <small>By continuing you agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy policy</a>.</small>}
     </form>
   );
 }

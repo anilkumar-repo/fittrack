@@ -87,13 +87,11 @@ export function RoutinesScreen() {
 
   return (
     <section className="routines-page">
-      <article className="panel routines-hero">
-        <div><h2>My routines</h2><p>Build your own workouts. Start one any day and Rozi tracks it like any other session.</p></div>
-        <button type="button" className="button button-primary" onClick={() => setEditing({ id: `local-${Date.now()}`, name: "", exercises: [], updatedAt: "" })}><Plus aria-hidden="true" /> New routine</button>
-      </article>
       {routines === null ? <p className="loading-inline" role="status">Loading your routines…</p>
         : routines.length === 0 ? <div className="panel"><EmptyState mood="workout" title="No routines yet" text="Make a routine for the days you want to train your own way — for example a quick push day or a home workout." action={{ label: "New routine", onClick: () => setEditing({ id: `local-${Date.now()}`, name: "", exercises: [], updatedAt: "" }) }} /></div>
-        : <div className="routine-cards">{routines.map((routine) => {
+        : <>
+        <button type="button" className="button button-primary" onClick={() => setEditing({ id: `local-${Date.now()}`, name: "", exercises: [], updatedAt: "" })}><Plus aria-hidden="true" /> New routine</button>
+        <div className="routine-cards">{routines.map((routine) => {
           const plan = routinePlan(routine, currentDate);
           return (
             <article key={routine.id} className="panel routine-own-card">
@@ -103,7 +101,8 @@ export function RoutinesScreen() {
               <button type="button" className="button button-primary" onClick={() => start(routine)}><Play aria-hidden="true" /> Start today</button>
             </article>
           );
-        })}</div>}
+        })}</div>
+        </>}
     </section>
   );
 }

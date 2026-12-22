@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { Activity, ArrowRight, Check, ChevronRight, Flame, Moon, Sparkles, Sun, Sunrise } from "lucide-react";
 import { NudgeBanner } from "@/components/app/nudge-banner";
 import { weeklyReview } from "@/lib/coach-review";
-import { SessionLiveCard } from "@/components/app/session-live-card";
 import { WaterCard } from "@/components/app/water-card";
 import { MobilitySuggestion } from "@/components/app/mobility-suggestion";
 import { YogaSuggestionCard, YogaTodayCard } from "@/components/app/yoga-suggestion";
@@ -127,7 +126,6 @@ export function OverviewScreen() {
       </Card>}
       {!yogaOnly && yogaToday && <YogaTodayCard />}
 
-      <SessionLiveCard />
       <WeighInCard />
       <BuddyHomeCard />
       <TrainerHomeCard />
@@ -157,7 +155,7 @@ export function OverviewScreen() {
         </div>
       </Card>
 
-      {coach.suggestions.length > 0 && !state.profile.buddyAnchor && !yogaOnly && <Link href="/progress#coach" className="today-recovery today-coach ui-card ui-card--pad-md">
+      {coach.suggestions.length > 0 && !state.profile.buddyAnchor && !yogaOnly && <Link href="/progress?view=overview#coach" className="today-recovery today-coach ui-card ui-card--pad-md">
         <span className="today-recovery-icon"><Sparkles aria-hidden="true" /></span>
         <span className="today-recovery-text"><strong>Coach review: {coach.suggestions.length === 1 ? coach.suggestions[0].title : `${coach.suggestions.length} ideas for your plan`}</strong><small>From how your last few weeks went. You approve each one.</small></span>
         <ChevronRight aria-hidden="true" />

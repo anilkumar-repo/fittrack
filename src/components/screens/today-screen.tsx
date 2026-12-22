@@ -10,9 +10,6 @@ import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, Play, RefreshC
 import { Chip } from "@/components/ui/chip";
 import Link from "next/link";
 import { ShareWorkoutSheet } from "./chats-screen";
-import { PostWorkoutSheet } from "./feed-screen";
-import { canPostDate } from "@/lib/feed";
-import { loadPostedDates } from "@/lib/feed-repository";
 import { Rozi, RoziEnergy } from "@/components/app/rozi";
 import { WorkoutCelebration } from "@/components/app/workout-celebration";
 import { WorkoutDone } from "@/components/app/workout-done";
@@ -32,8 +29,8 @@ import { calculateStreak, roziMoment, winsForWorkout } from "@/lib/rozi";
 import { lastPerformance } from "@/lib/logging";
 import { explainWorkout, trainSay } from "@/lib/insights";
 import { sessionForDate, useFitTrack } from "@/components/app/fit-track-provider";
-import { emptyCheckIn, useWorkoutDay } from "@/components/app/use-workout-day";
-import { dateLabel, describeNextDay, isIsoDate, nextTrainingDate, shiftDate, todayHref, hourIn, weekdayOf } from "@/lib/dates";
+import { DEFAULT_CHECK_IN, emptyCheckIn, useWorkoutDay } from "@/components/app/use-workout-day";
+import { dateLabel, describeNextDay, isIsoDate, nextTrainingDate, todayHref, hourIn, weekdayOf } from "@/lib/dates";
 import { generateWorkout, preserveManualExerciseChoices } from "@/lib/planner";
 import { getExerciseDefinition } from "@/lib/templates";
 import { createInitialExerciseLogs } from "@/lib/supabase-repository";
@@ -78,14 +75,6 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
   const [editing, setEditing] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [skipping, setSkipping] = useState(false);
-  // "Post to feed?" after a finished workout (signed in, last week only); which days are already posted.
-  const [posting, setPosting] = useState(false);
-  const [postedDates, setPostedDates] = useState<Set<string>>(new Set());
-  const refreshPosted = useCallback(() => {
-    if (isDemo || !browserClient) return;
-    void loadPostedDates(browserClient, shiftDate(currentDate, -8)).then(setPostedDates);
-  }, [isDemo, browserClient, currentDate]);
-  useEffect(() => { const timer = window.setTimeout(refreshPosted, 0); return () => window.clearTimeout(timer); }, [refreshPosted]);
   const [rest, setRest] = useState<{ id: number; endsAt: number; total: number; exerciseName: string } | null>(null);
   // Rest timer on/off, remembered on this device.
   const [restOn, setRestOn] = useState(true);
@@ -196,6 +185,14 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
     setFlowStep("review");
   }
 
+  /** Back to "not started": starting again builds fresh logs. */
+  async function discardWorkout() {
+    const session = sessionForDate(getState(), date);
+    if (!session || !window.confirm("Discard this workout? The sets you ticked will be removed.")) return;
+    const saved = await upsertSession({ ...session, status: "planned", exerciseLogs: [], review: undefined, completedAt: undefined });
+    if (saved) { setRest(null); setFlowStep("preview"); void clearWorkoutNotification(date); }
+  }
+
   async function submitCompletedSession(sessionDate: string) {
     const session = sessionForDate(getState(), sessionDate);
     if (!session) return false;
@@ -219,6 +216,8 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
     });
   }
 
+  // Never hides an answer that changes the plan: "Add more" opens by itself when something in it was already set.
+  const moreCheckIn = checkIn.soreness !== DEFAULT_CHECK_IN.soreness || checkIn.recovery !== DEFAULT_CHECK_IN.recovery || Boolean(checkIn.note);
   const preStart = !todaySession || todaySession.status === "planned";
   // "Start workout" sits in the targets card; once it's scrolled away, a small round one floats at the bottom.
   const [startInView, setStartInView] = useState(true);
@@ -406,16 +405,20 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
         </>}
 
         {plan && preStart && displayFlowStep === "checkin" && <article className="panel flow-card">
-          <div className="flow-head"><button type="button" className="onb-back" aria-label="Back to the workout" onClick={() => setFlowStep("preview")}><ArrowLeft aria-hidden="true" /></button><div><h3>Before you begin</h3><p>Four quick taps so today’s plan fits how you feel.</p></div></div>
+          <div className="flow-head"><button type="button" className="onb-back" aria-label="Back to the workout" onClick={() => setFlowStep("preview")}><ArrowLeft aria-hidden="true" /></button><div><h3>Before you begin</h3><p>One tap so today’s plan fits how you feel.</p></div></div>
           <RoziEnergy value={checkIn.energy} onChange={(energy) => updateCheckIn({ energy })} />
-          <Scale label="Any muscle soreness?" low="None" high="Very sore" value={checkIn.soreness} onChange={(soreness) => updateCheckIn({ soreness })} />
-          <Scale label="How recovered do you feel?" low="Not at all" high="Fully" value={checkIn.recovery} onChange={(recovery) => updateCheckIn({ recovery })} />
           <label className="flow-check"><input type="checkbox" checked={checkIn.pain} onChange={(event) => updateCheckIn({ pain: event.target.checked })} /><span><strong>I have pain or an injury concern</strong><small>Today switches to gentle recovery.</small></span></label>
           {checkIn.pain && <>
             <label className="field-label">Where, or what feels uncomfortable?<textarea value={checkIn.discomfort} maxLength={1000} rows={2} placeholder="Optional details" onChange={(event) => updateCheckIn({ discomfort: event.target.value })} /></label>
             <p className="safety-note" role="note">Stop anything that causes pain. If pain is new, severe, persists, or limits normal activity, see an appropriate health professional.</p>
           </>}
-          <label className="field-label">Anything else to note?<textarea value={checkIn.note} maxLength={2000} rows={2} placeholder="Optional" onChange={(event) => updateCheckIn({ note: event.target.value })} /></label>
+          {/* Optional: the defaults (no soreness, partly recovered) are what most people leave. */}
+          <details className="progress-more" ref={(node) => { if (node && moreCheckIn) node.open = true; }}>
+            <summary>Sore or tired? Add more</summary>
+            <Scale label="Any muscle soreness?" low="None" high="Very sore" value={checkIn.soreness} onChange={(soreness) => updateCheckIn({ soreness })} />
+            <Scale label="How recovered do you feel?" low="Not at all" high="Fully" value={checkIn.recovery} onChange={(recovery) => updateCheckIn({ recovery })} />
+            <label className="field-label">Anything else to note?<textarea value={checkIn.note} maxLength={2000} rows={2} placeholder="Optional" onChange={(event) => updateCheckIn({ note: event.target.value })} /></label>
+          </details>
           {plan.sessionType === "recovery" && <p className="flow-note">With these answers, today is a recovery session: {plan.exercises.map((exercise) => exercise.name).join(", ")}.</p>}
           {formError && <p role="alert" className="form-error">{formError}</p>}
           <button className="button button-primary flow-cta" onClick={startWorkout}>Begin workout <ArrowRight aria-hidden="true" /></button>
@@ -431,10 +434,8 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
         </article>}
         {isDone && todaySession && doneMoment && <>
           <WorkoutDone session={todaySession} moment={doneMoment} streak={doneStreak} setsDone={setsDone}
-            post={isDemo || !browserClient || !canPostDate(todaySession.date, currentDate) ? null : postedDates.has(todaySession.date) ? "posted" : "open"}
-            onEdit={() => { setEditing(true); setFlowStep("workout"); }} onPost={() => setPosting(true)} onShare={isDemo || !browserClient ? undefined : () => setSharing(true)} />
+            onEdit={() => { setEditing(true); setFlowStep("workout"); }} onShare={isDemo || !browserClient ? undefined : () => setSharing(true)} />
           {sharing && <ShareWorkoutSheet session={todaySession} onClose={() => setSharing(false)} />}
-          {posting && <PostWorkoutSheet session={todaySession} onClose={() => setPosting(false)} onPosted={refreshPosted} />}
         </>}
 
         {logging && todaySession && plan && displayFlowStep !== "review" && <article className="logger">
@@ -459,7 +460,10 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
               if (oneAtATime && index !== shownIndex) return null;
               const log = todaySession.exerciseLogs.find((item) => item.exerciseId === exercise.id) ?? createExerciseLog(exercise.id, exercise.sets, exercise.reps);
               return <ExerciseLogCard key={exercise.id} exercise={exercise} index={index} count={exerciseCount} hero={live} log={log}
-                extraItems={live ? [{ label: restOn ? "Turn rest timer off" : "Turn rest timer on", onSelect: toggleRest }, { label: "Show all exercises", onSelect: () => setOneAtATime(false) }] : []} unit={weightUnit}
+                extraItems={[
+                  ...(live ? [{ label: restOn ? "Turn rest timer off" : "Turn rest timer on", onSelect: toggleRest }, { label: "Show all exercises", onSelect: () => setOneAtATime(false) }] : []),
+                  ...(todaySession.status === "in_progress" ? [{ label: "Discard workout", danger: true, onSelect: () => void discardWorkout() }] : []),
+                ]} unit={weightUnit}
                 substitutedForName={exercise.substitutedFor ? plan.originalExercises.find((item) => item.id === exercise.substitutedFor)?.name ?? getExerciseDefinition(exercise.substitutedFor)?.name ?? exercise.substitutedFor : undefined}
                 last={lastPerformance(exercise.id, recordedSessions, date)}
                 onUpdate={(updater) => updateExercise(exercise.id, updater)}

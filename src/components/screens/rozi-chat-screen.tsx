@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ArrowUp, Check, Menu, Smartphone, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUp, Check, Menu, Smartphone, Sparkles, Flag } from "lucide-react";
 import { sessionForDate, useFitTrack } from "@/components/app/fit-track-provider";
 import { useKeyboardFit } from "@/components/app/use-keyboard-fit";
 import { DEFAULT_CHECK_IN, useWorkoutDay } from "@/components/app/use-workout-day";
@@ -27,6 +27,7 @@ import { RoziCards } from "@/components/app/rozi-cards";
 import { RoziHistorySheet } from "@/components/app/rozi-history-sheet";
 import { RoziActionsContext, type RoziMoodState } from "@/components/app/rozi-action-card";
 import { RoziPlanCard, type PlanOutcome } from "@/components/app/rozi-plan-card";
+import { RoziReportSheet } from "@/components/app/rozi-report-sheet";
 import { RoziActionsSheet } from "@/components/app/rozi-actions-sheet";
 import { useRoziAction } from "@/components/app/use-rozi-action";
 import type { RoziAction } from "@/lib/rozi-ai/actions/action-types";
@@ -83,6 +84,7 @@ export function RoziChatScreen() {
   const [conversationId, setConversationId] = useState<string | null>(null);
   const asked = useRef(false);
   const [showHistory, setShowHistory] = useState(false);
+  const [reporting, setReporting] = useState<{ question: string; answer: string } | null>(null);
   const [draft, setDraft] = useState("");
   const [thinking, setThinking] = useState(false);
   const [mood, setMood] = useState<RoziMoodState>("ready");
@@ -210,7 +212,7 @@ export function RoziChatScreen() {
         const records = calculatePersonalRecords(completed);
         if (!records.length) return { from: "rozi", text: `You’ve finished ${completed.length} ${completed.length === 1 ? "workout" : "workouts"}. Log weights with your sets and I can show your best lifts.` };
         const top = records.slice(0, 3).map((item) => `${item.exerciseName} ${item.loadKg} kg × ${item.reps}`).join("; ");
-        return { from: "rozi", text: `${completed.length} workouts so far. Your best lifts: ${top}.`, link: { href: "/progress", label: "See progress" } };
+        return { from: "rozi", text: `${completed.length} workouts so far. Your best lifts: ${top}.`, link: { href: "/progress?view=strength", label: "See progress" } };
       }
       case "MOBILITY_RECOMMENDATION": {
         const pick = suggestionForDay({ hour: hourIn(state.profile.timeZone), restDay: !plan, discomfort: false }) ?? suggestionForDay({ hour: 9, restDay: true });
@@ -228,12 +230,12 @@ export function RoziChatScreen() {
       case "BODY_GOAL_PROGRESS": {
         const entries = state.bodyWeightEntries;
         const latest = entries.at(-1);
-        if (!latest) return { from: "rozi", text: "No weight logged yet. Add one on the Progress page and I’ll track it.", link: { href: "/progress", label: "Add weight" } };
+        if (!latest) return { from: "rozi", text: "No weight logged yet. Add one on the Progress page and I’ll track it.", link: { href: "/progress?view=body#body", label: "Add weight" } };
         const first = entries[0];
         const change = Math.round((latest.weightKg - first.weightKg) * 10) / 10;
         const value = state.profile.heightCm ? bmi(state.profile.heightCm, latest.weightKg) : null;
         const band = value ? bmiBand(value) : null;
-        return { from: "rozi", text: `Latest weight ${latest.weightKg} kg (${dateLabel(latest.measuredOn)})${entries.length > 1 ? `, ${change > 0 ? "+" : ""}${change} kg since ${dateLabel(first.measuredOn)}` : ""}${value ? `. BMI ${value.toFixed(1)}${band ? ` (${BMI_BAND_LABEL[band].toLowerCase()})` : ""}` : ""}.`, link: { href: "/progress", label: "See Body & BMI" } };
+        return { from: "rozi", text: `Latest weight ${latest.weightKg} kg (${dateLabel(latest.measuredOn)})${entries.length > 1 ? `, ${change > 0 ? "+" : ""}${change} kg since ${dateLabel(first.measuredOn)}` : ""}${value ? `. BMI ${value.toFixed(1)}${band ? ` (${BMI_BAND_LABEL[band].toLowerCase()})` : ""}` : ""}.`, link: { href: "/progress?view=body#body", label: "See Body & BMI" } };
       }
       default: return { from: "rozi", text: "I’m still learning that one. I can answer about today’s workout, your last workout, this week, your streak, progress, stretches and weight." };
     }
@@ -359,6 +361,7 @@ export function RoziChatScreen() {
               {message.source === "ai" && <span className="rozi-ai-tag"><Sparkles aria-hidden="true" /> Answered with AI</span>}
               {message.source === "phone" && <span className="rozi-ai-tag"><Smartphone aria-hidden="true" /> Answered on your phone. Rozi AI is busy</span>}
             </div>
+            {message.source === "ai" && <button type="button" className="text-button rozi-report" onClick={() => setReporting({ question: messages.slice(0, index).findLast((item) => item.from === "me")?.text ?? "", answer: message.text })}><Flag aria-hidden="true" /> Report this answer</button>}
             {message.plan && <RoziPlanCard plan={message.plan} reopened={message.reopened} onChoose={(choice) => choosePlan(message.plan!, choice)}
               startNote={plan ? `This replaces today’s planned ${plan.title.split(" · ")[0]}.` : "This becomes today’s workout."} />}
             {message.cards && <RoziCards cards={message.cards} />}
@@ -379,6 +382,7 @@ export function RoziChatScreen() {
         </ul>}
         <div className="rozi-chat-end" />
       </div>
+      {reporting && <RoziReportSheet {...reporting} onClose={() => setReporting(null)} />}
       {showActions && <RoziActionsSheet actions={actions} onClose={() => setShowActions(false)} />}
       {showHistory && browserClient && <RoziHistorySheet client={browserClient} today={currentDate} currentId={conversationId}
         onOpen={(id) => void openConversation(id)} onDeleted={(id) => { if (id === null || id === conversationId) newChat(); }} onNew={() => { newChat(); setShowHistory(false); }} onClose={() => setShowHistory(false)} />}

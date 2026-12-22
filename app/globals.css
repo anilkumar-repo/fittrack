@@ -2096,29 +2096,7 @@ select {
 @media (max-width: 349px) { :root { zoom: .86; --page-h: calc(100dvh / .86); } }
 @media (min-width: 350px) and (max-width: 369px) { :root { zoom: .93; --page-h: calc(100dvh / .93); } }
 
-/* ---------- Workout in progress (Home) ---------- */
-.live-card { display: grid; gap: 12px; padding: 14px; border: var(--glass-edge); border-radius: var(--radius-xl); background: linear-gradient(155deg, rgba(255, 255, 255, .5), transparent 70%), var(--tint-soft); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); animation: glass-pop-in .4s cubic-bezier(.2, 1.3, .4, 1) both; }
-:root[data-theme="dark"] .live-card { background: var(--glass-fill), var(--tint-soft); }
-.live-top { display: flex; align-items: center; gap: 12px; }
-img.live-rozi { flex: none; width: 72px; height: 72px; animation: rozi-bob 2.6s ease-in-out infinite; }
-.live-copy { display: grid; gap: 3px; min-width: 0; }
-.live-copy strong { overflow: hidden; color: var(--ink); font-size: var(--text-lg); text-overflow: ellipsis; white-space: nowrap; }
-.live-copy small { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: var(--text-md); font-weight: 600; }
-.live-copy small svg { width: 13px; height: 13px; }
-.live-tag { display: inline-flex; align-items: center; gap: 7px; color: var(--tint-ink); font-size: var(--text-sm); font-weight: 800; letter-spacing: .4px; text-transform: uppercase; }
-.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tint); box-shadow: 0 0 0 0 var(--tint); animation: live-pulse 1.6s ease-out infinite; }
-@keyframes live-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tint) 60%, transparent); } 100% { box-shadow: 0 0 0 9px transparent; } }
-.live-meter { height: 8px; overflow: hidden; border-radius: var(--radius-pill); background: var(--surface-3); }
-.live-meter span { display: block; height: 100%; border-radius: inherit; background: var(--tint); transition: width .4s ease; }
-.live-actions { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; }
-.live-actions .button { padding: 0 10px; gap: 6px; }
-.live-actions svg { width: 15px; height: 15px; }
-.live-stop { color: var(--danger-ink) !important; }
-.live-end { display: grid; gap: 8px; }
-.live-end p { margin: 0; color: var(--ink); font-weight: 700; }
-.live-end small { color: var(--muted); font-size: var(--text-sm); }
 @keyframes glass-pop-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .live-card, img.live-rozi, .live-dot { animation: none; } }
 
 /* ---------- Install page ---------- */
 .install-page { display: grid; gap: 16px; }
@@ -2835,9 +2813,6 @@ html:not(.scroll-locked), html:not(.scroll-locked) body { overflow-x: clip; }
 .picker-sheet .alpha-rail { position: absolute; top: 55%; right: 4px; }
 
 .routines-page { display: grid; gap: 14px; width: 100%; max-width: 720px; margin: 0 auto; }
-.routines-hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-.routines-hero h2 { margin: 0; font-size: var(--text-2xl); }
-.routines-hero p { margin: 4px 0 0; color: var(--muted); }
 .routine-cards { display: grid; gap: 12px; }
 @media (min-width: 701px) { .routine-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .routine-own-card { display: grid; gap: 6px; }
@@ -2911,7 +2886,7 @@ img[data-motion="float"] { --rozi-motion: rozi-float 3.6s ease-in-out infinite; 
 /* Zero specificity: a screen that already animates its Rozi in a special way (thirsty wiggle) keeps it. */
 :where(img[data-motion]) { animation: var(--rozi-motion); }
 /* Screens whose Rozi used the plain bob now use the mood's motion instead. */
-.rozi-greet img.rozi[data-motion], .streak-hero img.rozi[data-motion], img.day-rozi[data-motion], img.live-rozi[data-motion] { animation: var(--rozi-motion); }
+.rozi-greet img.rozi[data-motion], .streak-hero img.rozi[data-motion], img.day-rozi[data-motion] { animation: var(--rozi-motion); }
 /* The finish card pops Rozi in first, then the motion carries on. */
 
 /* Wave: a little lean side to side (a hello), then a rest. */
@@ -3372,48 +3347,9 @@ img[data-motion="float"] { --rozi-motion: rozi-float 3.6s ease-in-out infinite; 
 }
 
 /* ===================== PHASE 7 STEP B · FEED ===================== */
-.feed-page { display: grid; gap: 14px; max-width: 640px; }
-.feed-note { margin: 0; color: var(--muted); font-size: var(--text-md); }
-.feed-more { justify-self: center; }
-.feed-link-icon { display: grid; width: 24px; place-items: center; font-size: var(--text-xl); }
-.post-card { position: relative; display: grid; gap: 10px; }
-.post-head { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
-.post-head span { display: grid; min-width: 0; }
-.post-head small { color: var(--muted); font-size: var(--text-md); }
-.post-head .icon-button { font-weight: 800; letter-spacing: 1px; }
-.post-card .chat-menu { top: 52px; right: 10px; }
-.post-photo { position: relative; overflow: hidden; border-radius: var(--radius-md); background: var(--surface-2); }
-.post-photo img { display: block; width: 100%; max-height: 560px; object-fit: cover; }
-.post-photo-wait { display: block; aspect-ratio: 4 / 3; background: linear-gradient(110deg, var(--surface-2) 30%, var(--surface-3) 50%, var(--surface-2) 70%); background-size: 200% 100%; animation: post-shimmer 1.4s linear infinite; }
-@keyframes post-shimmer { to { background-position: -200% 0; } }
-.post-caption { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; font-size: var(--text-base); line-height: 1.4; }
-.post-actions { display: flex; align-items: center; gap: 8px; }
-.post-actions small { margin-left: auto; color: var(--muted); font-size: var(--text-md); }
-.post-like, .post-comments-button { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--radius-pill); color: var(--ink); background: var(--surface-solid); font: inherit; font-weight: 800; cursor: pointer; }
-.post-like span { font-size: var(--text-lg); filter: grayscale(1) opacity(.7); transition: transform .2s, filter .2s; }
-.post-like.on { border-color: transparent; background: var(--accent-soft); }
-.post-like.on span { filter: none; transform: scale(1.15); }
-.post-comments-button svg { width: 18px; height: 18px; }
-.post-preview { display: grid; gap: 3px; padding: 0; border: 0; color: var(--ink); background: transparent; font: inherit; font-size: var(--text-base); text-align: left; cursor: pointer; }
-.post-preview span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.post-preview small { color: var(--muted); }
-.comments-sheet { max-height: min(88dvh, 780px); }
-.comment-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.comment-list li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: start; gap: 10px; }
-.comment-list li > span small { color: var(--muted); font-size: var(--text-sm); }
-.comment-list li p { margin: 2px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; font-size: var(--text-base); }
-.comment-list .icon-button svg { width: 16px; height: 16px; }
-.comment-compose { position: sticky; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; padding-top: 6px; background: inherit; }
-.report-backdrop { z-index: 70; }
-.post-photo-remove { position: absolute; right: 8px; bottom: 8px; color: #fff !important; background: rgba(0, 0, 0, .55) !important; }
-@media (prefers-reduced-motion: reduce) { .post-photo-wait { animation: none; } }
 
 /* ===================== PHASE 7 STEP C · DISCOVER + PROFILES ===================== */
 .discover-page, .person-page { display: grid; gap: 14px; max-width: 640px; }
-.discover-note { margin: 0; color: var(--muted); font-size: var(--text-md); }
-.discover-note a { color: var(--accent-ink, var(--accent)); font-weight: 700; }
-.discover-empty { display: grid; justify-items: center; gap: 6px; padding: 8px 0; color: var(--muted); text-align: center; font-size: var(--text-base); }
-.discover-empty p { margin: 0; max-width: 340px; }
 .people-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .person-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 0; }
 .person-link { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 12px; min-width: 0; color: var(--ink); text-decoration: none; }
@@ -3439,13 +3375,6 @@ img[data-motion="float"] { --rozi-motion: rozi-float 3.6s ease-in-out infinite; 
 .person-stats strong svg { width: 18px; height: 18px; color: var(--accent); }
 .person-stats small { color: var(--muted); font-size: var(--text-sm); }
 .person-locked { text-align: center; }
-.post-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
-.post-grid a { position: relative; display: grid; aspect-ratio: 1; overflow: hidden; place-items: center; border-radius: var(--radius-md); color: var(--ink); background: var(--accent-soft); text-decoration: none; }
-.post-grid img { width: 100%; height: 100%; object-fit: cover; }
-.post-grid-title { padding: 8px; font-size: var(--text-md); font-weight: 800; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
-.post-grid small { position: absolute; right: 6px; bottom: 6px; padding: 1px 6px; border-radius: var(--radius-pill); color: #fff; background: rgba(0, 0, 0, .5); font-size: var(--text-xs); font-weight: 800; }
-.post-author { color: inherit; text-decoration: none; }
-.post-author-face { display: inline-flex; }
 .public-profile { display: grid; gap: 12px; }
 .public-profile .panel-title { margin-bottom: 0; }
 .public-profile-view { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-md); color: var(--ink); background: var(--surface-solid); font: inherit; text-align: left; cursor: pointer; }
@@ -3497,18 +3426,6 @@ img[data-motion="float"] { --rozi-motion: rozi-float 3.6s ease-in-out infinite; 
 .friends-me .friend-week { margin: 2px 0 0; }
 .friends-me-streak { display: grid; justify-items: center; min-width: 58px; padding: 8px 10px; border-radius: var(--radius-md); color: var(--accent-ink, var(--accent)); background: var(--surface-solid); font-size: var(--text-2xl); font-weight: 900; line-height: 1; }
 .friends-me-streak svg { width: 20px; height: 20px; margin-bottom: 2px; color: var(--accent); }
-.friends-hub { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-@media (min-width: 720px) { .friends-hub { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.hub-tile { display: grid; grid-template-columns: 36px minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; column-gap: 9px; row-gap: 0; min-height: 62px; padding: 11px; border: var(--glass-edge); border-radius: var(--radius-lg); color: var(--ink); background: var(--glass-fill, var(--surface)); box-shadow: var(--glass-shadow); text-decoration: none; transition: transform .15s ease; -webkit-tap-highlight-color: transparent; }
-.hub-tile:active { transform: scale(.97); }
-.hub-tile .hub-icon { grid-row: span 2; }
-.hub-tile strong { align-self: end; overflow: hidden; font-size: var(--text-base); letter-spacing: -.01em; text-overflow: ellipsis; white-space: nowrap; }
-.hub-tile small { align-self: start; }
-.hub-tile small { overflow: hidden; color: var(--muted); font-size: var(--text-md); text-overflow: ellipsis; white-space: nowrap; }
-.hub-icon { position: relative; display: grid; width: 36px; height: 36px; place-items: center; border-radius: var(--radius-sm); color: var(--accent); background: var(--accent-soft); }
-.hub-icon svg { width: 19px; height: 19px; }
-.hub-emoji { font-size: var(--text-xl); }
-.hub-badge { position: absolute; top: -6px; right: -8px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--radius-pill); color: #fff; background: #e5484d; box-shadow: 0 0 0 2px var(--surface-solid); font-size: var(--text-xs); font-weight: 800; line-height: 20px; text-align: center; }
 .friends-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
 .tab-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--radius-pill); background: color-mix(in srgb, currentColor 14%, transparent); font-size: var(--text-sm); font-weight: 800; line-height: 20px; text-align: center; }
 .friends-tabs { position: sticky; top: calc(56px + env(safe-area-inset-top)); z-index: 6; }
@@ -3530,10 +3447,6 @@ img[data-motion="float"] { --rozi-motion: rozi-float 3.6s ease-in-out infinite; 
 .buddy-badge { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: var(--radius-pill); color: #1f6f63; background: #d8f1ea; font-size: var(--text-xs); font-weight: 800; }
 .buddy-badge svg { width: 11px; height: 11px; }
 :root[data-theme="dark"] .buddy-badge { color: #a8e6d6; background: rgba(63, 174, 140, .22); }
-.friends-search-cta { display: grid; grid-template-columns: 24px minmax(0, 1fr) 18px; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; }
-.friends-search-cta > svg { width: 22px; height: 22px; color: var(--accent); }
-.friends-search-cta span { display: grid; }
-.friends-search-cta small { color: var(--muted); font-size: var(--text-md); }
 .friend-sheet-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
 .friend-sheet-head h2 { margin: 0; }
 .friend-sheet-head small { display: block; color: var(--muted); font-size: var(--text-md); }
@@ -3636,6 +3549,8 @@ img[data-motion="float"] { --rozi-motion: rozi-float 3.6s ease-in-out infinite; 
 .rozi-stat strong { font-size: var(--text-xl); font-weight: 900; }
 .rozi-ai-tag { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; color: var(--muted); font-size: var(--text-sm); font-weight: 700; }
 .rozi-ai-tag svg { width: 12px; height: 12px; }
+.rozi-report { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: var(--muted); font-size: var(--text-sm); }
+.rozi-report svg { width: 14px; height: 14px; }
 .rozi-optin { display: grid; gap: 8px; padding: 14px; border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius: var(--radius-lg); background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%), var(--surface); }
 .rozi-optin h3 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: var(--text-lg); }
 .rozi-optin h3 svg { width: 18px; height: 18px; color: var(--accent); }
@@ -3969,6 +3884,7 @@ a.round-avatar { display: inline-grid; place-items: center; min-width: 44px; min
 /* "Show more" folds on Progress lists (records, history, fine print). */
 .progress-more { margin-top: var(--space-2); }
 .progress-more > summary { display: flex; align-items: center; min-height: 44px; color: var(--accent-ink); font-size: var(--text-md); font-weight: 700; cursor: pointer; list-style: none; }
+.flow-card .progress-more > * + * { margin-top: var(--space-4); }
 .progress-more > summary::-webkit-details-marker { display: none; }
 .progress-more > summary::after { content: ""; width: 7px; height: 7px; margin-left: var(--space-2); border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform var(--dur-fast) var(--ease); }
 .progress-more[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
@@ -4144,7 +4060,6 @@ a.text-button > svg { flex: none; width: 16px; height: 16px; }
 .friends-search input::-webkit-search-cancel-button { -webkit-appearance: none; }
 .friends-search-go { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; color: var(--accent-ink); background: var(--accent-soft); cursor: pointer; }
 .friends-search-go svg { width: 18px; height: 18px; }
-.friends-search-chip { display: inline-flex; align-items: center; flex: none; min-height: 44px; padding: 0 var(--space-4); border-radius: var(--radius-pill); color: var(--on-accent); background: var(--button-primary-bg); font-size: var(--text-sm); font-weight: 800; text-decoration: none; white-space: nowrap; }
 .friends-v2 .friends-me { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--glass-fill); }
 .friends-me-text { display: grid; flex: 1; gap: 2px; min-width: 0; }
 .friends-me-label { color: var(--muted); font-size: var(--text-xs); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
@@ -4156,7 +4071,6 @@ a.text-button > svg { flex: none; width: 16px; height: 16px; }
 .friends-v2 .friends-me-streak svg { width: 16px; height: 16px; margin: 0; color: var(--accent); }
 .friends-v2 .friends-me-streak strong { font-size: var(--text-xl); font-weight: 800; line-height: 1.1; }
 .friends-v2 .friends-me-streak small { color: var(--muted); font-size: var(--text-2xs); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
-.friends-hub:has(> .hub-tile:only-child) { grid-template-columns: minmax(0, 1fr); }
 :root .friends-search.friends-search input[type="search"]:not([type="range"]), :root[data-theme="dark"] .friends-search.friends-search input[type="search"]:not([type="range"]) { min-height: 0; padding: 0; border: 0 !important; border-radius: 0; background: transparent !important; box-shadow: none; -webkit-appearance: none; appearance: none; }
 
 /* Exercise sheet video button (2026-11-25): floats in the bottom-right corner of the sheet. At the top of the sheet it is
@@ -4174,8 +4088,8 @@ a.text-button > svg { flex: none; width: 16px; height: 16px; }
 /* Content that arrives after "Loading…" (Friends list, Feed, Chats, Buddies, routines) fades up softly instead of
    popping in. CSS animations run when an element is inserted, so this covers the swap from the loading line. */
 @keyframes content-arrive { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-:is(.feed-page, .chats-page, .buddies-page, .friends-list-panel, .routines-page) > :not([role="status"]) { animation: content-arrive .28s var(--ease) backwards; }
-@media (prefers-reduced-motion: reduce) { :is(.feed-page, .chats-page, .buddies-page, .friends-list-panel, .routines-page) > * { animation: none; } }
+:is(.chats-page, .buddies-page, .friends-list-panel, .routines-page) > :not([role="status"]) { animation: content-arrive .28s var(--ease) backwards; }
+@media (prefers-reduced-motion: reduce) { :is(.chats-page, .buddies-page, .friends-list-panel, .routines-page) > * { animation: none; } }
 
 /* Exercise sheet plan as chips (option B, 2026-12-01): sets, reps, rest and the equipment in one wrapping row. A
    missing-gear warning shows in the equipment chip (amber) instead of a separate box. Replaces the facts card. */
@@ -4297,14 +4211,6 @@ img.coach-rozi { flex: none; width: 56px; height: 56px; }
   html[data-hide-bar] .library-list.grouped .letter-head { transition: top var(--dur-med) var(--ease); }
 }
 @media (max-width: 700px) and (prefers-reduced-motion: reduce) { html[data-hide-bar] .topbar, html[data-hide-bar] .library-list.grouped .letter-head { transition: none; } }
-
-/* Comments sheet (2026-11-25): one solid surface, with the comment bar in the same colour, so there's no darker band
-   behind the input. (The bar used `background: inherit`, which redrew the sheet's glass gradient as a box.) */
-.modal.chat-sheet.comments-sheet { background: var(--surface-solid); }
-.comments-sheet .comment-compose { align-items: center; padding-block: var(--space-2) 0; background: var(--surface-solid); box-shadow: 0 -12px 16px -8px var(--surface-solid); }
-.comments-sheet .comment-compose textarea { min-height: 48px; border-radius: var(--radius-pill); padding: 13px 18px; background: var(--surface-2); }
-.comments-sheet .chat-send { width: 48px; height: 48px; padding: 0; border-radius: 50%; }
-.comments-sheet .chat-send:disabled { opacity: .45; box-shadow: none; filter: saturate(.7); }
 
 /* Gooey search (2026-11-25), after Aceternity UI's Gooey Input: an inverted pill that stretches open while a round
    search bubble pulls away with a liquid join (the SVG goo filter in gooey-search.tsx). Same 0.4 s springy timing. */
@@ -4441,10 +4347,6 @@ img.coach-rozi { flex: none; width: 56px; height: 56px; }
 
 /* Yoga tab (Phase 1, 2026-11-26, yoga-screen.tsx / yoga-player.tsx). Calm mint accent (--tint) instead of coral. */
 .yoga-page { display: grid; gap: 14px; width: 100%; max-width: 760px; }
-.yoga-hero { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 18px 8px !important; overflow: hidden; background: linear-gradient(150deg, var(--tint-soft), transparent 70%), var(--surface-solid) !important; }
-.yoga-hero h2 { margin: 2px 0 4px; color: var(--ink); font-size: var(--text-3xl); letter-spacing: -.4px; line-height: 1.1; }
-.yoga-hero p { margin: 0 0 10px; color: var(--muted); font-size: var(--text-base); }
-.yoga-hero img { width: 128px; height: 128px; flex: none; object-fit: contain; align-self: flex-end; }
 .yoga-eyebrow { color: var(--tint-ink); font-size: var(--text-sm); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .yoga-safety { display: flex; align-items: flex-start; gap: 10px; padding: 12px 12px 12px 14px; border-radius: var(--radius-md); color: var(--ink); background: var(--tint-soft); }
 .yoga-safety svg { width: 20px; height: 20px; flex: none; margin-top: 2px; color: var(--tint-ink); }
@@ -4570,15 +4472,9 @@ img.coach-rozi { flex: none; width: 56px; height: 56px; }
 .yoga-progress-stats small { color: var(--muted); font-size: var(--text-xs); }
 .yoga-progress-stats strong { color: var(--tint-ink); font-size: var(--text-lg); }
 .yoga-progress-fav { margin: 0; color: var(--muted); font-size: var(--text-sm); }
-/* Yoga Phase 3 part 2: yoga posts in the feed; the post sheet opens above the yoga player. */
 .player-backdrop ~ .modal-backdrop { z-index: 1010; }
-.yoga-post-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--tint-soft); }
 .yoga-post-icon { display: grid; flex: none; width: 40px; height: 40px; place-items: center; border-radius: var(--radius-pill); color: var(--tint-ink); background: var(--surface-2); }
 .yoga-post-icon svg { width: 22px; height: 22px; }
-.yoga-post-card > span:last-child { display: grid; gap: 1px; min-width: 0; }
-.yoga-post-card small { color: var(--tint-ink); font-size: var(--text-xs); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-.yoga-post-card strong { font-size: var(--text-base); }
-.yoga-post-card em { color: var(--muted); font-size: var(--text-sm); font-style: normal; }
 /* Yoga Phase 3 part 2: "Yoga together today" on Train together. */
 .buddy-yoga { display: grid; gap: 12px; }
 .buddy-yoga-flow { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radius-md); color: var(--ink); background: var(--tint-soft); text-decoration: none; }
@@ -5259,30 +5155,6 @@ html.standalone .top-edge { position: fixed; z-index: 29; top: 0; right: 0; left
 .done-small strong { font-size: var(--text-md); }
 .done-small small { color: var(--muted); font-size: var(--text-sm); }
 
-/* Post to feed (2026-12-03): what they will see, who can see it, with or without weights. */
-.modal.chat-sheet.post-sheet { gap: 8px; max-height: calc(var(--page-h) - 16px); padding: 14px 18px calc(12px + env(safe-area-inset-bottom)) !important; }
-.post-sheet .post-photo img { max-height: 170px; }
-.post-label, .post-who legend { display: flex; align-items: center; gap: 7px; margin: 0; padding: 0; color: var(--success-ink); font-size: var(--text-md); font-weight: 700; }
-.post-label svg, .post-who legend svg { width: 17px; height: 17px; }
-.post-preview { display: grid; gap: 9px; padding: 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--page); }
-.post-preview > p { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
-.post-preview-me { display: flex; align-items: center; gap: 10px; }
-.post-preview-me span { display: grid; }
-.post-preview-me small { color: var(--muted); font-size: var(--text-md); }
-.post-add { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.post-add button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 0; border-radius: var(--radius-pill); color: var(--ink); background: var(--surface-2); font: inherit; font-size: var(--text-base); font-weight: 700; cursor: pointer; }
-.post-add svg { width: 18px; height: 18px; }
-.post-caption { width: 100%; }
-.post-who { min-width: 0; margin: 0; padding: 0; border: 0; }
-.post-who legend { margin-bottom: 8px; }
-.post-who label { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 7px 14px; background: var(--surface-2); cursor: pointer; }
-.post-who label:first-of-type { border-radius: var(--radius-md) var(--radius-md) 0 0; }
-.post-who label:last-of-type { border-radius: 0 0 var(--radius-md) var(--radius-md); }
-.post-who label + label { border-top: 1px solid var(--line); }
-.post-who input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
-.post-who span, .post-weights > span { display: grid; flex: 1; min-width: 0; }
-.post-who small, .post-weights small { color: var(--muted); font-size: var(--text-md); }
-.post-weights { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 7px 14px; border-radius: var(--radius-md); background: var(--surface-2); }
 
 /* Sheets on phones never show a scroll line; a closing sheet slides away (leaving-motion.tsx). */
 @media (max-width: 700px) { .modal, .exercise-modal, .avatar-sheet { scrollbar-width: none; } :is(.modal, .exercise-modal, .avatar-sheet)::-webkit-scrollbar { display: none; } }

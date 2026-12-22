@@ -37,21 +37,6 @@ export async function setPublicProfile(client: SupabaseClient, input: { username
 
 export const usernameAvailable = (client: SupabaseClient, username: string) => call<boolean>(client, "username_available", { p_username: username });
 
-export async function searchPeople(client: SupabaseClient, query: string): Promise<Person[]> {
-  return ((await call<Row[]>(client, "search_people", { p_query: query })) ?? []).map(toPerson);
-}
-
-/** People you may know (null before the database update). */
-export async function suggestedPeople(client: SupabaseClient): Promise<Person[] | null> {
-  const { data, error } = await client.rpc("suggested_people");
-  if (error) {
-    if (error.code === "PGRST202" || error.code === "42883") return null;
-    fail(error);
-  }
-  return ((data ?? []) as Row[]).map(toPerson);
-}
-
-/** Sends a friend request (or, if they already asked you, makes you friends). Notifies them (best effort). */
 export async function sendFriendRequest(client: SupabaseClient, userId: string): Promise<"requested" | "friends" | "already-friends"> {
   const result = await call<string>(client, "send_friend_request", { p_user: userId });
   if (result === "requested") void notifyRequest(client, userId);
@@ -69,14 +54,11 @@ export async function loadFriendRequests(client: SupabaseClient): Promise<Friend
   return { incoming: ((value.incoming ?? []) as Row[]).map(toPerson), outgoing: ((value.outgoing ?? []) as Row[]).map(toPerson) };
 }
 
-export interface ProfilePost { id: string; title: string; photo: string | null; date: string; likes: number }
 export interface PersonProfile extends Person {
   bio: string;
   friends: number;
   /** Only for friends (and you). */
   stats?: { streak: number; best: number; week: number; weekGoal: number; month: number };
-  postCount?: number;
-  posts?: ProfilePost[];
 }
 
 /** Someone's profile (null when you can't see them). */
@@ -87,8 +69,6 @@ export async function loadPersonProfile(client: SupabaseClient, userId: string):
   return {
     ...toPerson(row), bio: String(row.bio ?? ""), friends: Number(row.friends ?? 0),
     ...(stats ? { stats: { streak: Number(stats.streak ?? 0), best: Number(stats.best ?? 0), week: Number(stats.week ?? 0), weekGoal: Number(stats.week_goal ?? 3), month: Number(stats.month ?? 0) } } : {}),
-    ...(typeof row.post_count === "number" ? { postCount: row.post_count } : {}),
-    ...(Array.isArray(row.posts) ? { posts: (row.posts as Row[]).map((post) => ({ id: String(post.id), title: String(post.title ?? "Workout"), photo: typeof post.photo === "string" && post.photo ? post.photo : null, date: String(post.date ?? ""), likes: Number(post.likes ?? 0) })) } : {}),
   };
 }
 

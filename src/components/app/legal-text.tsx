@@ -18,14 +18,14 @@ export function PrivacyText() {
       <h2>What RozFit keeps</h2>
       <ul>
         <li><strong>Without an account:</strong> your answers, plan and workouts stay on your device.</li>
-        <li><strong>With an account:</strong> your email, name, date of birth, height, weight, goals, plan, workouts, check-ins (including soreness and pain), water, yoga, routines, and anything you post or send to friends, with photos you add.</li>
+        <li><strong>With an account:</strong> your email, name, date of birth, height, weight, goals, plan, workouts, check-ins (including soreness and pain), water, yoga, routines, and anything you send to friends, with photos you add.</li>
         <li><strong>Reminders:</strong> if you turn them on, an address for this device so messages can reach it.</li>
       </ul>
       <p>Some of this is about your health. It is used to build and adjust your plan and to show your progress. RozFit has no adverts and does not sell your data.</p>
       <h2>Who can see it</h2>
       <ul>
         <li><strong>You.</strong> Your date of birth is not shown to other users.</li>
-        <li><strong>Friends and buddies</strong> see what you share with them, such as posts, chats and shared plans.</li>
+        <li><strong>Friends and buddies</strong> see what you share with them, such as chats and shared plans.</li>
         <li><strong>Your trainer</strong>, only if you link one, and only what you choose to share.</li>
         <li><strong>The people who run RozFit</strong> can reach the database to keep it working. Chats between users are protected in transit and on the server, but they are not end-to-end encrypted.</li>
       </ul>
@@ -41,7 +41,8 @@ export function PrivacyText() {
       <ul>
         <li>Saved chats with Rozi AI are removed after 180 days. You can delete them sooner.</li>
         <li>Download your data or delete your history in Settings, Your data.</li>
-        <li>Delete your account in Settings, Account. Your data and pictures are deleted with it.</li>
+        <li>Delete your account in Settings, Account, or at <a href="/delete-account">the delete-account page</a>. Your data and pictures are deleted with it.</li>
+        <li>If someone reports a message, post or comment, a copy of it is kept so it can be checked, even if its writer deletes their account. If you report a Rozi answer, your question, the answer and any note you add are kept until you delete your account.</li>
         <li>You may have more rights where you live, such as asking for a copy or a correction, or complaining to a data protection authority.</li>
       </ul>
       <h2>Age</h2>
@@ -62,8 +63,8 @@ export function TermsText() {
       </ul>
       <h2>Your health comes first</h2>
       <p>RozFit gives general fitness information. It is not medical advice. Read the Health and safety note, and stop if something hurts.</p>
-      <h2>Friends, posts and chats</h2>
-      <p>What you post stays yours. Be kind: no harassment, hate, sexual content, dangerous advice or other people’s private details. Content or accounts that break this can be removed.</p>
+      <h2>Friends and chats</h2>
+      <p>What you send stays yours. Be kind: no harassment, hate, sexual content, dangerous advice or other people’s private details. Content or accounts that break this can be removed.</p>
       <h2>Rozi AI</h2>
       <p>AI answers can be wrong. Rozi changes nothing without your OK. Check anything important.</p>
       <h2>Changes and ending</h2>
