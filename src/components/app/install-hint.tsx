@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Download, Share, SquarePlus, X } from "lucide-react";
+import { useFitTrack } from "./fit-track-provider";
 import { Rozi } from "./rozi";
 import { useScrollLock } from "./use-scroll-lock";
 import { SheetGrip } from "@/components/ui/sheet-grip";
@@ -13,10 +15,14 @@ const SEEN_KEY = "rozfit-install-hint-v1";
 interface InstallPromptEvent extends Event { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
 
 /**
- * The first time someone opens the link in a phone browser (not the installed app), a short sheet shows how
- * to add RozFit to the Home Screen. It can be skipped and doesn't come back; Profile → Install has the full guide.
+ * After the first finished workout or yoga flow (2026-12-22; it used to open before setup), back on Home in a phone
+ * browser, a short sheet shows how to add RozFit to the Home Screen. It can be skipped and doesn't come back; Profile →
+ * Install has the full guide. It stays mounted during setup so Chrome's own install banner waits too.
  */
 export function InstallHint() {
+  const { state, isDemo, recordedSessions, yogaLog } = useFitTrack();
+  const pathname = usePathname();
+  const due = state.onboarded && pathname === "/" && (yogaLog.length > 0 || recordedSessions.some((session) => session.status === "completed"));
   const [show, setShow] = useState(false);
   const [platform, setPlatform] = useState<"ios" | "android">("ios");
   const [prompt, setPrompt] = useState<InstallPromptEvent | null>(null);
@@ -25,6 +31,11 @@ export function InstallHint() {
   useEffect(() => {
     const keep = (event: Event) => { event.preventDefault(); setPrompt(event as InstallPromptEvent); };
     window.addEventListener("beforeinstallprompt", keep);
+    return () => window.removeEventListener("beforeinstallprompt", keep);
+  }, []);
+
+  useEffect(() => {
+    if (!due) return;
     const timer = window.setTimeout(() => {
       let seen = false;
       try { seen = window.localStorage.getItem(SEEN_KEY) === "1"; } catch { seen = true; }
@@ -35,8 +46,8 @@ export function InstallHint() {
       // A moment after opening, so the page is there first.
       if (!seen && !installed && phone) setShow(true);
     }, 1200);
-    return () => { window.clearTimeout(timer); window.removeEventListener("beforeinstallprompt", keep); };
-  }, []);
+    return () => window.clearTimeout(timer);
+  }, [due]);
 
   function close() {
     try { window.localStorage.setItem(SEEN_KEY, "1"); } catch { /* private mode: it may show again */ }
@@ -59,6 +70,8 @@ export function InstallHint() {
         <Rozi mood="hello" size={96} eager />
         <h2 id="install-hint-title">Get the RozFit app</h2>
         <p>Add it to your Home Screen: it opens full screen, works offline and can send reminders. Takes 10 seconds.</p>
+        {/* An iPhone Home Screen app can't see what Safari saved, so a guest's workouts come along only through an account. */}
+        {platform === "ios" && isDemo && <p><strong>Sign in first</strong> so your workouts come with you. Without an account the Home Screen app starts empty. <Link href="/sign-in" className="text-button" onClick={() => setShow(false)}>Sign in</Link></p>}
         {platform === "ios" ? (
           <ol className="install-hint-steps">
             <li><span><Share aria-hidden="true" /></span><div>Tap <strong>Share</strong> at the bottom of Safari</div></li>

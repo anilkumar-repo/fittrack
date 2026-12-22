@@ -94,7 +94,7 @@ export function BodySettings() {
 
 /**
  * Settings: optional full date of birth. Only it can confirm 18+ for someone whose birth year is exactly 18 years ago
- * (Rozi AI and "Let people find me" are for adults). Saving it also sets the birth year.
+ * (Rozi AI is for adults). Saving it also sets the birth year.
  */
 export function BirthDateSetting() {
   const { state, updateProfile, currentDate } = useFitTrack();
@@ -105,7 +105,7 @@ export function BirthDateSetting() {
   return (
     <label className="settings-field birth-date-field">
       <span>Date of birth <small>(optional)</small></span>
-      <small className="field-hint">{needed ? "Your age alone can’t confirm you’re 18 yet — add your date of birth to use Rozi AI and Find friends." : "Only used to confirm you’re 18+ for Rozi AI and Find friends. Never shown to anyone."}</small>
+      <small className="field-hint">{needed ? "Your age alone can’t confirm you’re 18 yet — add your date of birth to use Rozi AI." : "Only used to confirm you’re 18+ for Rozi AI. Never shown to anyone."}</small>
       <div className="birth-date-row">
         <input type="date" value={value} min="1900-01-01" max={currentDate} onChange={(event) => setValue(event.target.value)} aria-label="Date of birth" />
         <button type="button" className="button button-subtle" disabled={!valid || value === saved || value > currentDate}

@@ -58,20 +58,6 @@ export function needsBirthDate(profile: { birthYear?: number; birthDate?: string
   return !validBirthDate(profile.birthDate) && typeof profile.birthYear === "number" && Number(today.slice(0, 4)) - profile.birthYear === 18;
 }
 
-export interface ChecklistItem { id: string; label: string; done: boolean; href?: string }
-
-/** "Complete your profile": what makes your profile feel like you, and findable by friends. */
-export function profileChecklist(input: { avatar?: string; username?: string; bio?: string; birthYear?: number; workouts: number; posts: number }): ChecklistItem[] {
-  return [
-    { id: "picture", label: "Add a profile picture", done: Boolean(input.avatar) },
-    { id: "username", label: "Choose a @username", done: Boolean(input.username) },
-    { id: "bio", label: "Write a short bio", done: Boolean(input.bio?.trim()) },
-    { id: "birth-year", label: "Add your birth year (needed to be findable)", done: typeof input.birthYear === "number", href: "/settings?section=plan" },
-    { id: "workout", label: "Finish your first workout", done: input.workouts > 0, href: "/today" },
-    { id: "post", label: "Post a workout to the feed", done: input.posts > 0, href: "/today" },
-  ];
-}
-
 /** What the friend button on a person says and does. */
 export function relationAction(relation: Relation): { label: string; action: "add" | "cancel" | "accept" | "none" } {
   switch (relation) {

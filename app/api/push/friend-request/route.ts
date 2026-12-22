@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   ]);
   let pushed = 0;
   for (const sub of subs ?? []) {
-    const result = await sendPush(sub, { kind: "nudge", title: "New friend request", body: `${String(me?.display_name || "Someone")} wants to be friends on RozFit.`, url: "/discover", tag: "friend-request" });
+    const result = await sendPush(sub, { kind: "nudge", title: "New friend request", body: `${String(me?.display_name || "Someone")} wants to be friends on RozFit.`, url: "/friends", tag: "friend-request" });
     if (result === "sent") pushed++;
     if (result === "gone") await db.from("push_subscriptions").delete().eq("id", sub.id);
   }

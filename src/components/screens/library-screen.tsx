@@ -21,6 +21,9 @@ import { EXERCISE_LIBRARY } from "@/lib/templates";
 import type { ExerciseDefinition } from "@/lib/types";
 import { EmptyState } from "@/components/ui/empty-state";
 
+/** Exercises shown before "See all": the whole A–Z list is a very long page. */
+const FIRST_EXERCISES = 12;
+
 const AREA_MOODS: Record<BodyArea, RoziMood> = { full: "full-body", upper: "upper-body", lower: "lower-body", core: "stretch" };
 
 export function LibraryScreen() {
@@ -38,6 +41,7 @@ export function LibraryScreen() {
   }, []);
   const [libraryArea, setLibraryArea] = useState<BodyArea>("full");
   const [librarySearch, setLibrarySearch] = useState("");
+  const [showAll, setShowAll] = useState(false);
   const [libraryMuscleFilter, setLibraryMuscleFilter] = useState("");
   const [libraryPatternFilter, setLibraryPatternFilter] = useState("");
   const [libraryEquipmentFilter, setLibraryEquipmentFilter] = useState("");
@@ -64,6 +68,8 @@ export function LibraryScreen() {
     ? rankSearchResults(libraryResults, librarySearch)
     : [...libraryResults].sort((a, b) => a.name.localeCompare(b.name)).map((exercise) => ({ exercise, best: true }));
   const sortedResults = ranked.map((item) => item.exercise);
+  const shortened = !searching && !showAll && sortedResults.length > FIRST_EXERCISES;
+  const shownResults = shortened ? sortedResults.slice(0, FIRST_EXERCISES) : sortedResults;
   const mixed = searching && ranked.some((item) => item.best) && ranked.some((item) => !item.best);
   const letters = searching ? [] : [...new Set(sortedResults.map((exercise) => firstLetter(exercise.name)))];
   const extraFilters = [libraryMuscleFilter, libraryPatternFilter, libraryEquipmentFilter, libraryDifficultyFilter].filter(Boolean).length;
@@ -104,7 +110,7 @@ export function LibraryScreen() {
         </details>
         <div className="library-count"><span>{libraryResults.length} {libraryResults.length === 1 ? "exercise" : "exercises"}</span>{anyFilter && <button type="button" className="text-button" onClick={clearFilters}>Clear filters</button>}</div>
 
-        {libraryResults.length ? <ul ref={listRef} className="library-list grouped has-alpha">{sortedResults.flatMap((exercise, index) => {
+        {libraryResults.length ? <ul ref={listRef} className="library-list grouped has-alpha">{shownResults.flatMap((exercise, index) => {
           const equipmentReady = exerciseEquipmentIsAvailable(exercise, planningProfile);
           const letter = firstLetter(exercise.name);
           const best = ranked[index].best;
@@ -125,7 +131,8 @@ export function LibraryScreen() {
             </li>
           )];
         })}</ul> : <div className="panel"><EmptyState mood="grumpy" title="No matching exercises" text="Rozi looked everywhere. Try a different word or clear the filters." action={{ label: "Clear filters", onClick: clearFilters }} /></div>}
-        {libraryResults.length > 0 && !searching && listInView && <AlphabetIndex letters={letters} prefix="lib" />}
+        {shortened && <button type="button" className="button button-subtle full-width" onClick={() => setShowAll(true)}>See all {sortedResults.length} exercises</button>}
+        {libraryResults.length > 0 && !searching && !shortened && listInView && <AlphabetIndex letters={letters} prefix="lib" />}
       </section>
       {guideExercise && <ExerciseGuideModal exercise={guideExercise} workout={{ date: currentDate, session: todaySession, plan }} onOpen={(exercise) => setGuideExercise(toGuideExercise(exercise))} onClose={() => setGuideExercise(null)} />}
     </>

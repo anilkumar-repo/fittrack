@@ -4,7 +4,7 @@ The one place to understand how RozFit is put together, what was built in each p
 every dashboard, and how to test it. **No secret values are written here** — only their names and where
 they live. Keep it updated whenever something changes.
 
-Last updated: 2026-11-13
+Last updated: 2026-12-22
 
 ---
 
@@ -4288,3 +4288,64 @@ Checked the page changes for every bottom tab, sheet open and close, and every C
 - **Checked:** tsc, `npm test` (502 pass), in the browser: feet and inches → weight screen shows kg.
   **Not checked:** on the phone; the startup "your details" form on screen.
 - Opus did all of this. No helpers were used.
+
+### 2026-12-22 — Before launch, Phase 1: small fixes
+The owner approves each phase before it is built. Phases 2 (remove Feed and Find friends), 3 (simpler pages) and 4 (Google Play)
+are not started. Setup questions, trainer tools and the database stay as they are.
+- **Weekly message:** an empty week that is still running says "Your week is still open" instead of "A quiet week", and
+  one workout early in the week says "right on track" instead of "Every planned workout done" (`recovery.ts`, tests added).
+- **BMI words** are kinder and rounded (`body.ts`). They also show on the setup details screen; its questions are unchanged.
+- **Install popup:** only on Home, after a first finished workout or yoga flow. iPhone guests are told to sign in first,
+  because the Home Screen app does not share Safari's saved data (`install-hint.tsx`).
+- **Repeated titles** removed on Stretch, Routines and Yoga; Yoga starts with the 30-day challenge.
+- **Home:** the second running-workout card is gone (`session-live-card.tsx`). Its "discard" is now "Discard workout" in the
+  exercise "..." menu, and asks first.
+- **Checked:** `npm test` (504 pass), type check, lint, production build, and each change in the browser as a guest.
+  **Not checked:** a real phone, or signed in.
+- Opus did all of this. No helpers were used.
+
+### 2026-12-22 — Before launch, Phase 2: Feed and Find friends removed
+Approved by the owner. Phases 3 (simpler pages) and 4 (Google Play) are not started.
+- **Removed:** Feed (`/feed`, posts, likes, comments, "Post to feed" after a workout or yoga, its notifications in
+  `/api/push/feed`) and Find friends (`/discover`, search and suggestions). Old links open `/friends` (`next.config.ts`).
+- **Stays:** Friends, Chats, Buddies, "Share to chat", and profile pages (`/people/<id>`, now `person-screen.tsx`). Friend requests
+  now show at the top of Friends. Friends are added with an invite code or link.
+- **Settings:** "Public profile" is now "Username and bio". "Let people find me" shows only if it is on, so it can be turned off.
+- **Words:** Privacy, Terms, the tour, the date-of-birth hint and one Rozi refusal no longer mention posts or the feed.
+- **Database not touched.** Old posts are still stored; the app no longer shows them or offers a way to delete one. Deleting
+  the account still removes them. Dropping the tables would be a separate, approved migration.
+- **Checked:** `npm test` (498 pass; the Feed's 6 tests went with it), type check, lint, build; in the browser as a guest: old links,
+  the three Together tabs, the finished-workout page, Settings, a profile page.
+  **Not checked:** signed in (friend requests on Friends, profiles, chats), a real phone.
+- Opus did all of this. No helpers were used.
+
+### 2026-12-22 — Before launch, Phase 3: simpler pages
+Approved by the owner. Setup questions and trainer tools unchanged. Phase 4 (Google Play) is not started.
+- **Check-in:** energy and pain only; soreness, recovery and the note are under "Sore or tired? Add more". It opens by itself when
+  something in it was already set, so an answer that changes the plan is never hidden. The saved answers and the planner are unchanged.
+- **Workouts:** the first 12 exercises, then "See all 189 exercises". Search always covers all of them; the A–Z strip shows with the full list.
+- **Progress:** three tabs. Overview (week, coach, consistency, level, badges, history), Strength (stalled lifts, performance, records),
+  Body (body, weight, yoga, recovery). Long tables fold away. Links pick a tab with `?view=strength|body`, including Rozi's answers.
+  The week card now counts against the weekly goal ("0 of 3"), the same as Home.
+- **Tour:** 3 cards (it was 7).
+- **Together:** tabs are Friends and Chats. Train together (Buddies) opens from a row on Friends. Guests see one sign-in page, no tabs.
+- **Checked:** `npm test` (498 pass), type check, lint, build; in the browser as a guest at phone width: all of the above except the
+  signed-in Friends page. **Not checked:** signed in (Friends row, Chats tab, invites), a real phone.
+- Opus did all of this. No helpers were used.
+
+### 2026-12-22 — Before launch, Phase 4: the Google Play plan is written
+Only the plan: `docs/ROADMAP.md` §11. No app change, no account opened, nothing sent. Google's own pages were read, and four gaps in the
+app were found (reviewer login, reporting a Rozi answer, accepting the terms, a public account-deletion page). Each still needs the owner's yes.
+Opus did the plan; three web-reading helpers fetched Google's pages.
+
+### 2026-12-22 — Before launch, Phase 4: the four things Google Play asks for (built, not all switched on)
+Approved by the owner ("yes 4 things go on"). Opus did all of it.
+- **Terms:** the sign-in form says "By continuing you agree to the Terms and Privacy policy". Hidden on the live site until `OWNER` is filled in.
+- **Delete account on the web:** `/delete-account` (`delete-account-form.tsx`): email, code, type DELETE, then the existing `/api/account/delete`.
+  It never creates an account, shows the same screen whether or not an email has one, and signs in for that page only. Guest workouts in the browser are kept.
+  The request itself is now shared with Settings (`src/lib/account-deletion.ts`).
+- **Report a Rozi answer:** "Report this answer" under AI answers only. It sends the question, the answer, a reason and an optional note.
+  Migration `20261222120000_rozi_answer_reports.sql` (closed table, one signed-in function, 20 a day): **written, not applied, not run anywhere yet**.
+- **Reviewer login:** if the typed email is `REVIEWER_EMAIL`, a password box appears (a normal Supabase password sign-in). The constant is empty, so it is off.
+- **Privacy text:** names the page, and says copies of reported messages, posts, comments and Rozi answers are kept. How long is an open owner decision (ROADMAP §11.4).
+- **Checked:** types, 500 tests, lint, build; the four flows on screen with every request faked. **Not checked:** a real email, code or deletion; the SQL.

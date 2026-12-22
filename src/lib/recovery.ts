@@ -198,8 +198,14 @@ export function weeklyReport(profile: Pick<Profile, "trainingDays" | "trainingSt
   const average = (values: number[]) => values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10 : null;
   const skipped = inWeek.filter((session) => session.status === "skipped");
   const consistency = planned ? Math.round((Math.min(done.length, planned) / planned) * 100) : null;
+  // `planned` stops at today, so "every workout done" has to look at the whole week.
+  const moreToCome = today < weekEnd && done.length < days.filter((day) => day >= profile.trainingStartDate && profile.trainingDays.includes(weekdayOf(day))).length;
   const rozi = !done.length
-    ? (planned ? "A quiet week. One short workout next week gets you rolling again." : "Your plan starts soon. Rozi’s ready when you are.")
+    ? !planned ? "Your plan starts soon. Rozi’s ready when you are."
+      : today <= weekEnd ? "Your week is still open. One short workout gets it going."
+      : "A quiet week. One short workout next week gets you rolling again."
+    : consistency !== null && consistency >= 100 && moreToCome
+      ? `${done.length} ${done.length === 1 ? "workout" : "workouts"} done${newRecords.length ? `, ${newRecords.length} new ${newRecords.length === 1 ? "record" : "records"}` : ""}. You’re right on track.`
     : consistency !== null && consistency >= 100
       ? `Every planned workout done${newRecords.length ? ` and ${newRecords.length} new ${newRecords.length === 1 ? "record" : "records"}` : ""}. Brilliant week!`
       : `${done.length} ${done.length === 1 ? "workout" : "workouts"} done${newRecords.length ? `, ${newRecords.length} new ${newRecords.length === 1 ? "record" : "records"}` : ""}. Keep stacking small steps.`;

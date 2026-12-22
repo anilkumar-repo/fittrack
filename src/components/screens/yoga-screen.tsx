@@ -13,7 +13,7 @@ import { SheetGrip } from "@/components/ui/sheet-grip";
 import { useScrollLock } from "@/components/app/use-scroll-lock";
 import { useClosing } from "@/components/app/use-closing";
 import {
-  BREATH_PATTERNS, poseVideo, CHALLENGE_DAYS, challengeFlow, challengeProgress, CAUTION_LABELS, GOAL_LABELS, GROUP_LABELS, YOGA_FLOWS, YOGA_POSES, flowMinutes, flowsDoneOn, posePicture, readPregnant, safeFlow,
+  BREATH_PATTERNS, poseVideo, CHALLENGE_DAYS, challengeFlow, challengeProgress, CAUTION_LABELS, GOAL_LABELS, GROUP_LABELS, YOGA_FLOWS, YOGA_POSES, flowMinutes, posePicture, readPregnant, safeFlow,
   savePregnant, yogaBody, cleanFlowTitle, decodeFlowSteps, deleteMyFlow, readMyFlows, saveMyFlow, yogaPose, type SavedFlow, type BreathPattern, type YogaFlow, type YogaGroup, type YogaPose,
 } from "@/lib/yoga";
 
@@ -38,7 +38,6 @@ export function YogaScreen() {
   const canBePregnant = figure !== "male";
   const pregnant = canBePregnant && pregnantSetting;
   const [safetySeen, setSafetySeen] = useState(true);
-  const [doneToday, setDoneToday] = useState(0);
   const [flow, setFlow] = useState<YogaFlow | null>(null);
   const [breath, setBreath] = useState<BreathPattern | null>(null);
   const [pose, setPose] = useState<YogaPose | null>(null);
@@ -71,7 +70,6 @@ export function YogaScreen() {
     const timer = window.setTimeout(() => {
       setPregnant(readPregnant());
       try { setSafetySeen(window.localStorage.getItem(SAFETY_SEEN_KEY) === "1"); } catch { setSafetySeen(false); }
-      setDoneToday(flowsDoneOn(currentDate).reduce((total, item) => total + item.minutes, 0));
       setMyFlows(readMyFlows());
     }, 0);
     return () => window.clearTimeout(timer);
@@ -88,18 +86,9 @@ export function YogaScreen() {
 
   return (
     <section className="yoga-page">
-      <header className="panel yoga-hero">
-        <div>
-          <span className="yoga-eyebrow">Yoga</span>
-          <h2>Breathe, move, unwind</h2>
-          <p>{doneToday ? `${doneToday} minutes of yoga today. Lovely.` : "Pick a flow and follow along, pose by pose."}</p>
-        </div>
-        <img src="/rozi/yoga-tree.webp" alt="" width={140} height={140} />
-      </header>
+      <ChallengeCard log={yogaLog} today={currentDate} onStart={(item) => { setFlow(safeFlow(item, pregnant)); }} />
 
       <YogaSuggestionCard />
-
-      <ChallengeCard log={yogaLog} today={currentDate} onStart={(item) => { setFlow(safeFlow(item, pregnant)); }} />
 
       {!safetySeen && <div className="yoga-safety" role="note">
         <ShieldAlert aria-hidden="true" />
@@ -205,7 +194,7 @@ export function YogaScreen() {
         <button type="button" role="switch" aria-checked={pregnant} aria-label="I’m pregnant" className={`toggle ${pregnant ? "on" : ""}`} onClick={() => { setPregnant(!pregnantSetting); savePregnant(!pregnantSetting); }}><span /></button>
       </label>}
 
-      {flow && <YogaPlayer flow={flow} body={body} date={currentDate} onClose={() => { setFlow(null); setDoneToday(flowsDoneOn(currentDate).reduce((total, item) => total + item.minutes, 0)); }} />}
+      {flow && <YogaPlayer flow={flow} body={body} date={currentDate} onClose={() => setFlow(null)} />}
       {breath && <BreathingPlayer pattern={breath} onClose={() => setBreath(null)} />}
       {pose && <PoseSheet pose={pose} body={body} onClose={() => setPose(null)} />}
       {preview && <FlowPreview flow={safeFlow(preview, pregnant)} body={body} pregnant={pregnant}

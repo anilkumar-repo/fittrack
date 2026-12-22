@@ -92,8 +92,8 @@ export function bodyPlan(stats: BodyStats): BodyPlan {
     const weeks = Math.ceil(amountKg / (stats.weightKg * 0.005));
     return {
       bmi: value, band, range, direction: "lose", amountKg, weeks, youth,
-      headline: `Lose about ${Math.round(amountKg)} kg of fat`,
-      detail: `Your healthy range is ${range.minKg}–${range.maxKg} kg. At a safe pace (about ${Math.round(stats.weightKg * 5) / 1000} kg a week) that’s roughly ${weeks} weeks. Strength training keeps your muscle while the fat comes off.`,
+      headline: "Small steps, week by week",
+      detail: `A healthy range for your height is about ${range.minKg}–${range.maxKg} kg. There’s no rush: about ${(stats.weightKg * 0.005).toFixed(1)} kg a week is a safe pace, and strength training protects your muscle on the way.`,
       recommendedGoal: "fatloss",
       recommendedLevel: "beginner",
     };
@@ -103,8 +103,8 @@ export function bodyPlan(stats: BodyStats): BodyPlan {
     const months = amountKg / muscleGainPerMonth(stats.sex);
     return {
       bmi: value, band, range, direction: "gain", amountKg, weeks: Math.ceil(months * 4.35), youth,
-      headline: `Gain about ${Math.round(amountKg * 10) / 10} kg — as muscle`,
-      detail: `Your healthy range is ${range.minKg}–${range.maxKg} kg. Built as muscle (not fat), that’s about ${muscleGainPerMonth(stats.sex)} kg a month — around ${Math.ceil(months)} months. Eat a little more than you burn, with protein at every meal.`,
+      headline: "Build up slowly, as muscle",
+      detail: `A healthy range for your height is about ${range.minKg}–${range.maxKg} kg. Around half a kilo a month is a steady pace for muscle. Eat a little more than you burn, with protein at every meal.`,
       recommendedGoal: "muscle",
       recommendedLevel: "beginner",
     };
@@ -112,7 +112,7 @@ export function bodyPlan(stats: BodyStats): BodyPlan {
   return {
     bmi: value, band, range, direction: "maintain", amountKg: 0, weeks: 0, youth,
     headline: "You’re in the healthy range",
-    detail: `Your healthy range is ${range.minKg}–${range.maxKg} kg. Keep your weight and change your shape: build muscle and lose a little fat at the same time.`,
+    detail: `A healthy range for your height is about ${range.minKg}–${range.maxKg} kg. Keep your weight and change your shape: build muscle and lose a little fat at the same time.`,
     recommendedGoal: "tone",
     recommendedLevel: "beginner",
   };

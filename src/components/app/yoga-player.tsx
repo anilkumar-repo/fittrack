@@ -3,9 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- static pose and Rozi pictures, sized by CSS */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronLeft, Pause, Play, Send, SkipForward, X } from "lucide-react";
-import { PostYogaSheet } from "@/components/screens/feed-screen";
-import { Button } from "@/components/ui/button";
+import { Check, ChevronLeft, Pause, Play, SkipForward, X } from "lucide-react";
 import { flowMinutes, poseVideo, yogaPose, type BreathPattern, type YogaBody, type YogaFlow } from "@/lib/yoga";
 import { useScrollLock } from "./use-scroll-lock";
 import { useClosing } from "./use-closing";
@@ -53,9 +51,6 @@ export function YogaPlayer({ flow, body, date, onClose }: { flow: YogaFlow; body
   const [left, setLeft] = useState(GET_READY);
   const [paused, setPaused] = useState(false);
   const [finished, setFinished] = useState(false);
-  // Yoga Phase 3: "Post to feed" shows once the finished flow is in the account (the database checks it).
-  const [synced, setSynced] = useState(false);
-  const [posting, setPosting] = useState(false);
   const [easier, setEasier] = useState(false);
   const [stoppedForPain, setStoppedForPain] = useState(false);
   const endsAt = useRef(0);
@@ -80,7 +75,7 @@ export function YogaPlayer({ flow, body, date, onClose }: { flow: YogaFlow; body
 
   const goTo = useCallback((next: number) => {
     chime(audio.current);
-    if (next >= steps.length) { setFinished(true); void recordYoga(flow.id, minutes, date).then(setSynced); return; }
+    if (next >= steps.length) { setFinished(true); void recordYoga(flow.id, minutes, date); return; }
     setIndex(Math.max(0, next));
     setEasier(false);
     setPaused(false);
@@ -140,8 +135,6 @@ export function YogaPlayer({ flow, body, date, onClose }: { flow: YogaFlow; body
             <h2>{flow.title} done</h2>
             <p>{minutes} calm minutes. Thank your body, and notice how you feel.</p>
             <button type="button" className="button button-primary full-width" onClick={() => close(true)}><Check aria-hidden="true" /> Done</button>
-            {synced && <Button variant="glass" block icon={<Send aria-hidden="true" />} onClick={() => setPosting(true)}>Post to feed</Button>}
-            {posting && <PostYogaSheet flowId={flow.id} title={flow.title} minutes={minutes} date={date} onClose={() => setPosting(false)} />}
           </div>
         ) : step && pose && <>
           <div className="player-picture yoga-picture">

@@ -69,6 +69,18 @@ test("weekly report counts only saved work and finds new records", () => {
   assert.match(report.rozi, /1 workout done, 2 new records/);
 });
 
+test("an empty week is only called quiet once it is over", () => {
+  assert.match(weeklyReport(profile, [], "2026-11-16", "2026-11-18").rozi, /still open/);
+  assert.match(weeklyReport(profile, [], "2026-11-16", "2026-11-24").rozi, /quiet week/);
+});
+
+test("one workout early in the week is on track, not a finished week", () => {
+  const monday = session("2026-11-16", [["squat", "squat", 3, 60]]);
+  const all = [monday, session("2026-11-18", [["squat", "squat", 3, 60]]), session("2026-11-20", [["squat", "squat", 3, 60]])];
+  assert.match(weeklyReport(profile, [monday], "2026-11-16", "2026-11-17").rozi, /right on track/);
+  assert.match(weeklyReport(profile, all, "2026-11-16", "2026-11-20").rozi, /Every planned workout done/);
+});
+
 test("recovery in words: day count, why and what to do, from the logs only", () => {
   const words = (sets: number, today: string, extra: Partial<WorkoutSession> = {}) => {
     const all = muscleRecovery([session("2026-11-17", [["press", "horizontal_push", sets, 40]], extra)], today);
