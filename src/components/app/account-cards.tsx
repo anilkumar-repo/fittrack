@@ -7,6 +7,7 @@ import { Download, LogOut, Trash2 } from "lucide-react";
 import { buildDataExport, isCompleteInviteCode, normalizeInviteCode } from "@/lib/account-data";
 import { dateLabel } from "@/lib/dates";
 import { sharesLifts } from "@/lib/friends";
+import { withDeadliftAccess } from "@/lib/deadlifts";
 import { isAdultOn, needsBirthDate } from "@/lib/discover";
 import { readRoziAiChoice, ROZI_AI_CHOICE_EVENT, saveRoziAiChoice, type RoziAiChoice } from "@/lib/rozi-ai/client";
 import { deleteAllConversations } from "@/lib/rozi-ai/history";
@@ -150,7 +151,7 @@ export function TrainerModeCard() {
  * People can have more than one trainer and remove each one separately. (Codes from a trainer still work too.)
  */
 export function TrainerLinkCard() {
-  const { state, getState, updateState, isDemo, browserClient, setNotice } = useFitTrack();
+  const { state, getState, updateState, isDemo, browserClient, currentDate, setNotice } = useFitTrack();
   const router = useRouter();
   const [code, setCode] = useState("");
   const [share, setShare] = useState<{ code: string; expiresAt: string } | null>(null);
@@ -168,9 +169,11 @@ export function TrainerLinkCard() {
     try {
       const list = await loadMyTrainers(browserClient);
       setTrainers(list);
-      updateState({ ...getState(), trainerLinked: list.some((item) => item.status === "active") });
+      const linked = list.some((item) => item.status === "active");
+      const current = getState();
+      updateState({ ...current, trainerLinked: linked, profile: withDeadliftAccess(current.profile, current.profile.deadliftBy === "trainer", linked, currentDate) });
     } catch { setTrainers(null); }
-  }, [browserClient, getState, updateState]);
+  }, [browserClient, currentDate, getState, updateState]);
   useEffect(() => { if (!isDemo && browserClient) { const timer = window.setTimeout(() => void refresh(), 0); return () => window.clearTimeout(timer); } }, [isDemo, browserClient, refresh]);
   if (isDemo || !browserClient) return null;
 
@@ -240,7 +243,7 @@ export function TrainerLinkCard() {
       await refresh();
     } catch (cause) {
       // Before the database update: fall back to removing all trainers.
-      try { await removeMyTrainers(browserClient); updateState({ ...getState(), trainerLinked: false }); setNotice("Trainer access removed."); }
+      try { await removeMyTrainers(browserClient); { const current = getState(); updateState({ ...current, trainerLinked: false, profile: withDeadliftAccess(current.profile, current.profile.deadliftBy === "trainer", false, currentDate) }); } setNotice("Trainer access removed."); }
       catch { setError(messageOf(cause, "Trainer access could not be changed. Please try again.")); }
     } finally { setBusy(false); }
   }

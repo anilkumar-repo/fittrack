@@ -132,7 +132,7 @@ export function changeProblem(profile: Profile, change: PlanChange): string | nu
       const from = getExerciseDefinition(change.fromId);
       const to = getExerciseDefinition(change.toId);
       if (!from || !to || from.id === to.id) return "That exercise isn't in RozFit's library.";
-      if (!canUseExercise(to, profile)) return `${to.name} needs equipment or a trainer approval you don't have.`;
+      if (!canUseExercise(to, profile)) return `${to.name} needs equipment you don't have, or is locked for you.`;
       if (Object.keys(adjustments.swaps).length >= COACH_LIMITS.maxSwaps && !adjustments.swaps[from.id]) return `Your plan already has ${COACH_LIMITS.maxSwaps} swaps — undo one first.`;
       return null;
     }

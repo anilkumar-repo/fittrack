@@ -1,6 +1,7 @@
 import { parsePlanAdjustments } from "./coach-plan.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createDemoState, defaultDisplayName, localTimeZone, todayInTimeZone } from "./demo-data";
+import { withDeadliftAccess, withDeadliftScope } from "./deadlifts";
 import { canAccessOwnerProgress } from "./progress";
 import type { BodyWeightEntry, EquipmentKey, ExerciseLog, FitTrackState, MissedReason, Profile, TrainerClient, TrainerRuleAudit, TrainerRuleSettings, WorkoutReview, WorkoutSession } from "./types";
 import { createExerciseLog, normalizeWorkoutSession, persistWorkoutSession, type WorkoutPersistencePort } from "./workout-tracking";
@@ -95,6 +96,7 @@ function mapProfile(row: DbRow, id: string, trainerRole: boolean, deadliftEnable
     trainingStartDate: typeof row.training_start_date === "string" ? row.training_start_date : defaults.trainingStartDate,
     timeZone: typeof row.time_zone === "string" ? row.time_zone : defaults.timeZone,
     deadliftEnabled,
+    ...(typeof row.deadlift_confirmed_on === "string" ? { deadliftConfirmedOn: row.deadlift_confirmed_on } : {}),
     trainerRole,
     preferredSessionMinutes: Number(row.preferred_session_minutes ?? defaults.preferredSessionMinutes),
     equipmentAvailability: row.equipment_availability === undefined ? defaults.equipmentAvailability : row.equipment_availability === "verified" ? "verified" : "unknown",
@@ -327,7 +329,7 @@ async function readCloudBodyWeightEntries(client: SupabaseClient, ownerId: strin
 }
 
 /** One account's own training data, for Rozi AI on the server. */
-export type OwnTrainingData = Pick<FitTrackState, "profile" | "sessions" | "bodyWeightEntries" | "trainerRuleSettings" | "trainerRuleRevision"> & {
+export type OwnTrainingData = Pick<FitTrackState, "profile" | "sessions" | "bodyWeightEntries" | "trainerRuleSettings" | "trainerRuleRevision" | "trainerLinked"> & {
   /** Dates with a finished yoga flow (yoga_sessions, last ~13 months). They count toward the streak. */
   yogaDays?: string[];
   /** The finished flows themselves (date, flow, minutes), for the yoga badges. */
@@ -340,11 +342,12 @@ export type OwnTrainingData = Pick<FitTrackState, "profile" | "sessions" | "body
  * profile yet (setup not finished). Unlike loadCloudState it never writes and never loads a trainer's clients.
  */
 export async function loadOwnTrainingData(client: SupabaseClient, userId: string): Promise<OwnTrainingData | null> {
-  const [{ data: profileRow, error: profileError }, { data: ruleRow, error: ruleError }, sessions, bodyWeight] = await Promise.all([
+  const [{ data: profileRow, error: profileError }, { data: ruleRow, error: ruleError }, sessions, bodyWeight, { data: trainerLinks }] = await Promise.all([
     client.from("profiles").select("*").eq("id", userId).maybeSingle(),
     client.from("trainer_rules").select("deadlift_enabled,rule_settings,rule_revision").eq("user_id", userId).maybeSingle(),
     createSupabaseWorkoutPort(client).readSessions(userId),
     readCloudBodyWeightEntries(client, userId),
+    client.from("trainer_clients").select("trainer_id").eq("client_id", userId).eq("status", "active").limit(1),
   ]);
   if (profileError) throw profileError;
   if (ruleError) throw ruleError;
@@ -354,12 +357,15 @@ export async function loadOwnTrainingData(client: SupabaseClient, userId: string
   const { data: yogaRows } = await client.from("yoga_sessions").select("done_on, flow_id, minutes").eq("user_id", userId).gte("done_on", since).limit(2000);
   const yogaLog = (yogaRows ?? []).map((row) => ({ date: String(row.done_on), flowId: String(row.flow_id), minutes: Number(row.minutes) || 0 }));
   const revision = Number(ruleRow?.rule_revision);
+  const profile = mapProfile(profileRow as DbRow, userId, false, false);
   return {
-    profile: mapProfile(profileRow as DbRow, userId, false, ruleRow?.deadlift_enabled === true),
+    // Trainer links that can't be read count as linked, so deadlifts stay locked rather than open by mistake.
+    profile: withDeadliftScope(withDeadliftAccess(profile, ruleRow?.deadlift_enabled === true, !trainerLinks || trainerLinks.length > 0, todayInTimeZone(profile.timeZone)), sessions, todayInTimeZone(profile.timeZone)),
     sessions,
     bodyWeightEntries: bodyWeight.entries,
     trainerRuleSettings: normalizeTrainerRuleSettings(ruleRow?.rule_settings ?? DEFAULT_TRAINER_RULE_SETTINGS),
     trainerRuleRevision: Number.isFinite(revision) && revision > 0 ? revision : 1,
+    trainerLinked: !trainerLinks || trainerLinks.length > 0,
     yogaDays: [...new Set(yogaLog.map((item) => item.date))],
     yogaLog,
   };
@@ -378,7 +384,8 @@ export async function loadCloudState(client: SupabaseClient, user: AuthUser, see
   if (ruleError) throw ruleError;
 
   const ownRules = normalizeTrainerRuleSettings(ruleRow?.rule_settings ?? DEFAULT_TRAINER_RULE_SETTINGS);
-  const profile = accountProfile(profileRow as DbRow | null, user, trainerRole, ruleRow?.deadlift_enabled === true, seed);
+  const loaded = accountProfile(profileRow as DbRow | null, user, trainerRole, false, seed);
+  const profile = withDeadliftScope(withDeadliftAccess(loaded, ruleRow?.deadlift_enabled === true, !trainerLinks || trainerLinks.length > 0, todayInTimeZone(loaded.timeZone)), sessions, todayInTimeZone(loaded.timeZone));
   // A saved profile means the welcome steps are done. A brand-new account saves its profile when the
   // person finishes them, or straight away if they already finished them on this device before signing in.
   const onboarded = Boolean(profileRow) || seed?.onboarded === true;
@@ -550,6 +557,13 @@ export async function loadCloudSessions(client: SupabaseClient, actorId: string,
     if (!relationship) throw new Error("This client is not linked to your trainer account.");
   }
   return createSupabaseWorkoutPort(client).readSessions(ownerId);
+}
+
+/** Unlock deadlifts on your own account (the day you confirmed), or lock them again (null). */
+export async function saveOwnDeadliftConfirmation(client: SupabaseClient, userId: string, confirmedOn: string | null): Promise<void> {
+  const { data, error } = await client.from("profiles").update({ deadlift_confirmed_on: confirmedOn }).eq("id", userId).select("id").maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("Finish setting up your profile first.");
 }
 
 export async function saveCloudDeadliftRule(client: SupabaseClient, trainerId: string, clientId: string, enabled: boolean): Promise<void> {

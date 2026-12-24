@@ -85,9 +85,9 @@ export const BATCH_A_UPPER: ProgramExercise[] = [
   {
     id: "conventional_deadlift", name: "Conventional deadlift", equipment: "Barbell", category: "strength", sets: 3, reps: "5", restSeconds: 180,
     pattern: "hip_extension", needs: ["barbell"], fallback: "dumbbell_rdl", targetMuscles: ["Hamstrings", "Glutes", "Lower back"], difficulty: "intermediate", restriction: "trainer_deadlift_approval",
-    cues: ["Only after trainer approval.", "Bar over mid-foot, back flat.", "Push the floor away; bar stays close."],
-    instructions: ["This movement is only available after explicit trainer approval.", "Stand with the bar over the middle of your feet and grip it just outside your legs.", "Brace, keep your back flat and push the floor away to stand up with the bar close to your legs.", "Lower it the same way, hips back first, until it touches the floor."],
-    cautions: ["This is a deadlift variation and stays locked until your trainer approves it.", PAIN_STOP],
+    cues: ["Start light and build slowly.", "Bar over mid-foot, back flat.", "Push the floor away; bar stays close."],
+    instructions: ["Start with a light weight and check that your back stays flat.", "Stand with the bar over the middle of your feet and grip it just outside your legs.", "Brace, keep your back flat and push the floor away to stand up with the bar close to your legs.", "Lower it the same way, hips back first, until it touches the floor."],
+    cautions: ["Stop the set if your back starts to round.", PAIN_STOP],
   },
   {
     id: "db_shrug", name: "Dumbbell shrug", equipment: "Dumbbells", category: "strength", sets: 3, reps: "12–15", restSeconds: 60,
@@ -190,9 +190,9 @@ export const BATCH_B_LOWER_CORE: ProgramExercise[] = [
   {
     id: "single_leg_rdl", name: "Single-leg Romanian deadlift", equipment: "No equipment (dumbbell optional)", category: "strength", sets: 3, reps: "8 each leg", restSeconds: 75,
     pattern: "hip_extension", fallback: "single_leg_glute_bridge", targetMuscles: ["Hamstrings", "Glutes", "Core"], difficulty: "intermediate", restriction: "trainer_deadlift_approval",
-    cues: ["Only after trainer approval.", "Hips stay level; back leg reaches long.", "Hinge until you feel the hamstring, then stand."],
-    instructions: ["This movement is only available after explicit trainer approval.", "Stand on one leg with a soft knee, holding a wall or a dumbbell if you like.", "Hinge at the hip, reaching your free leg back as your chest lowers, back flat.", "Stand back up by squeezing the glute of the standing leg."],
-    cautions: ["This is a deadlift variation and stays locked until your trainer approves it.", "Hold a wall for balance until it feels steady.", PAIN_STOP],
+    cues: ["Start light and build slowly.", "Hips stay level; back leg reaches long.", "Hinge until you feel the hamstring, then stand."],
+    instructions: ["Start with a light weight and check that your back stays flat.", "Stand on one leg with a soft knee, holding a wall or a dumbbell if you like.", "Hinge at the hip, reaching your free leg back as your chest lowers, back flat.", "Stand back up by squeezing the glute of the standing leg."],
+    cautions: ["Stop the set if your back starts to round.", "Hold a wall for balance until it feels steady.", PAIN_STOP],
   },
   {
     id: "barbell_hip_thrust", name: "Barbell hip thrust", equipment: "Barbell + bench", category: "strength", sets: 3, reps: "8–12", restSeconds: 120,
@@ -468,16 +468,16 @@ export const BATCH_D_GAPS: ProgramExercise[] = [
   {
     id: "sumo_deadlift", name: "Sumo deadlift", equipment: "Barbell", category: "strength", sets: 3, reps: "5", restSeconds: 180,
     pattern: "hip_extension", needs: ["barbell"], fallback: "db_glute_bridge", targetMuscles: ["Glutes", "Hamstrings", "Lower back"], difficulty: "intermediate", restriction: "trainer_deadlift_approval",
-    cues: ["Only after trainer approval.", "Wide stance, toes turned out.", "Push the floor away; bar stays close."],
-    instructions: ["This movement is only available after explicit trainer approval.", "Stand with a wide stance, toes turned out and the bar over your mid-foot, and grip it inside your knees.", "Brace, keep your back flat and push the floor away to stand up with the bar close to your legs.", "Lower it the same way, hips back first, until it touches the floor."],
-    cautions: ["This is a deadlift variation and stays locked until your trainer approves it.", PAIN_STOP],
+    cues: ["Start light and build slowly.", "Wide stance, toes turned out.", "Push the floor away; bar stays close."],
+    instructions: ["Start with a light weight and check that your back stays flat.", "Stand with a wide stance, toes turned out and the bar over your mid-foot, and grip it inside your knees.", "Brace, keep your back flat and push the floor away to stand up with the bar close to your legs.", "Lower it the same way, hips back first, until it touches the floor."],
+    cautions: ["Stop the set if your back starts to round.", PAIN_STOP],
   },
   {
     id: "good_morning", name: "Barbell good morning", equipment: "Barbell + rack", category: "strength", sets: 3, reps: "8–12", restSeconds: 120,
     pattern: "hip_extension", needs: ["barbell", "rack"], fallback: "db_glute_bridge", targetMuscles: ["Hamstrings", "Glutes", "Lower back"], difficulty: "intermediate", restriction: "trainer_deadlift_approval",
-    cues: ["Only after trainer approval.", "Push your hips back, soft knees.", "Flat back all the way."],
-    instructions: ["This movement is only available after explicit trainer approval.", "Rest a light barbell across your upper back and stand with feet hip-width apart.", "Push your hips back and lean forward with a flat back until you feel your hamstrings stretch.", "Drive your hips forward to stand tall."],
-    cautions: ["This is a hip-hinge like the Romanian deadlift and stays locked until your trainer approves it.", "Start very light; it loads the lower back.", PAIN_STOP],
+    cues: ["Start light and build slowly.", "Push your hips back, soft knees.", "Flat back all the way."],
+    instructions: ["Start with a light weight and check that your back stays flat.", "Rest a light barbell across your upper back and stand with feet hip-width apart.", "Push your hips back and lean forward with a flat back until you feel your hamstrings stretch.", "Drive your hips forward to stand tall."],
+    cautions: ["Stop the set if your back starts to round.", "Start very light; it loads the lower back.", PAIN_STOP],
   },
   {
     id: "cable_glute_kickback", name: "Cable glute kickback", equipment: "Cable machine + ankle strap", category: "strength", sets: 3, reps: "10–15 each leg", restSeconds: 60,
@@ -563,16 +563,16 @@ export const BATCH_E_VIDEOS: ProgramExercise[] = [
   {
     id: "db_deadlift", name: "Dumbbell deadlift", equipment: "Dumbbells", category: "strength", sets: 3, reps: "8–10", restSeconds: 120,
     pattern: "hip_extension", needs: ["dumbbells"], fallback: "glute_bridge", targetMuscles: ["Glutes", "Hamstrings", "Lower back"], difficulty: "intermediate", restriction: "trainer_deadlift_approval",
-    cues: ["Only after trainer approval.", "Hips back, flat back.", "Push the floor away."],
-    instructions: ["This movement is only available after explicit trainer approval.", "Stand with a dumbbell in each hand at your sides and feet hip-width apart.", "Push your hips back and lower the dumbbells along your legs with a flat back.", "Push through your feet to stand tall and squeeze your glutes."],
-    cautions: ["This is a deadlift variation and stays locked until your trainer approves it.", "Start light and stop the set if your back starts to round.", PAIN_STOP],
+    cues: ["Start light and build slowly.", "Hips back, flat back.", "Push the floor away."],
+    instructions: ["Start with a light weight and check that your back stays flat.", "Stand with a dumbbell in each hand at your sides and feet hip-width apart.", "Push your hips back and lower the dumbbells along your legs with a flat back.", "Push through your feet to stand tall and squeeze your glutes."],
+    cautions: ["Start light and stop the set if your back starts to round.", PAIN_STOP],
   },
   {
     id: "kettlebell_deadlift", name: "Kettlebell deadlift", equipment: "Kettlebell", category: "strength", sets: 3, reps: "8–10", restSeconds: 120,
     pattern: "hip_extension", needs: ["kettlebell"], fallback: "glute_bridge", targetMuscles: ["Glutes", "Hamstrings", "Lower back"], difficulty: "intermediate", restriction: "trainer_deadlift_approval",
-    cues: ["Only after trainer approval.", "Hips back, flat back.", "Push the floor away."],
-    instructions: ["This movement is only available after explicit trainer approval.", "Stand with feet a bit wider than your hips and the kettlebell on the floor between your feet.", "Push your hips back, grip the handle and brace with a flat back.", "Push through your feet to stand tall, then lower the kettlebell the same way."],
-    cautions: ["This is a deadlift variation and stays locked until your trainer approves it.", "Start light and stop the set if your back starts to round.", PAIN_STOP],
+    cues: ["Start light and build slowly.", "Hips back, flat back.", "Push the floor away."],
+    instructions: ["Start with a light weight and check that your back stays flat.", "Stand with feet a bit wider than your hips and the kettlebell on the floor between your feet.", "Push your hips back, grip the handle and brace with a flat back.", "Push through your feet to stand tall, then lower the kettlebell the same way."],
+    cautions: ["Start light and stop the set if your back starts to round.", PAIN_STOP],
   },
   {
     id: "wide_pullup", name: "Wide-grip pull-up", equipment: "Pull-up bar", category: "strength", sets: 3, reps: "5–8", restSeconds: 120,

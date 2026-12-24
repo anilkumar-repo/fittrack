@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo } from "react";
 import { workoutPlanMatchesProfile } from "@/lib/exercise-library";
-import { generateWorkout, preserveManualExerciseChoices, withPlannedDaysBefore } from "@/lib/planner";
+import { plannedDeadliftIsPaused, generateWorkout, preserveManualExerciseChoices, withPlannedDaysBefore } from "@/lib/planner";
 import { quickVersion } from "@/lib/buddies";
 import type { CheckIn, WorkoutPlan, WorkoutSession } from "@/lib/types";
 import { createInFlightDeduper } from "@/lib/workout-tracking";
@@ -47,13 +47,14 @@ export function useWorkoutDay(date: string, checkIn: CheckIn | undefined, checkI
   // A plan saved before its day (looking ahead, or a day earlier) is out of date once the rotation moved on: a different
   // workout is due now. Swapped exercises carry over to the new plan (preserveManualExerciseChoices).
   const sameWorkout = !generatedPlan || session?.plan.focus === generatedPlan.focus;
-  const savedPlanCompatible = ownRoutine || session?.status !== "planned" || date < currentDate || (sameWorkout && workoutPlanMatchesProfile(session.plan, planningProfile));
+  const deadliftPaused = Boolean(session && generatedPlan && plannedDeadliftIsPaused(session.plan, generatedPlan));
+  const savedPlanCompatible = ownRoutine || session?.status !== "planned" || date < currentDate || (sameWorkout && !deadliftPaused && workoutPlanMatchesProfile(session.plan, planningProfile));
   const plan = session?.status === "planned" && !ownRoutine && (checkInEdited || !savedPlanCompatible) ? generatedPlan : session?.plan ?? generatedPlan;
 
   useEffect(() => {
     if (!ready || !generatedPlan || date < currentDate) return;
     if (session?.status === "planned") {
-      if (session.plan.focus === "Your routine" || (session.plan.focus === generatedPlan.focus && workoutPlanMatchesProfile(session.plan, planningProfile))) return;
+      if (session.plan.focus === "Your routine" || (session.plan.focus === generatedPlan.focus && !deadliftPaused && workoutPlanMatchesProfile(session.plan, planningProfile))) return;
       const adapted = { ...session, plan: generatedPlan };
       const planKey = JSON.stringify(generatedPlan.exercises.map((exercise) => [exercise.id, exercise.sets, exercise.reps]));
       const equipmentKey = state.profile.availableEquipment.slice().sort().join(",");
@@ -69,7 +70,7 @@ export function useWorkoutDay(date: string, checkIn: CheckIn | undefined, checkI
       exerciseLogs: [],
     };
     void dedupePlannedWorkout(`${state.profile.id}:${date}`, () => upsertSession(planned));
-  }, [ready, generatedPlan, session, date, currentDate, state.mode, state.profile, planningProfile, upsertSession]);
+  }, [ready, generatedPlan, deadliftPaused, session, date, currentDate, state.mode, state.profile, planningProfile, upsertSession]);
 
   return { session, generatedPlan, plan };
 }

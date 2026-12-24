@@ -1,13 +1,20 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { ArrowLeftRight, ArrowRight, Check, Dumbbell } from "lucide-react";
 import { isInAppLink, type RoziCard } from "@/lib/rozi-ai/cards";
 import { shortDate } from "@/lib/dates";
-import { getExerciseDefinition } from "@/lib/templates";
+import { DeadliftLocked } from "./deadlift-setting";
+import { isExerciseAllowedForProfile } from "@/lib/exercise-library";
+import { exerciseVideo, getDemoVideoLink } from "@/lib/exercise-media";
+import { EXERCISE_LIBRARY, getExerciseDefinition } from "@/lib/templates";
 import type { ExerciseDefinition } from "@/lib/types";
+import { ExerciseGuideModal } from "./exercise-guide-modal";
+import { ExerciseVideoPlayer } from "./exercise-video-player";
 import { sessionForDate, useFitTrack } from "./fit-track-provider";
+import { MuscleThumb } from "./muscle-thumb";
 import { SwapSheet, useExerciseSwap } from "./swap-sheet";
 import { RoziActionCard } from "./rozi-action-card";
 import { RoziGoalCard } from "./rozi-goal-card";
@@ -68,14 +75,7 @@ function RoziCardView({ card }: { card: RoziCard }) {
         </section>
       );
     case "exercise":
-      return (
-        <section className="rozi-card" aria-label={`How to: ${card.name}`}>
-          <header><strong>{card.name}</strong>{!card.allowed && <span className="rozi-chip status-skipped">Not in your setup</span>}</header>
-          <small><Dumbbell aria-hidden="true" className="inline-icon" /> {card.equipment}{card.muscles.length ? ` · ${card.muscles.slice(0, 3).join(", ")}` : ""}</small>
-          {card.steps.length > 0 && <ol className="rozi-steps">{card.steps.slice(0, 6).map((step, index) => <li key={index}>{step}</li>)}</ol>}
-          {card.alternatives.length > 0 && <p className="rozi-alternatives"><small>Alternatives:</small> {card.alternatives.map((item) => item.name).join(" · ")}</p>}
-        </section>
-      );
+      return <ExerciseCard card={card} />;
     case "swap":
       return <SwapCard card={card} />;
     case "action":
@@ -123,6 +123,35 @@ function SwapCard({ card }: { card: Extract<RoziCard, { type: "swap" }> }) {
         </> : <ul className="rozi-swap-list">{card.exercises.map((exercise) => <li key={exercise.id}><span><strong>{exercise.name}</strong></span><button type="button" className="button button-subtle small" onClick={() => open(exercise.id)}><ArrowLeftRight aria-hidden="true" /> Swap</button></li>)}</ul>}
       {sheetFor && <SwapSheet exercise={sheetFor} workoutExercises={workoutExercises()} onClose={() => setSheetFor(null)}
         onPick={(replacement) => { if (swap(sheetFor.id, replacement.id)) { setDone(replacement.name); setSheetFor(null); } }} />}
+    </section>
+  );
+}
+
+/** Rozi's exercise card: the move itself first (its animation, or the muscles it works), then the steps and the full guide. */
+function ExerciseCard({ card }: { card: Extract<RoziCard, { type: "exercise" }> }) {
+  const { state, figure } = useFitTrack();
+  const [failedVideo, setFailedVideo] = useState<string | null>(null);
+  const [guide, setGuide] = useState<ExerciseDefinition | null>(null);
+  const exercise = (card.id ? getExerciseDefinition(card.id) : undefined) ?? EXERCISE_LIBRARY.find((item) => item.name === card.name);
+  // Same rule as the exercise guide: a locked deadlift is not demonstrated.
+  const restricted = Boolean(exercise && !isExerciseAllowedForProfile(exercise, state.profile));
+  const video = exercise && !restricted ? exerciseVideo(exercise.id, figure) : null;
+  const showVideo = video && failedVideo !== video.src;
+  return (
+    <section className="rozi-card" aria-label={`How to: ${card.name}`}>
+      <header><strong>{card.name}</strong>{(restricted || !card.allowed) && <span className="rozi-chip status-skipped">{restricted ? "Locked" : "Not in your setup"}</span>}</header>
+      <small><Dumbbell aria-hidden="true" className="inline-icon" /> {card.equipment}{card.muscles.length ? ` · ${card.muscles.slice(0, 3).join(", ")}` : ""}</small>
+      {showVideo && <ExerciseVideoPlayer key={video.src} video={video} name={card.name} onError={() => setFailedVideo(video.src)} />}
+      {exercise && !restricted && !showVideo && <div className="rozi-exercise-still">
+        <MuscleThumb exercise={exercise} sizes="160px" />
+        <a className="chat-link" href={getDemoVideoLink(exercise).url} target="_blank" rel="noopener noreferrer">Watch it on YouTube <ArrowRight aria-hidden="true" /></a>
+      </div>}
+      {restricted && <DeadliftLocked />}
+      {!restricted && card.steps.length > 0 && <ol className="rozi-steps">{card.steps.slice(0, 6).map((step, index) => <li key={index}>{step}</li>)}</ol>}
+      {card.alternatives.length > 0 && <p className="rozi-alternatives"><small>Alternatives:</small> {card.alternatives.map((item) => item.name).join(" · ")}</p>}
+      {exercise && !restricted && <button type="button" className="button button-subtle small" onClick={() => setGuide(exercise)}>Open full guide</button>}
+      {/* On the page body: the chat's own scrolling and animation would otherwise trap the sheet. */}
+      {guide && createPortal(<ExerciseGuideModal exercise={guide} onOpen={setGuide} onClose={() => setGuide(null)} />, document.body)}
     </section>
   );
 }

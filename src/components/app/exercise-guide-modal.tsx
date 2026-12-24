@@ -1,8 +1,9 @@
 "use client";
 
 import { useScrollLock } from "./use-scroll-lock";
-import { exerciseEquipmentIsAvailable, getExerciseReferenceInstructions, getSafeExerciseAlternatives, isDeadliftVariation } from "@/lib/exercise-library";
-import { deadliftAllowedForPlan } from "@/lib/planner";
+import { exerciseEquipmentIsAvailable, getExerciseReferenceInstructions, getSafeExerciseAlternatives, isExerciseAllowedForProfile } from "@/lib/exercise-library";
+import Link from "next/link";
+import { DeadliftLocked } from "./deadlift-setting";
 import { getExerciseDefinition } from "@/lib/templates";
 import type { ExerciseDefinition, WorkoutPlan, WorkoutSession } from "@/lib/types";
 import { useCallback, useEffect, useState } from "react";
@@ -48,7 +49,7 @@ export function ExerciseGuideModal({ exercise, workout, onOpen, onClose }: Exerc
   useScrollLock();
   const todaySession = workout?.session;
   const plan = workout?.plan ?? null;
-  const restricted = isDeadliftVariation(exercise) && !deadliftAllowedForPlan(state.profile);
+  const restricted = !isExerciseAllowedForProfile(exercise, state.profile);
   const inPlannedSession = Boolean(todaySession?.status === "planned" && plan?.exercises.some((item) => item.id === exercise.id));
   const inCurrentWorkout = Boolean(todaySession && todaySession.plan.exercises.some((item) => item.id === exercise.id));
   const exercisesForAlternatives = inCurrentWorkout
@@ -126,7 +127,7 @@ export function ExerciseGuideModal({ exercise, workout, onOpen, onClose }: Exerc
           {exercise.cues.length > 0 && <div className="guide-cues"><strong>Keep in mind</strong><ul>{exercise.cues.map((cue) => <li key={cue}>{cue}</li>)}</ul></div>}
         </>}
 
-        {restricted ? <div className="locked-note">This movement is restricted until your trainer approves it, so its instructions are not shown.</div> : tab === "about" && <>
+        {restricted ? <div className="locked-note"><DeadliftLocked /> <Link href="/settings?section=safety" onClick={onClose}>Open Safety rules</Link></div> : tab === "about" && <>
           <div className="guide-body">
             {showVideo && video
               ? <ExerciseVideoPlayer key={video.src} video={video} name={exercise.name} onError={() => setFailedVideo(video.src)} />

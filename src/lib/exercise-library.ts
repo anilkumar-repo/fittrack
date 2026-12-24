@@ -77,8 +77,11 @@ export function isDeadliftVariation(exercise: Pick<ExerciseDefinition, "id" | "n
 }
 
 export function isExerciseAllowedForProfile(exercise: ExerciseDefinition, profile: Profile): boolean {
-  return !isDeadliftVariation(exercise) || profile.deadliftEnabled === true;
+  return !isDeadliftVariation(exercise) || (profile.deadliftEnabled === true && (!profile.deadliftLightOnly || LIGHT_DEADLIFTS.has(exercise.id)));
 }
+
+/** The deadlifts an Intermediate starts with; the barbell and single-leg ones come later (deadlifts.ts). */
+const LIGHT_DEADLIFTS = new Set(["dumbbell_rdl", "db_deadlift", "kettlebell_deadlift"]);
 
 /** Every equipment set that lets someone do the exercise: the required one, then any alternatives. */
 export function equipmentSets(exercise: Pick<ExerciseDefinition, "requiredEquipment" | "equipmentAlternatives">): EquipmentKey[][] {

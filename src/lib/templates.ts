@@ -91,7 +91,7 @@ const sourceLibrary: Record<string, ExerciseSource> = {
   },
   dumbbell_rdl: {
     id: "dumbbell_rdl", name: "Dumbbell Romanian deadlift", equipment: "Dumbbells", category: "strength", sets: 2, reps: "8", restSeconds: 90,
-    cues: ["Use this only after explicit trainer approval.", "Slide weights down your thighs with a soft knee bend.", "Stop at the first comfortable hamstring stretch."],
+    cues: ["Start light and build slowly.", "Slide weights down your thighs with a soft knee bend.", "Stop at the first comfortable hamstring stretch."],
   },
   bodyweight_squat: {
     id: "bodyweight_squat", name: "Bodyweight squat", equipment: "No equipment", category: "strength", sets: 2, reps: "8–10", restSeconds: 75,
@@ -236,8 +236,8 @@ const metadata: Record<string, ExerciseMetadata> = {
   },
   dumbbell_rdl: {
     pattern: "hip_extension", equipment: ["dumbbells"], targetMuscles: ["Hamstrings", "Glutes", "Back stabilizers"], difficulty: "intermediate", restriction: "trainer_deadlift_approval",
-    instructions: ["This movement is only available after explicit trainer approval.", "Stand with light dumbbells close to your thighs and knees softly bent.", "Move hips back while the weights travel close to your legs; keep the range small and controlled.", "Stand by bringing hips forward without leaning back."],
-    cautions: ["This is a deadlift variation and remains restricted until a trainer explicitly approves it. Stop if there is pain; do not use this guide as a substitute for trainer instruction."],
+    instructions: ["Start with a light weight and check that your back stays flat.", "Stand with light dumbbells close to your thighs and knees softly bent.", "Move hips back while the weights travel close to your legs; keep the range small and controlled.", "Stand by bringing hips forward without leaning back."],
+    cautions: ["Stop the set if your back starts to round, and stop if there is pain."],
   },
   bodyweight_squat: {
     pattern: "squat", targetMuscles: ["Quadriceps", "Glutes", "Core"], difficulty: "beginner",

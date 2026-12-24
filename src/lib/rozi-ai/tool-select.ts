@@ -7,6 +7,7 @@
 
 import type { AiTool } from "./provider.ts";
 import type { ChatLine } from "./prompt.ts";
+import { exerciseAsked } from "./exercise-lookup.ts";
 import { ROZI_TOOLS } from "./tools.ts";
 
 const GROUPS: Array<[RegExp, string[]]> = [
@@ -18,6 +19,7 @@ const GROUPS: Array<[RegExp, string[]]> = [
   [/\b(report|summary|summari[sz]e|recap|overview)\b/, ["get_weekly_report"]],
   [/\b(weight|weigh|bmi|height|body|fat|lose|losing|bulk|cut|goal)\b/, ["get_body_stats", "get_my_profile"]],
   [/\b(how (do|to|should)|explain|form|technique|instead|alternative\w*|replace|swap|exercise|exercises|squats?|press|curls?|rows?|plank|deadlifts?|lunges?|pull[- ]?ups?|push[- ]?ups?|rdl)\b/, ["get_exercise_info"]],
+  [/\b(deadlifts?|rdl|unlock\w*|locked)\b/, ["get_exercise_info", "get_my_profile"]],
   [/\b(stretch\w*|mobility|flexib\w*|tight|stiff|warm[- ]?up|cool[- ]?down)\b/, ["get_mobility_suggestion"]],
   [/\b(yoga|flows?|poses?|breath\w*|calm|relax\w*|stress\w*|anxious|sleep\w*|unwind|meditat\w*|sore)\b/, ["get_yoga_suggestion", "plan_yoga_flow"]],
   [/\b(plan me|make me|build me|create|design|give me|suggest|i need|i want)\b.*\b(workouts?|sessions?|routines?|day)\b|\b\d{2,3}\s?(min|mins|minute|minutes)\b|\b(leg|push|pull|arm|chest|back|shoulder|core|full body|upper body|lower body) day\b/, ["plan_custom_workout"]],
@@ -67,6 +69,8 @@ export function selectTools(message: string, history: ChatLine[] = []): AiTool[]
     for (const name of ["get_workout_for_day", "get_next_workout", "suggest_exercise_swap"]) wanted.delete(name);
     for (const name of ["plan_custom_workout", "get_recovery", "get_progress", "get_workout_history"]) wanted.add(name);
   }
+  // "Show me the chest fly" matched only muscle recovery (2026-12-24), so Rozi gave tips without the exercise itself.
+  if (wanted.size && exerciseAsked(message)) wanted.add("get_exercise_info");
   if (!wanted.size) return ROZI_TOOLS;
   return ROZI_TOOLS.filter((tool) => wanted.has(tool.name));
 }

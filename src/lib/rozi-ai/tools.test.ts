@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { EXERCISE_LIBRARY } from "../templates.ts";
+import { exerciseAsked, exerciseCard } from "./exercise-lookup.ts";
+import { selectTools } from "./tool-select.ts";
 import { createDemoState } from "../demo-data.ts";
 import { getExerciseDefinition } from "../templates.ts";
 import type { Profile, WorkoutSession } from "../types";
@@ -189,4 +192,25 @@ test("badges: yoga badges join once the person does yoga; yoga-only people get y
   const yogaOnly = { ...yogi, profile: { ...yogi.profile, trainingStyle: "yoga" as const } };
   const card = runRoziTool("get_achievements", {}, yogaOnly).card as { value: string };
   assert.equal(card.value, "3 of 4", "only the four yoga badges");
+});
+
+test("asking to see an exercise finds it and its card (2026-12-24)", () => {
+  for (const [question, name] of [
+    ["Show the sliding leg curl", "Sliding leg curl"], ["show me the Sliding leg curl workout", "Sliding leg curl"], ["sliding leg curl", "Sliding leg curl"],
+    ["How do I do a goblet squat?", "Goblet squat"],
+  ]) assert.equal(exerciseAsked(question)?.name, name, question);
+  for (const question of ["Tell me a joke", "Show my streak", "How do I do it?", "How am I doing", "show me"]) assert.equal(exerciseAsked(question), null, question);
+  const card = runRoziTool("get_exercise_info", { exercise: "sliding leg curl" }, ctx).card;
+  assert.ok(card?.type === "exercise" && card.id === "slider_leg_curl" && card.steps.length > 0);
+  // Every library exercise can be asked for by its name, and Rozi AI gets the exercise tool for it.
+  for (const exercise of EXERCISE_LIBRARY) {
+    assert.equal(exerciseAsked(`Show me the ${exercise.name}`)?.id, exercise.id, exercise.name);
+    assert.ok(selectTools(`Show me the ${exercise.name}`).some((tool) => tool.name === "get_exercise_info"), exercise.name);
+  }
+});
+
+test("a deadlift the trainer hasn't approved has no steps on its card", () => {
+  const deadlift = EXERCISE_LIBRARY.find((item) => item.id === "conventional_deadlift")!;
+  assert.deepEqual(exerciseCard(deadlift, { ...ctx.planningProfile, deadliftEnabled: false }).steps, []);
+  assert.ok(exerciseCard(deadlift, { ...ctx.planningProfile, deadliftEnabled: true }).steps.length > 0);
 });

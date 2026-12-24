@@ -46,6 +46,8 @@ export type RoziCard =
   }
   | {
     type: "exercise";
+    /** Missing on cards saved before 2026-12-24: those are found by name. */
+    id?: string;
     name: string;
     muscles: string[];
     equipment: string;

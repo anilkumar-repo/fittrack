@@ -27,7 +27,7 @@ export function useExerciseSwap(date: string) {
     const shownPlan = session.status === "planned" ? plan ?? session.plan : session.plan;
     const blocked = swapBlock(session, shownPlan, sourceId);
     if (blocked) { setNotice(SWAP_BLOCK_TEXT[blocked]); return false; }
-    if (!canUseExercise(replacement, planningProfile)) { setNotice(`${replacement.name} needs equipment or a trainer approval you don't have set.`); return false; }
+    if (!canUseExercise(replacement, planningProfile)) { setNotice(`${replacement.name} needs equipment you don't have set, or is locked for you.`); return false; }
     const next = swapInSession(session, shownPlan, sourceId, replacement, reason);
     if (next === session) { setNotice(`${replacement.name} is already in this workout.`); return false; }
     void upsertSession(next);
