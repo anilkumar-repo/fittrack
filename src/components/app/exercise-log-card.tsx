@@ -5,6 +5,8 @@ import { ArrowLeft, Check, Play, Plus, Square } from "lucide-react";
 import { haptic } from "@/lib/haptics";
 import { exerciseVideo, getDemoVideoLink } from "@/lib/exercise-media";
 import { shortDate } from "@/lib/dates";
+import { DEADLIFT_CHECKLIST, deadliftPace, deadliftStartWeight } from "@/lib/deadlifts";
+import { isDeadliftVariation } from "@/lib/exercise-library";
 import { setKind, setLabels, SET_KINDS } from "@/lib/pro-tracking";
 import { PlatesSheet } from "./plates-sheet";
 import { ExerciseMenu, type ExerciseMenuItem } from "./exercise-menu";
@@ -48,7 +50,8 @@ type CardTab = "sets" | "notes";
 export function ExerciseLogCard({ exercise, index, count, log, substitutedForName, last, unit, onUpdate, onAddSet, onOpenGuide, onSetCompleted, onSwap, hero = false, extraItems = [] }: ExerciseLogCardProps) {
   // Sets are the card; everything else is in the "..." menu (phase 2, 2026-12-02; it replaced the Sets / How to / Swap tabs).
   const [tab, setTab] = useState<CardTab>("sets");
-  const { figure } = useFitTrack();
+  const { figure, state, currentDate } = useFitTrack();
+  const deadlift = isDeadliftVariation(exercise) && log.status !== "completed" && log.status !== "skipped";
   const video = getDemoVideoLink(exercise);
   const anim = hero ? exerciseVideo(exercise.id, figure) : null;
   const [failedAnim, setFailedAnim] = useState<string | null>(null);
@@ -120,6 +123,13 @@ export function ExerciseLogCard({ exercise, index, count, log, substitutedForNam
       {!hero && <p className="last-time">{last
         ? <><strong>Last time</strong> ({shortDate(last.date)}): {describeLastPerformance(last, unit, counted)}</>
         : <><strong>First time.</strong> Start light and comfortable.</>}</p>}
+
+      {deadlift && <details className="deadlift-note" open={!last}>
+        <summary>Before you lift</summary>
+        {deadliftPace(state.profile, state.sessions, currentDate) === "paused" && <p><strong>Leave deadlifts out today.</strong> You logged pain in the last 2 weeks, or you’re back from a long break. Swap or skip this one.</p>}
+        {!last && <p>{deadliftStartWeight(exercise, state.profile, unit)} Add a little only when every rep felt good.</p>}
+        <ul>{DEADLIFT_CHECKLIST.map((line) => <li key={line}>{line}</li>)}</ul>
+      </details>}
 
       <div className="pro-sets" role="table" aria-label={`${exercise.name} sets`}>
         <div className="pro-set-head" role="row"><span role="columnheader">Set</span><span role="columnheader">{hero ? "Last time" : "Previous"}</span><span role="columnheader">{showLoad ? unit : showDistance ? "km" : timed ? "Timer" : ""}</span><span role="columnheader">{UNIT_HEADING[counted]}</span><span role="columnheader" aria-label="Done">{hero ? "Done" : <Check aria-hidden="true" />}</span></div>

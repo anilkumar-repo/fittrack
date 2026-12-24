@@ -312,7 +312,7 @@ Already there: report, block and mute in chats; account deletion inside the app,
 **Gaps 1–4 were built on 2026-12-22, uncommitted.** Still to switch on, each with the owner's yes:
 - 1: the owner makes the reviewer's account in the Supabase dashboard (an adult, setup finished, Rozi AI on), then `REVIEWER_EMAIL` in `src/lib/app-info.ts` is filled in.
   The password goes only into the Play Console.
-- 2: `supabase/migrations/20261222120000_rozi_answer_reports.sql` is **not applied**. Apply it before this code goes live; until then reporting says it isn't available.
+- 2: `supabase/migrations/20261222120000_rozi_answer_reports.sql` was applied on 2026-12-22. Reports are read in the Supabase dashboard, table `rozi_answer_reports`.
 - 3: the line shows on the live site once `OWNER` is filled in, because the pages it links to are hidden until then.
 - 4: works as soon as the code is live.
 

@@ -6,6 +6,7 @@ import { exerciseEquipmentIsAvailable, hasEquipmentFor, isDeadliftVariation, isE
 import type { CheckIn, ExerciseDefinition, Profile, TrainerRuleSettings, TrainingGoal, TrainingPhase, WorkoutFocus, WorkoutPlan, WorkoutSession } from "./types";
 import { DEFAULT_TRAINER_RULE_SETTINGS, normalizeTrainerRuleSettings, profileWithTrainerEquipment } from "./trainer-rules.ts";
 import { regionsForExercises } from "./figure.ts";
+import { DEADLIFT_CHECKLIST, deadliftPace } from "./deadlifts.ts";
 import { FOCUS_OPTIONS, focusRegions } from "./onboarding.ts";
 import { AUTO_PICK_BEGINNER_ONLY, NOT_AUTO_PICKED } from "./library-additions.ts";
 
@@ -98,8 +99,15 @@ function chooseProgramFocus(goal: Exclude<TrainingGoal, "general">, attempts: Wo
   return cycle[done % cycle.length];
 }
 
-/** Stand-in for a deadlift variation in a template when the trainer has not approved deadlifts. */
+/** Stand-in for a deadlift variation in a template while deadlifts are locked or paused. */
 const DEADLIFT_STAND_IN = "hip_thrust";
+
+/** The first deadlift workout after unlocking them yourself, or after a pause. */
+const LIGHT_DEADLIFT_START: Pick<ExerciseDefinition, "reps" | "progressionAction" | "progressionAdvice" | "loadGuidance"> = {
+  reps: "8", progressionAction: "choose_comfortable_load",
+  progressionAdvice: `Start light today, with sets of 8. ${DEADLIFT_CHECKLIST.join(" ")}`,
+  loadGuidance: "Pick a weight you could lift 15 times. Add a little next time only if every rep felt good.",
+};
 
 function recoveryDecision(date: string, checkIn: CheckIn | undefined, prior: WorkoutSession[], sessionsPerWeek: number, settings: TrainerRuleSettings): RecoveryDecision {
   const reasons: string[] = [];
@@ -390,22 +398,25 @@ export function generateWorkout({ date, profile, sessions, checkIn, trainerRuleS
       selectionReason: `A trainer-approved template change sets ${override.sets} sets of ${override.minReps}–${override.maxReps} reps with ${override.restSeconds} seconds of rest.`,
     } : exercise;
   });
-  // Program templates list deadlift variations; without trainer approval a hip thrust takes their place.
+  // Deadlifts someone unlocked themselves pause after pain or a long break, and start light (deadlifts.ts).
+  const deadliftPlan = deadliftPace(profile, prior, date);
+  const deadliftsOpen = deadliftPlan === "light" || deadliftPlan === "normal";
+  // Program templates list deadlift variations; while they are locked or paused a hip thrust takes their place.
   for (const [index, exercise] of sourceExercises.entries()) {
-    if (!isDeadliftVariation(exercise) || deadliftAllowedForPlan(profile)) continue;
+    if (!isDeadliftVariation(exercise) || deadliftsOpen) continue;
     const standIn = getExerciseDefinition(DEADLIFT_STAND_IN);
-    if (standIn) sourceExercises[index] = { ...standIn, sets: exercise.sets, reps: exercise.reps, substitutedFor: exercise.id, selectionReason: `${standIn.name} replaces ${exercise.name} until your trainer approves deadlift variations.` };
+    if (standIn) sourceExercises[index] = { ...standIn, sets: exercise.sets, reps: exercise.reps, substitutedFor: exercise.id, selectionReason: `${standIn.name} replaces ${exercise.name} ${deadliftPlan === "paused" ? "while deadlifts are paused after pain or a long break" : "while deadlifts are locked"}.` };
   }
-  // Get fit & toned: from week 13, a trainer-approved light hinge replaces the dumbbell glute bridge on Lower B.
-  if (goal === "tone" && baseFocus === "Lower B" && deadliftAllowedForPlan(profile) && week >= 13 && !recoveryWeek) {
+  // Get fit & toned: from week 13, a light hinge (when deadlifts are open) replaces the dumbbell glute bridge on Lower B.
+  if (goal === "tone" && baseFocus === "Lower B" && deadliftsOpen && week >= 13 && !recoveryWeek) {
     const index = sourceExercises.findIndex((exercise) => exercise.id === "db_glute_bridge");
-    if (index >= 0) sourceExercises.splice(index, 1, { ...getOptionalDeadliftExercise(), sets: 2, reps: "8", substitutedFor: "db_glute_bridge", selectionReason: "Light hinge practice, added after week 12 under the explicit trainer approval rule." });
+    if (index >= 0) sourceExercises.splice(index, 1, { ...getOptionalDeadliftExercise(), sets: 2, reps: "8", substitutedFor: "db_glute_bridge", selectionReason: "Light hinge practice, added after week 12 because deadlifts are unlocked for you." });
   }
-  if (deadliftAllowedForPlan(profile) && baseFocus === "Foundation B") {
+  if (deadliftsOpen && baseFocus === "Foundation B") {
     sourceExercises.splice(3, 1, {
       ...getOptionalDeadliftExercise(),
       substitutedFor: originalTemplateExercises[3]?.id,
-      selectionReason: `Substituted for ${originalTemplateExercises[3]?.name ?? "the template hamstring movement"} under the explicit trainer approval rule.`,
+      selectionReason: `Substituted for ${originalTemplateExercises[3]?.name ?? "the template hamstring movement"} because deadlifts are unlocked for you.`,
     });
   }
   const isEarlyFoundation = phase === "foundation_1" || phase === "return";
@@ -422,7 +433,7 @@ export function generateWorkout({ date, profile, sessions, checkIn, trainerRuleS
     program
       ? `Selected ${baseFocus} for the "${goalTitle(goal)}" goal, week ${week} of 52${stage ? ` (${stage})` : ""}; workouts rotate in order and missed days are not added to today.`
       : `Selected ${baseFocus} from the approved ${profile.sessionsPerWeek}-day schedule using completed-session rotation; missed days are not added to today.`,
-    `Trainer rules revision ${trainerRuleRevision} is snapshotted with this plan; pain always triggers recovery and deadlift approval remains a separate explicit trainer rule.`,
+    `Trainer rules revision ${trainerRuleRevision} is snapshotted with this plan; pain always triggers recovery and deadlifts stay locked until they are unlocked separately.`,
     phase === "foundation_2"
       ? "The trainee has completed the foundation consistency threshold; conservative beginner movement choices and trainer restrictions still apply."
       : phase === "return"
@@ -441,13 +452,13 @@ export function generateWorkout({ date, profile, sessions, checkIn, trainerRuleS
     : "Every fourth week is a recovery week: the same workouts with about a third fewer sets and comfortable loads.");
   if (lightWeek) generationReasons.push(ownLightWeek ? "A lighter week you chose in your coach review: the same session with about a third fewer sets. Keep the weights comfortable." : "Your trainer made this week lighter: the same session with about a third fewer sets. Keep the weights comfortable.");
   if (avoidRecentPatterns) generationReasons.push("The last completed workout was within one day; repeated movement patterns are replaced or omitted where a safe alternative is available.");
-  if (profile.deadliftEnabled && baseFocus === "Foundation B") generationReasons.push("A trainer-approved rule permits the hinge variation for this client; time in training alone never enables it.");
+  if (deadliftsOpen && baseFocus === "Foundation B") generationReasons.push(`Deadlifts are unlocked (${profile.deadliftBy === "self" ? "you confirmed your experience" : "approved by a trainer"}); time in training alone never enables them.`);
 
   const focusTargets = focusRegions(profile.focusArea);
   let focusUsed = false;
   const exercises: ExerciseDefinition[] = [];
   for (const source of sourceExercises) {
-    if (isDeadliftVariation(source) && !deadliftAllowedForPlan(profile)) continue;
+    if (isDeadliftVariation(source) && !deadliftsOpen) continue;
     let candidate = adaptEquipment(source, profile);
     if (!candidate) {
       generationReasons.push(`${source.name} was left out because neither its required equipment nor a safe equipment-free alternative is available in the exercise rules.`);
@@ -503,7 +514,8 @@ export function generateWorkout({ date, profile, sessions, checkIn, trainerRuleS
     const baseReason = candidate.selectionReason ?? (candidate.substitutedFor
       ? `Substituted for ${source.name} while preserving the saved source plan.`
       : program ? `Part of the ${baseFocus} session.` : `Selected from the ${baseFocus} template as part of the approved beginner rotation.`);
-    const progression = progressionFor(candidate, prior, settings);
+    const lightDeadlift = deadliftPlan === "light" && isDeadliftVariation(candidate);
+    const progression = lightDeadlift ? LIGHT_DEADLIFT_START : progressionFor(candidate, prior, settings);
     // Advanced and pro levels add a set to the main (first) exercises; a return session never does.
     const levelSets = isReturnSession ? 0 : extraSets(level, exercises.length);
     const cap = setCap(goal, week, isEarlyFoundation, isReturnSession) + (isReturnSession ? 0 : levelSetBonus(level));
@@ -513,10 +525,11 @@ export function generateWorkout({ date, profile, sessions, checkIn, trainerRuleS
     const focusHit = focusTargets.length > 0 && !isReturnSession && !recoveryWeek && !lightWeek && !isEarlyFoundation
       && regionsForExercises([candidate]).some((region) => focusTargets.includes(region));
     const plannedSets = focusHit ? Math.min(weekSets + 1, cap + 1) : weekSets;
+    const daySets = lightDeadlift ? Math.min(2, plannedSets) : plannedSets;
     if (focusHit) focusUsed = true;
     exercises.push({
       ...candidate,
-      sets: volumeAdjustment ? Math.max(1, plannedSets - settings.recovery.volumeReductionSets) : plannedSets,
+      sets: volumeAdjustment ? Math.max(1, daySets - settings.recovery.volumeReductionSets) : daySets,
       ...progression,
       selectionReason: baseReason,
       progressionAdvice: volumeAdjustment
@@ -631,7 +644,13 @@ export function preserveManualExerciseChoices(adaptedPlan: WorkoutPlan, savedPla
   }, savedPlan);
 }
 
+/** A saved plan still has the planner's own deadlift, but the new plan leaves it out (paused after pain or a break). */
+export function plannedDeadliftIsPaused(saved: WorkoutPlan, generated: WorkoutPlan): boolean {
+  const planned = (plan: WorkoutPlan) => plan.exercises.some((exercise) => exercise.id === "dumbbell_rdl" && !exercise.manualOverride);
+  return planned(saved) && !planned(generated);
+}
+
 export function deadliftAllowedForPlan(profile: Profile): boolean {
-  // The persisted trainer approval is the only unlock. A later phase or training date never changes it.
+  // Opened by a trainer or by the person themselves (deadlifts.ts). A later phase or training date never changes it.
   return profile.deadliftEnabled === true;
 }

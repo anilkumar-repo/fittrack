@@ -5,7 +5,8 @@ import Link from "next/link";
 import { ArrowRight, Bandage, Check, ChevronLeft, ChevronRight, Crown, Flag, Flame, Moon, Pause } from "lucide-react";
 import { useFitTrack } from "@/components/app/fit-track-provider";
 import { StreakTrail, type TrailDay } from "@/components/app/streak-trail";
-import { missedReasonLabel } from "@/lib/missed-days";
+import { todayHref } from "@/lib/dates";
+import { canLogLate, missedReasonLabel } from "@/lib/missed-days";
 import { REPAIR_WINDOW_DAYS, REPAIRS_PER_STREAK, buildStreakTimeline, isTrainingDay, monthGrid, streakMilestone } from "@/lib/streak";
 
 const COUNTED: Array<{ status: TrailDay; label: string; icon: React.ReactNode }> = [
@@ -106,7 +107,8 @@ export function StreakScreen() {
           describe={(date) => `${shortDay(date)}: ${explain(date).title}`} />
         {tip && tipStatus && selected && <div className={`trail-tip is-${tipStatus}`} aria-live="polite">
           <i aria-hidden="true">{TIP_ICON[tipStatus] ?? <Flag />}</i>
-          <div><b>{shortDay(selected)} · {tip.title}</b><small>{tip.text}</small></div>
+          <div><b>{shortDay(selected)} · {tip.title}</b><small>{tip.text}</small>
+            {canLogLate(recordedSessions.find((item) => item.date === selected), currentDate) && <Link className="chat-link" href={todayHref(selected, currentDate)}>Did it? Log it <ArrowRight aria-hidden="true" /></Link>}</div>
         </div>}
         <div className="trail-chips">{COUNTED.map((item) => <span key={item.status} className="trail-chip"><i className={`is-${item.status}`}>{item.icon}</i><b>{counts(item.status)}</b> {item.label}</span>)}</div>
       </article>

@@ -19,6 +19,7 @@ import { BODY_AREAS, type BodyArea, exerciseEquipmentIsAvailable, filterExercise
 import type { RoziMood } from "@/lib/rozi";
 import { EXERCISE_LIBRARY } from "@/lib/templates";
 import type { ExerciseDefinition } from "@/lib/types";
+import { DeadliftLocked } from "@/components/app/deadlift-setting";
 import { EmptyState } from "@/components/ui/empty-state";
 
 /** Exercises shown before "See all": the whole A–Z list is a very long page. */
@@ -64,6 +65,8 @@ export function LibraryScreen() {
   }).length;
   // A–Z order, so the side letter strip can jump straight to a letter. Searching: best matches first instead.
   const searching = librarySearch.trim().length > 0;
+  // Locked deadlifts are left out of the list, so a search for them says why and what is left (2026-12-24).
+  const lockedSearch = /deadlift|\brdls?\b|romanian/i.test(librarySearch) && (!planningProfile.deadliftEnabled || planningProfile.deadliftLightOnly === true);
   const ranked = searching
     ? rankSearchResults(libraryResults, librarySearch)
     : [...libraryResults].sort((a, b) => a.name.localeCompare(b.name)).map((exercise) => ({ exercise, best: true }));
@@ -110,6 +113,7 @@ export function LibraryScreen() {
         </details>
         <div className="library-count"><span>{libraryResults.length} {libraryResults.length === 1 ? "exercise" : "exercises"}</span>{anyFilter && <button type="button" className="text-button" onClick={clearFilters}>Clear filters</button>}</div>
 
+        {lockedSearch && <div className="locked-note"><DeadliftLocked /> <Link href="/settings?section=safety">Open Safety rules</Link></div>}
         {libraryResults.length ? <ul ref={listRef} className="library-list grouped has-alpha">{shownResults.flatMap((exercise, index) => {
           const equipmentReady = exerciseEquipmentIsAvailable(exercise, planningProfile);
           const letter = firstLetter(exercise.name);
@@ -130,7 +134,7 @@ export function LibraryScreen() {
               <a className="library-play" href={getDemoVideoLink(exercise).url} target="_blank" rel="noopener noreferrer" aria-label={`Watch a video of ${exercise.name}`}><Play aria-hidden="true" /></a>
             </li>
           )];
-        })}</ul> : <div className="panel"><EmptyState mood="grumpy" title="No matching exercises" text="Rozi looked everywhere. Try a different word or clear the filters." action={{ label: "Clear filters", onClick: clearFilters }} /></div>}
+        })}</ul> : !lockedSearch && <div className="panel"><EmptyState mood="grumpy" title="No matching exercises" text="Rozi looked everywhere. Try a different word or clear the filters." action={{ label: "Clear filters", onClick: clearFilters }} /></div>}
         {shortened && <button type="button" className="button button-subtle full-width" onClick={() => setShowAll(true)}>See all {sortedResults.length} exercises</button>}
         {libraryResults.length > 0 && !searching && !shortened && listInView && <AlphabetIndex letters={letters} prefix="lib" />}
       </section>

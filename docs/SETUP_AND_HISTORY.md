@@ -4,7 +4,7 @@ The one place to understand how RozFit is put together, what was built in each p
 every dashboard, and how to test it. **No secret values are written here** — only their names and where
 they live. Keep it updated whenever something changes.
 
-Last updated: 2026-12-22
+Last updated: 2026-12-24
 
 ---
 
@@ -237,7 +237,7 @@ is checked, so the new account starts with the plan. The sign-in page uses the s
 - 52-week year counted from the training start date; stage label shown on Train ("Week 6 of 52 · Build…").
 - Every 4th week lighter: Build muscle → conditioning week (20-minute circuit: 5 pull-ups, 10 push-ups, 15 squats, alternating with abs + easy cardio); Get fit & toned → about a third fewer sets.
 - Sets: Get fit & toned 2 per exercise in weeks 1–4, then 3; Build muscle 3.
-- Deadlift variations only with explicit trainer approval (hip thrust stands in). Get fit & toned adds a light hinge on Lower B from week 13 only if approved.
+- Deadlift variations only when a trainer approved them or an adult without a trainer unlocked them: Advanced/Pro by confirming, Intermediate after 6 hip workouts (2026-12-24; hip thrust stands in). Get fit & toned adds a light hinge on Lower B from week 13 only if they are open.
 - Missing equipment falls back step by step (e.g. barbell squat → Smith → goblet → bodyweight).
 - Rotation is by completed workouts, so missed days never pile up.
 
@@ -4345,7 +4345,63 @@ Approved by the owner ("yes 4 things go on"). Opus did all of it.
   It never creates an account, shows the same screen whether or not an email has one, and signs in for that page only. Guest workouts in the browser are kept.
   The request itself is now shared with Settings (`src/lib/account-deletion.ts`).
 - **Report a Rozi answer:** "Report this answer" under AI answers only. It sends the question, the answer, a reason and an optional note.
-  Migration `20261222120000_rozi_answer_reports.sql` (closed table, one signed-in function, 20 a day): **written, not applied, not run anywhere yet**.
+  Migration `20261222120000_rozi_answer_reports.sql` (closed table, one signed-in function, 20 a day): **applied 2026-12-22** after "Yes, apply it"
+  (recorded as `20261222104214 rozi_answer_reports`). A rolled-back trial run first: signed-out, bad reason, empty answer, direct read and direct insert
+  refused; long text cut; duplicate stored once; 21st report in a day refused. After: row security on, no policies, no table access, 0 rows, live API
+  refuses signed-out callers. Security advisor: only the two notes every closed table and owner function here gets.
 - **Reviewer login:** if the typed email is `REVIEWER_EMAIL`, a password box appears (a normal Supabase password sign-in). The constant is empty, so it is off.
 - **Privacy text:** names the page, and says copies of reported messages, posts, comments and Rozi answers are kept. How long is an open owner decision (ROADMAP §11.4).
-- **Checked:** types, 500 tests, lint, build; the four flows on screen with every request faked. **Not checked:** a real email, code or deletion; the SQL.
+- **Checked:** types, 500 tests, lint, build; the four flows on screen with every request faked. **Not checked:** a real email, code or deletion; a report sent from the app by a signed-in person.
+
+### 2026-12-24 — Deadlifts without a trainer, phase 3 (Beginner progress, and Rozi explains)
+Asked for by the owner ("Start phase 3"). Opus did all of it. No database change.
+- **One answer everywhere:** `deadliftInfo` (`src/lib/deadlifts.ts`) gives the reason and the steps with counts. Settings, the exercise guide of a locked
+  deadlift and Rozi's exercise card show them as a ticked list. Beginner: hip workouts (of 6) plus the four checks for reaching Intermediate.
+  Intermediate: hip workouts and 2 weeks without pain. Light deadlifts open: pain-free deadlift workouts (of 6). "18 or older" shows only while it isn't met.
+- **Rozi:** "Why are deadlifts locked?" or "When can I deadlift?" is answered on the phone from the log (`DEADLIFT_ACCESS` in `rozi-chat-screen.tsx`). Rozi AI gets
+  the same line from `get_exercise_info` and `get_my_profile` (`deadliftsNext`), and is told to use the counts and never promise a date.
+- **Exercise library:** locked deadlifts are left out of the list, so a search for one showed "No matching exercises". It now shows the same reason and ticked list.
+- A locked deadlift's card in the chat now says "Locked" instead of "Not in your setup".
+- **Checked:** types, 513 tests, lint, build; Settings, the library search and the chat at phone size as a guest. Not checked: the note inside the exercise guide, live Rozi AI answers, signed-in accounts.
+
+### 2026-12-24 — Deadlifts without a trainer, phase 2 (Intermediate)
+Asked for by the owner ("Start phase 2"). Opus did all of it. **No database change**: it saves the same confirmation as phase 1.
+- **Earning it (`src/lib/deadlifts.ts`):** 6 finished workouts with a hip move (hip thrust, bridge, back extension, swing; not kickbacks) and
+  no pain logged in the last 14 days. Settings, Safety rules shows the count, then the Unlock button. 18+ and no active trainer, as in phase 1.
+- **Light first:** only the dumbbell RDL, dumbbell deadlift and kettlebell deadlift open (`deadliftLightOnly`, worked out, never saved). The barbell and
+  single-leg ones open by themselves after 6 pain-free deadlift workouts, or on reaching Advanced. One check, `isExerciseAllowedForProfile`, covers
+  the plan, swaps, routines, the guide and Rozi.
+- **Before you lift:** every deadlift in a workout shows the posture checklist above its sets. The first time, it also gives a first weight: 5–8 kg in each hand,
+  a kettlebell of 8–12 kg, or the empty bar; Advanced and Pro see "a weight you could lift 15 times". While deadlifts are paused it says to
+  leave them out, also for ones added by hand.
+- **Limits:** level, age and progress are checked in the app; the database checks only the confirmation and the trainer. Only the last 300 saved days count.
+- **Checked:** types, 512 tests, lint, build; the count, the unlock card and the workout screen at phone size with sample data. Not checked: a signed-in unlock.
+
+### 2026-12-24 — Deadlifts without a trainer, phase 1 (Advanced and Pro)
+Asked for by the owner after user feedback ("Yes, build phase 1"). Opus did all of it.
+- **Who can unlock:** signed-in Advanced or Pro, 18 or over, no active trainer. Settings, Safety rules: a posture checklist and one
+  confirmation ("I've done deadlifts before and I have no back pain now"). "Lock again" undoes it. With a trainer, the trainer decides.
+- **What opens:** all 8 deadlift moves in the library, swaps, routines and Rozi. The plan puts in the dumbbell RDL by itself.
+- **Pace (`src/lib/deadlifts.ts`), only for people who unlocked themselves:** the plan's first deadlift is 2 sets of 8, light. The plan pauses them for
+  14 days after pain and on the first workout after a six-week break, then restarts light. Moves added by hand are not paused.
+- **Wording:** "only your trainer" texts in the guide, Rozi, swaps and the exercise steps now fit both ways of unlocking.
+- **Database:** migration `20261224120000_deadlift_self_unlock.sql` (`profiles.deadlift_confirmed_on` and the workout guard):
+  **applied 2026-12-24** after "Yes, apply it". Trial run first, rolled back: `PASS 9 checks`.
+  Test: `supabase/tests/deadlift_self_unlock_security.sql` (always rolled back).
+- **Checked:** types, 509 tests (4 new in `deadlifts.test.ts`), lint, build; the card at phone size. Not checked: a signed-in unlock in the app itself.
+- **Next:** phase 2 (below, built the same day), phase 3 (progress on locked moves, above).
+
+### 2026-12-24 — Rozi shows the exercise, and "I did it, forgot to log"
+Asked for by the owner from a screen recording and one user's feedback. Opus did all of it. No database change.
+- **Rozi chat:** the exercise card now shows the move first (the app's own animation; for the 69 exercises without one, the muscles it works
+  and a YouTube search link), then the steps and **Open full guide** (`rozi-cards.tsx`). The AI is told to give one or two key tips and not repeat the steps.
+  When Rozi AI is busy or off, the phone now answers "show / how do I do <exercise>" itself, with the same card
+  (`src/lib/rozi-ai/exercise-lookup.ts`, shared with the AI's tool). "Report this answer" moved under the card.
+  An unapproved deadlift shows no animation and no steps, like the exercise guide. Cards saved earlier are matched by name.
+- **Missed-day question:** first asks "I did it, forgot to log" or "I missed it". The first opens that day's workout with nothing ticked;
+  weights and reps are never made up, and the day counts for the streak once finished. With several days, every day is answered before the first opens.
+  "I missed it" leads to the same reasons as before ("Forgot" now reads "Forgot to train"; the saved value is still `forgot`).
+- **Already marked skipped** ("Yes, add it"): a skipped day from the last 7 days has "I did this, log it". Last week's days are reached from the
+  Streak calendar ("Did it? Log it"). It removes the reason and opens the same logging.
+- **Finish logging bar:** a past day (last 7 days) that was started but not finished shows above the phone menu. The logger shows the date and starts no rest timer.
+- **Checked:** types, 505 tests, lint, build; the flows on screen as a guest at phone width. **Not checked:** a live AI answer, a signed-in save, a real phone.

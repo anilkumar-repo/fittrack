@@ -93,7 +93,7 @@ test("strength: from the best logged set, ≤ 2.5% a week and ≤ 20%, with hold
   assert.ok(!greedy.ok && greedy.suggestion === "63 kg", "52.5 × 1.2");
   assert.ok(!buildGoalPlan({ kind: "strength", exercise: "plank", targetKg: 10 }, ctx({ sessions })).ok, "timed exercise");
   const locked = buildGoalPlan({ kind: "strength", exercise: "deadlift", targetKg: 100 }, ctx({ sessions }));
-  assert.ok(!locked.ok && locked.reason.includes("trainer"));
+  assert.ok(!locked.ok && locked.reason.includes("locked"));
 });
 
 test("bad input is refused, never guessed", () => {

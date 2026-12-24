@@ -57,7 +57,7 @@ test("never automatically introduces any deadlift variation, even after the foun
   assert.equal(plan.exercises.some((exercise) => /deadlift|rdl/i.test(`${exercise.id} ${exercise.name}`)), false);
 });
 
-test("only the explicit trainer approval flag can select the optional hinge and preserves the source template", () => {
+test("only unlocked deadlifts can select the optional hinge and preserves the source template", () => {
   const approvedProfile: Profile = {
     ...profile,
     deadliftEnabled: true,
@@ -68,7 +68,7 @@ test("only the explicit trainer approval flag can select the optional hinge and 
   assert.ok(plan);
   assert.equal(plan.exercises.some((exercise) => exercise.id === "dumbbell_rdl"), true);
   assert.ok(plan.originalExercises.some((exercise) => exercise.id === "hamstring_curl"));
-  assert.equal(plan.generationReasons.some((reason) => reason.includes("trainer-approved")), true);
+  assert.equal(plan.generationReasons.some((reason) => reason.includes("approved by a trainer")), true);
 });
 
 test("uses no-equipment alternatives when equipment is unknown", () => {

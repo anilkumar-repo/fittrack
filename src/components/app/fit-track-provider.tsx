@@ -5,6 +5,7 @@ import { checkLevelChange, type LevelChange } from "@/lib/levels";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { clearDemoState, createDemoState, localTimeZone, readDemoState, todayInTimeZone, writeDemoState } from "@/lib/demo-data";
+import { withDeadliftScope } from "@/lib/deadlifts";
 import { isDeadliftVariation } from "@/lib/exercise-library";
 import { clearPendingSession, readPendingSessions, writePendingSession } from "@/lib/pending-sessions";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
@@ -185,7 +186,10 @@ export function FitTrackProvider({ children }: { children: React.ReactNode }) {
 
   const getState = useCallback(() => stateRef.current, []);
 
-  const updateState = useCallback((next: FitTrackState) => {
+  const updateState = useCallback((changed: FitTrackState) => {
+    // The barbell deadlifts open once enough light ones are logged (deadlifts.ts).
+    const profile = withDeadliftScope(changed.profile, changed.sessions, todayInTimeZone(changed.profile.timeZone));
+    const next = profile === changed.profile ? changed : { ...changed, profile };
     stateRef.current = next;
     setState(next);
     if (next.mode === "demo") writeDemoState(next);

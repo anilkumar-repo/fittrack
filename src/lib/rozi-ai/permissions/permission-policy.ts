@@ -14,7 +14,7 @@ export type PermissionCategory = "A" | "B" | "C";
 const NEVER: Array<[RegExp, string]> = [
   [/delet|erase|wipe|remove (all|my) (data|workouts?|history|account)/, "Deleting data has its own screen: Settings → Your data."],
   [/password|sign.?in|security|two.?factor|email address|log ?out/, "Sign-in settings are only in Settings → Account, and Sign out is at the bottom of Settings."],
-  [/trainer|deadlift (approval|rule)|approve deadlift/, "Trainer rules and deadlift approval are set by your trainer."],
+  [/trainer|deadlift (approval|rule)|approve deadlift/, "Trainer rules are set by your trainer. Deadlifts are in Settings, under Safety rules."],
   [/post|share|publish|send (a )?message|chat|feed|friend|buddy|public profile|findable/, "Rozi doesn't post, share or message for you. Use Friends or Chats yourself."],
   [/buy|purchase|pay|subscription|order/, "Rozi can't buy anything."],
   [/diagnos|medicat|dose|supplement|steroid/, "Rozi can't diagnose or dose. Please ask a doctor or pharmacist."],

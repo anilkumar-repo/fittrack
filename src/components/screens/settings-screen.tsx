@@ -2,6 +2,7 @@
 
 import { AccountCard, DataCard, LiftSharingCard, RoziAiCard, TrainerInviteCard, TrainerLinkCard, TrainerModeCard } from "@/components/app/account-cards";
 import { useFitTrack } from "@/components/app/fit-track-provider";
+import { DeadliftSetting } from "@/components/app/deadlift-setting";
 import { FeelCard } from "@/components/app/feel-card";
 import { NotificationsCard } from "@/components/app/notifications-card";
 import { RoziMemorySettings } from "@/components/app/rozi-memory-settings";
@@ -210,16 +211,11 @@ export function SettingsScreen() {
       {section === "feel" && <FeelCard />}
       {section === "safety" && <>
           {profile.trainerRole && !isDemo
-            ? <TrainerControls client={browserClient} trainerId={profile.id} trainerRole={profile.trainerRole} clients={state.trainerClients ?? []} refresh={refreshTrainerClients} />
+            ? <><TrainerControls client={browserClient} trainerId={profile.id} trainerRole={profile.trainerRole} clients={state.trainerClients ?? []} refresh={refreshTrainerClients} />
+                <article className="panel settings-group"><h3><ShieldCheck aria-hidden="true" /> Your own training</h3><DeadliftSetting /></article></>
             : <article className="panel settings-group">
                 <h3><ShieldCheck aria-hidden="true" /> Safety rules</h3>
-                <div className="settings-row">
-                  {/* Sign-in required (2026-11-26): only a trainer can approve deadlifts, on a signed-in account. */}
-                  <div><strong>Deadlift movements</strong><small>{profile.deadliftEnabled ? "Approved by your trainer." : isDemo ? "Locked. Sign in and add your trainer: only they can approve them." : "Locked until your trainer approves them. Time in training never unlocks them."}</small></div>
-                  {isDemo
-                    ? <Link className="button button-subtle small" href="/sign-in">Sign in</Link>
-                    : <span className={`settings-status ${profile.deadliftEnabled ? "ok" : ""}`}>{profile.deadliftEnabled ? "Approved" : "Locked"}</span>}
-                </div>
+                <DeadliftSetting />
                 <div className="settings-row"><div><strong>Pain always means recovery</strong><small>If you tick pain in a check-in, that day switches to gentle recovery. This cannot be turned off.</small></div><span className="settings-status ok">On</span></div>
               </article>}
       </>}

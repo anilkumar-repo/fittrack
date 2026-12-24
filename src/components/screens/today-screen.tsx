@@ -14,7 +14,7 @@ import { Rozi, RoziEnergy } from "@/components/app/rozi";
 import { WorkoutCelebration } from "@/components/app/workout-celebration";
 import { WorkoutDone } from "@/components/app/workout-done";
 import { SkipTodaySheet } from "@/components/app/skip-today-sheet";
-import { missedReasonLabel, skipStreakNote } from "@/lib/missed-days";
+import { canLogLate, lateLogSession, missedReasonLabel, skipStreakNote } from "@/lib/missed-days";
 import { MuscleThumb } from "@/components/app/muscle-thumb";
 import { ExerciseGuideModal, toGuideExercise } from "@/components/app/exercise-guide-modal";
 import { haptic } from "@/lib/haptics";
@@ -30,7 +30,7 @@ import { lastPerformance } from "@/lib/logging";
 import { explainWorkout, trainSay } from "@/lib/insights";
 import { sessionForDate, useFitTrack } from "@/components/app/fit-track-provider";
 import { DEFAULT_CHECK_IN, emptyCheckIn, useWorkoutDay } from "@/components/app/use-workout-day";
-import { dateLabel, describeNextDay, isIsoDate, nextTrainingDate, todayHref, hourIn, weekdayOf } from "@/lib/dates";
+import { dateLabel, describeNextDay, isIsoDate, nextTrainingDate, shortDate, todayHref, hourIn, weekdayOf } from "@/lib/dates";
 import { generateWorkout, preserveManualExerciseChoices } from "@/lib/planner";
 import { getExerciseDefinition } from "@/lib/templates";
 import { createInitialExerciseLogs } from "@/lib/supabase-repository";
@@ -300,7 +300,7 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
             <Link href="/" className="icon-button" aria-label="Leave the workout (it stays saved, continue any time)"><ChevronDown aria-hidden="true" /></Link>
             <div className="live-head-text">
               <strong>{todaySession.plan.title.split(" · ")[0]}</strong>
-              <span>{saveError ? saveNote : editing ? "Editing your entries" : <WorkoutTime date={date} fallback={`${setsDone} of ${setsPlanned} sets`} />}</span>
+              <span>{saveError ? saveNote : editing ? "Editing your entries" : <WorkoutTime date={date} fallback={`${date < currentDate ? `${shortDate(date)} · ` : ""}${setsDone} of ${setsPlanned} sets`} />}</span>
             </div>
             <button type="button" className="live-finish" onClick={finishLogging}>Finish</button>
           </div>
@@ -310,7 +310,7 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
           <Link href="/" className="icon-button" aria-label="Leave the workout (it stays saved, continue any time)"><X aria-hidden="true" /></Link>
           <div className="workout-bar-text">
             <strong>{todaySession.plan.title}</strong>
-            <span>{editing ? "Editing your entries" : <><WorkoutTime date={date} after=" · " />{setsDone} of {setsPlanned} sets · {saveNote}</>}</span>
+            <span>{editing ? "Editing your entries" : <><WorkoutTime date={date} after=" · " />{date < currentDate ? `${shortDate(date)} · ` : ""}{setsDone} of {setsPlanned} sets · {saveNote}</>}</span>
             {timeline}
           </div>
           <button type="button" role="switch" aria-checked={restOn} aria-label="Rest timer" className={`icon-button workout-bar-rest ${restOn ? "on" : ""}`} onClick={toggleRest}><Timer aria-hidden="true" /></button>
@@ -431,6 +431,7 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
           <h3>{date === currentDate ? "Skipping today" : "Skipped"}</h3>
           <p>{todaySession.missedReason ? `${missedReasonLabel(todaySession.missedReason.reason)}. ` : ""}{date === currentDate ? `${todaySession.plan.title.split(" · ")[0]} moves to your next training day.` : ""}{todaySession.missedReason && date === currentDate ? ` ${skipStreakNote(todaySession.missedReason.reason)}` : ""}</p>
           {date === currentDate && <button type="button" className="button button-subtle" onClick={() => void upsertSession({ ...todaySession, status: "planned", missedReason: undefined })}>Train after all <Play aria-hidden="true" /></button>}
+          {canLogLate(todaySession, currentDate) && <button type="button" className="button button-primary" onClick={() => void upsertSession(lateLogSession(date, todaySession.plan, todaySession.id))}>I did this, log it <ArrowRight aria-hidden="true" /></button>}
         </article>}
         {isDone && todaySession && doneMoment && <>
           <WorkoutDone session={todaySession} moment={doneMoment} streak={doneStreak} setsDone={setsDone}
@@ -470,7 +471,7 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
                 onAddSet={() => addSet(exercise.id)}
                 onOpenGuide={() => setGuideExercise(toGuideExercise(exercise))}
                 onSwap={!editing && todaySession.status === "in_progress" ? () => setSwapping(exercise) : undefined}
-                onSetCompleted={() => { if (!editing && restOn && exercise.restSeconds > 0) setRest({ id: Date.now(), endsAt: Date.now() + exercise.restSeconds * 1000, total: exercise.restSeconds, exerciseName: exercise.name }); }} />;
+                onSetCompleted={() => { if (!editing && date === currentDate && restOn && exercise.restSeconds > 0) setRest({ id: Date.now(), endsAt: Date.now() + exercise.restSeconds * 1000, total: exercise.restSeconds, exerciseName: exercise.name }); }} />;
             })}
           </div>
           {/* Bottom of the logger (2026-11-25): a round "back" button and one wide primary button that names what's next,
