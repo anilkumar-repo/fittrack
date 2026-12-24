@@ -46,7 +46,14 @@ export interface Profile {
   trainingDays: number[];
   trainingStartDate: string;
   timeZone: string;
+  /** Deadlifts are open: a trainer approved them, or the person unlocked them (see deadlifts.ts). */
   deadliftEnabled: boolean;
+  /** Who opened deadlifts; absent while locked. Worked out on load, never saved. */
+  deadliftBy?: "trainer" | "self";
+  /** Only the dumbbell and kettlebell deadlifts are open so far (Intermediate). Worked out, never saved. */
+  deadliftLightOnly?: boolean;
+  /** Day the person confirmed their own deadlift experience. */
+  deadliftConfirmedOn?: string;
   trainerRole: boolean;
   preferredSessionMinutes: number;
   equipmentAvailability: "unknown" | "verified";

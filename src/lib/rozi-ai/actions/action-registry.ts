@@ -41,7 +41,7 @@ function buildSwap(ctx: RoziContext, input: Input): BuildResult {
   const to = findNamedExercise(str(input, "replacement"), ctx.planningProfile);
   if (!to) return { ok: false, reason: "Say which exercise to do instead (or use suggest_exercise_swap to show choices)." };
   if (to.id === from.id || exercises.some((item) => item.id === to.id)) return { ok: false, reason: `${to.name} is already in today's workout.` };
-  if (!canUseExercise(to, ctx.planningProfile)) return { ok: false, reason: `${to.name} needs equipment or a trainer approval this person doesn't have.` };
+  if (!canUseExercise(to, ctx.planningProfile)) return { ok: false, reason: `${to.name} needs equipment this person doesn't have, or is locked for them.` };
   return {
     ok: true,
     payload: { type: "swap_exercise", date: ctx.today, fromId: from.id, toId: to.id },

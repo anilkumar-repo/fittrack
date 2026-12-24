@@ -133,7 +133,7 @@ test("Rozi's rules carry the date and the safety lines, and no personal details"
   assert.match(prompt, /must come from the tools/);
   assert.match(prompt, /don't diagnose/);
   assert.match(prompt, /emergency/);
-  assert.match(prompt, /Deadlift variations need the user's trainer's approval/);
+  assert.match(prompt, /Deadlift variations are locked unless deadliftsAllowed is true/);
   assert.deepEqual(historyTurns([{ from: "me", text: "  " }, { from: "rozi", text: "Hi!" }]), [{ role: "model", parts: [{ kind: "text", text: "Hi!" }] }]);
 });
 

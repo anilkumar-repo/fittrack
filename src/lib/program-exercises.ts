@@ -298,9 +298,9 @@ export const PROGRAM_EXERCISES: ProgramExercise[] = [
   {
     id: "barbell_rdl", name: "Barbell Romanian deadlift", equipment: "Barbell", category: "strength", sets: 3, reps: "8–12", restSeconds: 120,
     pattern: "hip_extension", needs: ["barbell"], fallback: "dumbbell_rdl", targetMuscles: ["Hamstrings", "Glutes", "Back stabilizers"], difficulty: "intermediate", restriction: "trainer_deadlift_approval",
-    cues: ["Only after trainer approval.", "Bar slides down your thighs.", "Stop at a comfortable hamstring stretch."],
-    instructions: ["This movement is only available after explicit trainer approval.", "Hold the bar at hip height with soft knees.", "Push hips back while the bar stays close to your legs.", "Stand tall by bringing hips forward."],
-    cautions: ["This is a deadlift variation and stays locked until your trainer approves it.", PAIN_STOP],
+    cues: ["Start light and build slowly.", "Bar slides down your thighs.", "Stop at a comfortable hamstring stretch."],
+    instructions: ["Start with a light weight and check that your back stays flat.", "Hold the bar at hip height with soft knees.", "Push hips back while the bar stays close to your legs.", "Stand tall by bringing hips forward."],
+    cautions: ["Stop the set if your back starts to round.", PAIN_STOP],
   },
   // Core
   {

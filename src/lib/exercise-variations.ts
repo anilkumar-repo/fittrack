@@ -50,7 +50,7 @@ export function compareVariation(from: ExerciseDefinition, other: ExerciseDefini
   const unitFrom = trackingOf(from).unit;
   const unitOther = trackingOf(other).unit;
   if (unitOther !== unitFrom) facts.push(unitOther === "reps" ? "counted in reps" : `counted in ${unitOther}`);
-  if (other.restriction === "trainer_deadlift_approval" && from.restriction !== "trainer_deadlift_approval") facts.push("needs your trainer's approval");
+  if (other.restriction === "trainer_deadlift_approval" && from.restriction !== "trainer_deadlift_approval") facts.push("a deadlift, so it must be unlocked");
   return facts;
 }
 

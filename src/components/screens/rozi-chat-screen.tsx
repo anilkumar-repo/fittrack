@@ -8,6 +8,7 @@ import { sessionForDate, useFitTrack } from "@/components/app/fit-track-provider
 import { useKeyboardFit } from "@/components/app/use-keyboard-fit";
 import { DEFAULT_CHECK_IN, useWorkoutDay } from "@/components/app/use-workout-day";
 import { dateLabel, hourIn, nextTrainingDate, weekDates } from "@/lib/dates";
+import { deadliftInfo, deadliftNextLine } from "@/lib/deadlifts";
 import { calculatePersonalRecords } from "@/lib/progress";
 import { calculateStreak } from "@/lib/rozi";
 import { suggestionForDay } from "@/lib/mobility";
@@ -21,6 +22,7 @@ import { phoneChecked, type CheckEvent } from "@/lib/rozi-ai/checked";
 import type { WorkoutSession } from "@/lib/types";
 import { isAdultOn } from "@/lib/discover";
 import { swapCard, type RoziCard } from "@/lib/rozi-ai/cards";
+import { exerciseAsked, exerciseCard } from "@/lib/rozi-ai/exercise-lookup";
 import { swapSuggestion, SWAP_BLOCK_TEXT } from "@/lib/exercise-swap";
 import { askRoziAi, readRoziAiChoice, ROZI_AI_CHOICE_EVENT, saveRoziAiChoice, type RoziAiChoice } from "@/lib/rozi-ai/client";
 import { RoziCards } from "@/components/app/rozi-cards";
@@ -56,6 +58,8 @@ const MOODS: Record<RoziMoodState, { face: string; line: string }> = {
   problem: { face: "shy", line: "That didn’t save" },
 };
 const newLocalId = () => `local-${Date.now()}`;
+/** "Why are deadlifts locked?", "when can I deadlift?": answered from the log, not with the exercise. */
+const DEADLIFT_ACCESS = /^(?=.*\b(deadlifts?|rdls?)\b)(?=.*\b(unlock\w*|lock\w*|when|why|can i|can’t|can't|allowed|ready|left|open)\b)/i;
 const PAIN = /\b(pain\w*|hurt\w*|injur\w*|ach(e|es|ing)|dizzy)\b/i;
 
 /** The conversation that is open, for this visit only. */
@@ -161,10 +165,12 @@ export function RoziChatScreen() {
   /** The answer worked out on this phone, with what it read. Pain always gets the safety answer first. */
   function phoneAnswer(intent: RoziIntent, question: string): Message {
     if (PAIN.test(question)) return { from: "rozi", text: `I’m sorry, ${name}. Let’s leave it alone today. Stop anything that hurts, and see a health professional if the pain is strong, new or doesn’t settle.\n\nYour check-in can switch today to gentle recovery.`, link: { href: "/today", label: "Open today" } };
-    return { ...answer(intent, question), checked: phoneChecked(intent) };
+    return { checked: phoneChecked(intent), ...answer(intent, question) };
   }
 
   function answer(intent: RoziIntent, question: string): Message {
+    if (DEADLIFT_ACCESS.test(question)) return { from: "rozi", checked: ["your level and workouts"], link: { href: "/settings?section=safety", label: "Open Safety rules" },
+      text: deadliftNextLine(deadliftInfo(planningProfile, recordedSessions, { signedIn: !isDemo, trainerLinked: Boolean(state.trainerLinked), today: currentDate })) };
     switch (intent) {
       case "PLAN_WORKOUT": {
         const made = planWorkout(question, planningProfile);
@@ -178,7 +184,7 @@ export function RoziChatScreen() {
         if (suggestion.blocked === "rest-day") return { from: "rozi", text: "Today is a rest day, so there's nothing to swap. You can still train if you like.", link: { href: "/today?extra=1", label: "Train today anyway" } };
         if (suggestion.blocked === "completed") return { from: "rozi", text: "Today's workout is finished, so it stays as you did it. Your next one can be changed before you start.", link: { href: "/today", label: "View session" } };
         if (suggestion.blocked) return { from: "rozi", text: SWAP_BLOCK_TEXT[suggestion.blocked], cards: [swapCard(currentDate, { ...suggestion, from: null })] };
-        const notAllowed = suggestion.replacementNotAllowed ? ` ${suggestion.replacementNotAllowed} needs equipment or a trainer approval you don't have set, so here are close matches.` : "";
+        const notAllowed = suggestion.replacementNotAllowed ? ` ${suggestion.replacementNotAllowed} needs equipment you don't have set, or is locked for you, so here are close matches.` : "";
         return { from: "rozi", cards: [swapCard(currentDate, suggestion)], text: suggestion.from
           ? `Sure! Pick what to do instead of ${suggestion.from.name} — the sets and reps stay the same.${notAllowed}`
           : "Sure — you can swap any exercise. Tap Swap next to the one you want to change." };
@@ -237,7 +243,16 @@ export function RoziChatScreen() {
         const band = value ? bmiBand(value) : null;
         return { from: "rozi", text: `Latest weight ${latest.weightKg} kg (${dateLabel(latest.measuredOn)})${entries.length > 1 ? `, ${change > 0 ? "+" : ""}${change} kg since ${dateLabel(first.measuredOn)}` : ""}${value ? `. BMI ${value.toFixed(1)}${band ? ` (${BMI_BAND_LABEL[band].toLowerCase()})` : ""}` : ""}.`, link: { href: "/progress?view=body#body", label: "See Body & BMI" } };
       }
-      default: return { from: "rozi", text: "I’m still learning that one. I can answer about today’s workout, your last workout, this week, your streak, progress, stretches and weight." };
+      default: {
+        const exercise = exerciseAsked(question, { planningProfile, sessions: recordedSessions });
+        if (exercise) {
+          const card = exerciseCard(exercise, planningProfile);
+          return { from: "rozi", cards: [card], checked: ["the exercise library"], text: card.steps.length
+            ? `Here’s the ${exercise.name.toLowerCase()}.${card.cues[0] ? ` Remember: ${card.cues[0].charAt(0).toLowerCase()}${card.cues[0].slice(1).replace(/\.$/, "")}.` : ""}`
+            : `I can’t show the ${exercise.name.toLowerCase()} yet, but here’s what’s left.` };
+        }
+        return { from: "rozi", text: "I’m still learning that one. I can show you any exercise, or answer about today’s workout, your last workout, this week, your streak, progress, stretches and weight." };
+      }
     }
   }
 
@@ -361,10 +376,10 @@ export function RoziChatScreen() {
               {message.source === "ai" && <span className="rozi-ai-tag"><Sparkles aria-hidden="true" /> Answered with AI</span>}
               {message.source === "phone" && <span className="rozi-ai-tag"><Smartphone aria-hidden="true" /> Answered on your phone. Rozi AI is busy</span>}
             </div>
-            {message.source === "ai" && <button type="button" className="text-button rozi-report" onClick={() => setReporting({ question: messages.slice(0, index).findLast((item) => item.from === "me")?.text ?? "", answer: message.text })}><Flag aria-hidden="true" /> Report this answer</button>}
             {message.plan && <RoziPlanCard plan={message.plan} reopened={message.reopened} onChoose={(choice) => choosePlan(message.plan!, choice)}
               startNote={plan ? `This replaces today’s planned ${plan.title.split(" · ")[0]}.` : "This becomes today’s workout."} />}
             {message.cards && <RoziCards cards={message.cards} />}
+            {message.source === "ai" && <button type="button" className="text-button rozi-report" onClick={() => setReporting({ question: messages.slice(0, index).findLast((item) => item.from === "me")?.text ?? "", answer: message.text })}><Flag aria-hidden="true" /> Report this answer</button>}
           </div>
         ))}
         {offerAi && <section className="rozi-optin" aria-label="Rozi AI">

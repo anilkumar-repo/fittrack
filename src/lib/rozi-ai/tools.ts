@@ -11,7 +11,7 @@ import { adjustmentsOf } from "../coach-plan.ts";
 import { ageFrom, BMI_BAND_LABEL, bmi, bmiBand } from "../body.ts";
 import { calculateAchievements, yogaAchievements } from "../achievements.ts";
 import { dateLabel, nextTrainingDate, shiftDate, weekDates, weekdayOf } from "../dates.ts";
-import { exactExerciseMatch, exerciseEquipmentIsAvailable, exerciseSearchRank, getExerciseReferenceInstructions, getSafeExerciseAlternatives, isDeadliftVariation, isExerciseAllowedForProfile } from "../exercise-library.ts";
+import { exerciseEquipmentIsAvailable, getExerciseReferenceInstructions, getSafeExerciseAlternatives, isDeadliftVariation, isExerciseAllowedForProfile } from "../exercise-library.ts";
 import { levelOf, levelTitle } from "../levels.ts";
 import { mobilityMove, routineMinutes, suggestionForDay } from "../mobility.ts";
 import { generateWorkout } from "../planner.ts";
@@ -25,8 +25,10 @@ import type { ChatLine } from "./prompt.ts";
 import { ACTIVITY_OPTIONS } from "../onboarding.ts";
 import { EQUIPMENT_OPTIONS, EXERCISE_LIBRARY, getExerciseDefinition } from "../templates.ts";
 import { DEFAULT_TRAINER_RULE_SETTINGS, profileWithTrainerEquipment } from "../trainer-rules.ts";
-import type { BodyWeightEntry, ExerciseDefinition, FitTrackState, Profile, TrainerRuleSettings, WorkoutPlan, WorkoutSession } from "../types";
+import type { BodyWeightEntry, FitTrackState, Profile, TrainerRuleSettings, WorkoutPlan, WorkoutSession } from "../types";
 import { swapCard, type RoziCard } from "./cards.ts";
+import { deadliftInfo, deadliftNextLine } from "../deadlifts.ts";
+import { exerciseCard, findExercise } from "./exercise-lookup.ts";
 import { swapSuggestion, SWAP_BLOCK_TEXT } from "../exercise-swap.ts";
 import type { AiTool } from "./provider.ts";
 import { trackingOf, UNIT_WORD } from "../tracking.ts";
@@ -44,6 +46,8 @@ export interface RoziContext {
   bodyWeightEntries: BodyWeightEntry[];
   trainerRuleSettings: TrainerRuleSettings;
   trainerRuleRevision: number;
+  /** An active trainer decides about deadlifts. */
+  trainerLinked?: boolean;
   /** Notes the person saved for Rozi to remember (R10, only with ROZI_MEMORY=on). Newest first. */
   memories?: Array<{ kind: string; note: string }>;
   /** Workouts Rozi already suggested in this conversation, oldest first (see ChatLine.plan). */
@@ -62,7 +66,7 @@ export interface RoziContext {
 }
 
 /** Builds the tools' context from a loaded account, the same way the app's provider does. */
-export function roziContext(state: Pick<FitTrackState, "profile" | "sessions" | "bodyWeightEntries" | "trainerRuleSettings" | "trainerRuleRevision"> & { yogaDays?: string[]; yogaLog?: RoziContext["yogaLog"] }, today: string, hour: number): RoziContext {
+export function roziContext(state: Pick<FitTrackState, "profile" | "sessions" | "bodyWeightEntries" | "trainerRuleSettings" | "trainerRuleRevision" | "trainerLinked"> & { yogaDays?: string[]; yogaLog?: RoziContext["yogaLog"] }, today: string, hour: number): RoziContext {
   const trainerRuleSettings = state.trainerRuleSettings ?? DEFAULT_TRAINER_RULE_SETTINGS;
   return {
     profile: state.profile,
@@ -71,6 +75,7 @@ export function roziContext(state: Pick<FitTrackState, "profile" | "sessions" | 
     bodyWeightEntries: [...state.bodyWeightEntries].sort((a, b) => a.measuredOn.localeCompare(b.measuredOn)),
     trainerRuleSettings,
     trainerRuleRevision: state.trainerRuleRevision ?? 1,
+    trainerLinked: state.trainerLinked,
     today,
     hour,
     yogaDays: state.yogaDays ?? [],
@@ -112,40 +117,7 @@ export function resolveDay(value: string, today: string): string {
   return today;
 }
 
-const COMMON_VERSION = /^(barbell|dumbbell|bodyweight)\b/i;
-const SPECIALTY_VERSION = /^(hack|smith|wrist|reverse|assisted|sliding|supported|incline|prone|ez-bar|landmine|straight-arm)\b/i;
-
-/**
- * The library exercise the person named ("bench", "squats", "pull ups", "RDL"), or null. Only a real name match
- * counts — Rozi must never explain a different exercise than the one asked about. An exact name wins; among several
- * matches it prefers one the person has logged, then one their equipment allows, then a common version
- * (barbell / dumbbell / bodyweight) over a specialty one, then the shorter name.
- */
-export function findExercise(query: string, ctx?: Pick<RoziContext, "planningProfile" | "sessions">): ExerciseDefinition | null {
-  const cleaned = query.toLowerCase().replace(/[^a-z0-9\s-]/g, " ").replace(/\b(the|my|an?|exercises?|how to do|do)\b/g, " ").replace(/\s+/g, " ").trim();
-  if (cleaned.length < 2) return null;
-  const singular = cleaned.split(" ").map((word) => (word.length > 2 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word)).join(" ");
-  // Other names ("RDL", "OHP", "pull ups") are on the exercises themselves (exercise-taxonomy.ts) and match like a name.
-  const tries = [...new Set([cleaned, singular])];
-  const logged = new Set(ctx?.sessions.flatMap((session) => session.exerciseLogs.filter((log) => log.sets.some((set) => set.completed)).map((log) => log.exerciseId)) ?? []);
-  const score = (exercise: ExerciseDefinition) => [
-    logged.has(exercise.id) ? 0 : 1,
-    ctx && !exerciseEquipmentIsAvailable(exercise, ctx.planningProfile) ? 1 : 0,
-    COMMON_VERSION.test(exercise.name) ? 0 : SPECIALTY_VERSION.test(exercise.name) ? 2 : 1,
-    exercise.name.split(/\s+/).length,
-  ];
-  for (const attempt of tries) {
-    const exact = exactExerciseMatch(EXERCISE_LIBRARY, attempt);
-    if (exact) return exact;
-    const named = EXERCISE_LIBRARY.filter((exercise) => exerciseSearchRank(exercise, attempt) === 0).sort((a, b) => {
-      const [x, y] = [score(a), score(b)];
-      for (let index = 0; index < x.length; index++) if (x[index] !== y[index]) return x[index] - y[index];
-      return a.name.localeCompare(b.name);
-    });
-    if (named[0]) return named[0];
-  }
-  return null;
-}
+export { findExercise };
 
 const MUSCLE_WORDS: Array<[MuscleGroup, RegExp]> = [
   ["chest", /chest|pec/], ["back", /back|lat|trap|row/], ["shoulders", /shoulder|delt/],
@@ -431,6 +403,9 @@ function bodyStats(ctx: RoziContext): ToolOutcome {
   };
 }
 
+/** Why deadlifts are locked and what is left, with counts from the person's own log. */
+const deadliftNext = (ctx: RoziContext) => deadliftNextLine(deadliftInfo(ctx.planningProfile, ctx.sessions, { signedIn: true, trainerLinked: Boolean(ctx.trainerLinked), today: ctx.today }));
+
 function exerciseInfo(ctx: RoziContext, args: Args): ToolOutcome {
   const query = text(args, "exercise");
   const exercise = findExercise(query, ctx);
@@ -450,10 +425,10 @@ function exerciseInfo(ctx: RoziContext, args: Args): ToolOutcome {
       equipment: exercise.equipment, defaultSetsReps: `${exercise.sets} × ${exercise.reps}`, restSeconds: exercise.restSeconds,
       steps, cues: exercise.cues.slice(0, 5), cautions: exercise.cautionNotes.slice(0, 4),
       allowedForYou: allowed, equipmentAvailable: equipmentReady,
-      restrictedReason: !allowed && isDeadliftVariation(exercise) ? "Deadlift variations need your trainer's approval." : null,
+      restrictedReason: !allowed && isDeadliftVariation(exercise) ? deadliftNext(ctx) : null,
       alternatives, variations, lastTime: last ? { date: last.date, heaviestKg: last.heaviestRecordedLoadKg, sets: last.completedSets, reps: last.completedReps, repsAreIn: UNIT_WORD[trackingOf(exercise).unit] } : null,
     },
-    card: { type: "exercise", name: exercise.name, muscles: exercise.targetMuscles, equipment: exercise.equipment, steps, cues: exercise.cues.slice(0, 4), allowed: allowed && equipmentReady, alternatives },
+    card: exerciseCard(exercise, ctx.planningProfile),
   };
 }
 
@@ -598,7 +573,8 @@ function myProfile(ctx: RoziContext): ToolOutcome {
       level: levelTitle(levelOf(profile)), goal: goalTitle(goalOf(profile)), focusArea: profile.focusArea ?? null,
       workoutsPerWeek: profile.sessionsPerWeek, trainingDays: profile.trainingDays.map((day) => DAY_NAMES[day]),
       sessionMinutes: profile.preferredSessionMinutes, trainingSince: profile.trainingStartDate,
-      equipment: equipment ?? "not set yet (bodyweight moves are used)", deadliftsAllowed: profile.deadliftEnabled,
+      equipment: equipment ?? "not set yet (bodyweight moves are used)", deadliftsAllowed: profile.deadliftEnabled && profile.deadliftLightOnly ? "only dumbbell and kettlebell deadlifts" : profile.deadliftEnabled,
+      ...(profile.deadliftEnabled && !profile.deadliftLightOnly ? {} : { deadliftsNext: deadliftNext(ctx) }),
       heightCm: profile.heightCm ?? null, latestWeightKg: latest?.weightKg ?? null,
       age: ageFrom(profile, ctx.today), sex: profile.sex ?? null,
       typicalDay: ACTIVITY_OPTIONS.find((option) => option.id === profile.dailyActivity)?.label ?? null,

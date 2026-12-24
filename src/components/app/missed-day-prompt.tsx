@@ -3,9 +3,10 @@
 import { useScrollLock } from "./use-scroll-lock";
 import { useState } from "react";
 import { createPortal } from "react-dom";
+import { useRouter } from "next/navigation";
 import { BatteryLow, Bone, Briefcase, CalendarX, Check, Ellipsis, Plane, Thermometer, type LucideIcon } from "lucide-react";
-import { dateLabel } from "@/lib/dates";
-import { MISSED_REASONS, missedDaySession, validateMissedReason } from "@/lib/missed-days";
+import { dateLabel, todayHref } from "@/lib/dates";
+import { lateLogSession, MISSED_REASONS, missedDaySession, validateMissedReason } from "@/lib/missed-days";
 import { generateWorkout } from "@/lib/planner";
 import type { MissedReason, WorkoutSession } from "@/lib/types";
 import { sessionForDate, useFitTrack } from "./fit-track-provider";
@@ -17,10 +18,17 @@ const REASON_ICONS: Record<MissedReason, LucideIcon> = { busy: Briefcase, unwell
  * Asks why a planned training day was missed. Redesigned 2026-11-26: Rozi and the day side by side, "1 of 3" when
  * several days are waiting, and the reasons as an even grid of icon tiles (was a centred wrap of pills). It stays open until a reason is saved, so every missed day
  * has an honest answer the trainer can see. Oldest missed day first.
+ * Since 2026-12-24 it first asks whether the day was missed at all: "I did it, forgot to log" opens that day's workout
+ * for logging, once every waiting day is answered.
  */
 export function MissedDayPrompt({ dates }: { dates: string[] }) {
-  const { state, recordedSessions, trainerRuleSettings, recordMissedDays } = useFitTrack();
+  const { state, currentDate, recordedSessions, trainerRuleSettings, recordMissedDays, upsertSession } = useFitTrack();
+  const router = useRouter();
   useScrollLock();
+  /** The day the person said they really missed; until then the two choices show. */
+  const [missed, setMissed] = useState<string | null>(null);
+  /** The first day they did but forgot to log. */
+  const [toLog, setToLog] = useState<string | null>(null);
   const [reason, setReason] = useState<MissedReason | null>(null);
   const [note, setNote] = useState("");
   const [applyAll, setApplyAll] = useState(false);
@@ -28,6 +36,22 @@ export function MissedDayPrompt({ dates }: { dates: string[] }) {
   const [error, setError] = useState("");
   const date = dates[0];
   const more = dates.length - 1;
+  const asking = missed !== date;
+  const dayName = dateLabel(date, { weekday: "long", month: "short", day: "numeric" });
+
+  const planFor = (day: string) => sessionForDate(state, day)?.plan
+    ?? generateWorkout({ date: day, profile: state.profile, sessions: recordedSessions, trainerRuleSettings, trainerRuleRevision: state.trainerRuleRevision ?? 1 });
+
+  function logIt() {
+    const plan = planFor(date);
+    if (!plan) { setError("That day’s workout couldn’t be opened. Choose “I missed it” instead."); return; }
+    const first = toLog ?? date;
+    setToLog(first);
+    setError("");
+    // Kept on this phone at once and sent to the account in the background, like every set in the logger.
+    void upsertSession(lateLogSession(date, plan, sessionForDate(state, date)?.id ?? (state.mode === "demo" ? `demo-${date}` : crypto.randomUUID())));
+    if (!more) router.push(todayHref(first, currentDate));
+  }
 
   async function save() {
     if (!reason) { setError("Choose a reason."); return; }
@@ -35,15 +59,16 @@ export function MissedDayPrompt({ dates }: { dates: string[] }) {
     const problems = validateMissedReason(entry);
     if (problems.length) { setError(problems[0]); return; }
     const sessions = (applyAll ? dates : [date]).flatMap((day): WorkoutSession[] => {
-      const existing = sessionForDate(state, day);
-      const plan = existing?.plan ?? generateWorkout({ date: day, profile: state.profile, sessions: recordedSessions, trainerRuleSettings, trainerRuleRevision: state.trainerRuleRevision ?? 1 });
-      return plan ? [missedDaySession(day, plan, entry, existing?.id)] : [];
+      const plan = planFor(day);
+      return plan ? [missedDaySession(day, plan, entry, sessionForDate(state, day)?.id)] : [];
     });
     setSaving(true);
     setError("");
     const ok = await recordMissedDays(sessions);
     setSaving(false);
     if (!ok) { setError("Couldn’t save that. Check your connection and try again."); return; }
+    if (toLog && (applyAll || !more)) router.push(todayHref(toLog, currentDate));
+    setMissed(null);
     setReason(null);
     setNote("");
     setApplyAll(false);
@@ -58,14 +83,20 @@ export function MissedDayPrompt({ dates }: { dates: string[] }) {
           <Rozi mood="care" size={72} priority />
           <div>
             {dates.length > 1 && <span className="missed-step">Day 1 of {dates.length} to explain</span>}
-            <h2 id="missed-title">You missed {dateLabel(date, { weekday: "long", month: "short", day: "numeric" })}</h2>
-            <p id="missed-help">What happened? Your trainer sees this and can adjust your plan. No judgement.</p>
+            <h2 id="missed-title">{asking ? `No workout logged for ${dayName}` : `You missed ${dayName}`}</h2>
+            <p id="missed-help">{asking ? "Did you miss it, or train and forget to log it?" : "What happened? Your trainer sees this and can adjust your plan. No judgement."}</p>
           </div>
         </header>
-        <MissedReasonPicker reason={reason} note={note} onReason={(value) => { setReason(value); setError(""); }} onNote={setNote} />
-        {more > 0 && <label className="missed-all"><input type="checkbox" checked={applyAll} onChange={(event) => setApplyAll(event.target.checked)} /> Same reason for all {dates.length} missed days</label>}
         {error && <p className="missed-error" role="alert">{error}</p>}
-        <button type="button" className="button button-primary" disabled={saving || !reason} onClick={save}>{saving ? "Saving…" : more > 0 && !applyAll ? "Save and next" : "Save reason"}</button>
+        {asking ? <>
+          <button type="button" className="button button-primary" onClick={logIt}>I did it, forgot to log</button>
+          <button type="button" className="button button-subtle" onClick={() => { setMissed(date); setError(""); }}>I missed it</button>
+        </> : <>
+          <MissedReasonPicker reason={reason} note={note} onReason={(value) => { setReason(value); setError(""); }} onNote={setNote} />
+          {more > 0 && <label className="missed-all"><input type="checkbox" checked={applyAll} onChange={(event) => setApplyAll(event.target.checked)} /> Same reason for all {dates.length} missed days</label>}
+          <button type="button" className="button button-primary" disabled={saving || !reason} onClick={save}>{saving ? "Saving…" : more > 0 && !applyAll ? "Save and next" : "Save reason"}</button>
+          <button type="button" className="text-button" disabled={saving} onClick={() => { setMissed(null); setError(""); }}>Back</button>
+        </>}
       </section>
     </div>,
     document.body,

@@ -4,7 +4,7 @@
 // code reads the person's own data, applies the safety limits and builds every weekly step. A plan that breaks a
 // limit is refused with a reason Rozi can explain, or a safer number to suggest. Nothing here writes anything.
 
-import { isDeadliftVariation } from "../../exercise-library.ts";
+import { isExerciseAllowedForProfile } from "../../exercise-library.ts";
 import { calculatePersonalRecords } from "../../progress.ts";
 import { shiftDate } from "../../dates.ts";
 import { isLifting, trackingOf } from "../../tracking.ts";
@@ -114,7 +114,7 @@ function strengthPlan(args: Args, ctx: RoziContext, weeks: number): BuildResult 
   const exercise = named ? findExercise(named, ctx) : null;
   if (!exercise) return { ok: false, reason: "Ask which exercise (from RozFit's library) the goal is for." };
   if (!isLifting(trackingOf(exercise))) return { ok: false, reason: `${exercise.name} is timed, not lifted for reps; a strength goal needs a weighted rep exercise.` };
-  if (isDeadliftVariation(exercise) && !ctx.profile.deadliftEnabled) return { ok: false, reason: `${exercise.name} needs their trainer's approval first.` };
+  if (!isExerciseAllowedForProfile(exercise, ctx.profile)) return { ok: false, reason: `${exercise.name} is a deadlift that is locked for this person (Settings, Safety rules).` };
   const best = calculatePersonalRecords(ctx.sessions.filter((session) => session.status === "completed")).find((record) => record.exerciseId === exercise.id);
   if (!best) return { ok: false, reason: `There's no logged ${exercise.name} set with a weight yet. Ask them to log one workout with it first.` };
   const targetKg = num(args, "targetKg");

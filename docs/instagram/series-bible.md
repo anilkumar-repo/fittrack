@@ -399,9 +399,10 @@ Why: on Instagram the tips got 263–383 views while the story fell 345 → 223 
 - **Story episode rules:** 30–35 s maximum (from Ep 9). First 2 s: a hook a stranger understands. One-line "Previously:" on screen. Each episode CLOSES one question and OPENS one; no mystery stacking. Viewers must feel rewarded every episode.
 - **Ep 8 exception:** it reveals the six years, explains 3:07 and resolves the song. It may run longer than 35 s; never cut the emotional payoff to hit the limit, but keep it tight.
 - **App-feature reels:** show a real app screen only if its date, deadline and details match the story shown. Never an outdated deadline or misleading state; recapture with demo data when needed (e.g. Fri 25 Dec "Missed Christmas Day? Your streak isn't gone": the Ep 6 repair screen shows Dec 17/18 and "5 of 5 repairs", so recapture).
-- **YouTube:** tips and relatable reels as Shorts with searchable titles; story episodes NOT as separate Shorts, instead a weekend long video "Rozi Story – Episodes 1–7" (then 8–10, ...) in a playlist.
+- **YouTube (owner decision 2026-12-22, replaces the weekend story video):** ONLY tips and muscle exercises, as Shorts and as long videos, with searchable titles. No story episodes and no relatable reels there, in any length. Why: Ep 8 got 1 YouTube view in 28 h, the sitting tip 360 in about 3 h. The story Shorts already posted stay up.
+- **Instagram (owner decision 2026-12-22):** tips AND the story series; the weekly mix above is the Instagram plan. The story is growing there: Ep 4-8 = 107, 129, 155, 178, 203 views (2026-12-22).
 - **Instagram:** pin Ep 1, the squat tip and the latest episode; highlight "Rozi Story" with the episodes in order; Trial reels for Tue/Fri tips.
-- Week of Dec 21: Mon Ep 8 "The Six Years" · Tue tip "Sitting all day? 3 moves for tight hips" · Wed Ep 9 · Thu "Christmas dinner vs your workout plan" · Fri "Missed Christmas Day? Your streak isn't gone" · Sat Ep 10 · Sun short + YouTube Ep 1–7 long video.
+- Week of Dec 21: Mon Ep 8 "The Six Years" · Tue tip "Sitting all day? 3 moves for tight hips" · Wed Ep 9 · Thu "Christmas dinner vs your workout plan" · Fri "Missed Christmas Day? Your streak isn't gone" · Sat Ep 10 · Sun short (Instagram). YouTube: the Tue tip; Friday's app-feature reel is not a tip, so it needs a tip or muscle video instead.
 
 ## TIP FORMAT "Rozi Explains" (approved 2026-12-19, Tue/Fri slots)
 From three reference videos the owner shared (wrists 1.6M, plank 801k, push-ups 6.5M views): copy the FORMAT only, never their topic, words or drawings.
@@ -411,7 +412,7 @@ From three reference videos the owner shared (wrists 1.6M, plank 801k, push-ups 
 - Footage: our anatomy clips (`~/Downloads/Exer/exercise (whitout watermark)`), one body per tip (men's set for Tip 01). Own music (`scripts/tip01-music.py` pattern).
 - **Tip narrator voice (owner pick 2026-12-19): neural "Akash" (Indian English, premium), natural pitch, rate 0.5**, made with `scripts/neural-say.swift` via `mac-voices.py` character "narrator" (the `say` command can't reach neural voices; run the Swift file interpreted, a compiled binary can't see them). Story episodes keep the locked Rishi voice for Rozi unless the owner changes it.
 - Facts: every claim checked and worded honestly (no "shortens muscles", "switches off glutes", "causes back pain"); "Not medical advice" in the caption.
-- Two cuts per script: ~45–60 s vertical (IG + Shorts, searchable title) and later a 3–5 min YouTube version.
+- Two cuts per script: ~45–60 s vertical (IG + Shorts, searchable title) and a 3–5 min YouTube version (long format is now part of the YouTube plan, 2026-12-22).
 - Tip 01 "Sitting all day? Don't just stretch your hamstrings" (Tue 22 Dec): script approved 2026-12-19; `src/Tip01.tsx`, 58.6 s; needs the owner's pictures H1–H3 (`Rozi pics/Tip 01 - Sitting all day`).
 
 - **Rozi story voice (owner 2026-12-19): from Ep 8 Rozi speaks with neural "Akash" (natural, same as the tip narrator), so tips and stories sound like one Rozi.** Ep 1-7 stay as published (Rishi). Tank, Flexy and Flicker voices unchanged. In scripts/mac-voices.py, "rozi" lines in ep8 and later switch to Akash automatically.
@@ -423,3 +424,26 @@ From three reference videos the owner shared (wrists 1.6M, plank 801k, push-ups 
 - **LIVING FLICKER (approved 2026-12-22, from Ep 9 on):** Flicker is no longer a wobbling picture. Code in `rozi-studio/src/MotionTest.tsx`: his flame tips sway, fire and sparks rise off him, he squashes and flares instead of crossfading, and his light falls on Rozi and the room. The owner's pictures stay as they are: nothing below Flicker's eyebrows is bent. Works best in dark or evening scenes; in a bright gym the glow is weak. Render with `--gl=angle`. Approved from the 5 s test `out/motion-test/MotionTest.mp4`.
 
 - **Ep 9 "The Weight We Carry" (Wed 2026-12-23): script APPROVED 2026-12-22, about 34 s** (owner's Tank story + changes). Dark gym stairs, Rozi out of breath, living Flicker the only light: "Why are stairs harder than the gym?" Tank's hand helps him; Tank looks at the stairs a little too long. Bench, Rozi closes Ep 8's question: "One night, I didn't know my own face. So I came here." (grey shot: Grey Rozi at the closed gym door, 3:07 AM). "Tank... were you always this strong?" / "No, little guy." Warm BROWN memory (grey stays Rozi's past only): a younger, heavier Tank on the same stairs in the same pose as Rozi. "I had a reason to change." Card WHAT MADE TANK CHANGE?, end card S1 · E10 / SATURDAY / ROZI. Do not mention Tank's dad here. Ep 10 (Sat) idea, not approved: his dad's old gym card, "Mine started at a door too." This moves Tank's secret up from January, so the January episodes need re-planning. Prompts: `Rozi pics/Ep9 - make these/Ep9 picture prompts.md` (6 pictures: Tank's reaching hand reuses the Ep 2 picture).
+
+## WORKOUT VIDEOS BY LEVEL (owner decisions 2026-12-22)
+- One muscle and ONE level per video, Shorts and long videos alike. Every level (Beginner, Intermediate, Advanced, Pro) appears every week. A long video (about 5 min) = one muscle at one level, each main move with alternatives (machine busy / at home with a band).
+- Never mention tomorrow or the next video: not on screen, not spoken, not in the description. End on "Save this for...".
+- Series goes down to two episodes a week on Instagram. Exact day grid proposed (episodes Wed and Sat), not yet confirmed.
+- The exercise clips are licensed (the owner bought the licence).
+- Template: `rozi-studio/src/Workout.tsx` (a new video = a new entry in DAYS), music `scripts/workout-music.py`, voice `scripts/mac-voices.py tip-back1`, Rozi gripping a bar `scripts/rozi-grip.py`. Level colours: Beginner green; Intermediate blue planned.
+- Per move: 10 s, two 5 s reps, an arrow that follows the handle (PULL / SLOW RETURN), two ✓ cues and one ✗, sets and reps always visible.
+- **Back, Beginner FINAL (approved 2026-12-22, YouTube Wed 2026-12-23), 42 s:** wide pulldown, seated cable row, machine high row, 2 × 10-12, rest about 1 min. Filed: `Reels/2026-12-23 Back Workout - Beginner.mp4` + cover, YouTube text in I-Y-Posts.
+- **Back, Intermediate FINAL (approved 2026-12-23, YouTube Thu 2026-12-24), 44 s:** barbell row 3 × 8-12, close-grip pulldown 3 × 8-12, straight-arm pulldown 3 × 10-15, rest 1½-2 min. Blue #2f6fd0. The plan scene grows to fit its voice line (`cta`/`end` in DAYS); reps can differ per move. Filed: `Reels/2026-12-24 Back Workout - Intermediate.mp4` + cover, YouTube text in I-Y-Posts. Kept for Advanced/Pro: pull-ups, T-bar row.
+
+## EP 9 "THE WEIGHT WE CARRY" FINAL (approved 2026-12-23, Instagram only, Wed 2026-12-23), 35 s
+- Dark stairs, Flicker the only light. Rozi: "Why are stairs harder than the gym?" Tank's hand, then Tank looks at the stairs too long. Bench, Rozi: "One night, I barely recognised myself." Grey door, "ROZI · 3:07 AM": "So I came here." Rozi: "Tank... were you always this strong?" Tank: "No, little guy." Brown memory "TANK · YEARS AGO": heavier Tank on the same stairs, same pose as Rozi, breathing only. Tank: "I had a reason to change." Card: WHAT MADE TANK CHANGE? End card S1 · E10 / SATURDAY.
+- Canon: 3:07 AM and GREY memories belong to Rozi only. Tank's memories are BROWN. Tank's reason and his dad are not revealed yet.
+- Clarity rules (an outside review mixed up Rozi and Tank): bubble tails point at the speaker (`Bubble tail="left"`), and memories name whose they are.
+- Living Flicker is in the series from this episode (`Chars` in `src/MotionTest.tsx`, render with `--gl=angle`). Files: `src/Ep9.tsx`, `scripts/ep9-music.py`, `scripts/ep9-pics.py`, `scripts/cutout.py`.
+- Promised on screen and in the caption: Episode 10 on Saturday 2026-12-26.
+
+## EP 10 "THE PROMISE": script APPROVED 2026-12-23 (Instagram, Sat 2026-12-26), about 34 s
+- Owner's script + changes. Bench, straight after Ep 9. Rozi: "Tank... what happened?" Tank looks at his dad's old gym card. BROWN "TANK · YEARS AGO", hospital corridor, younger Tank alone: "My dad had a heart attack. He was forty-five." Brown stairs, "128 KG", breathing only. Bench: "I made a promise that day." / "I wasn't going to wait for another warning." His hand closes around the card. Rozi: "And your dad?" No answer. Card: WHERE IS HIS DAD NOW? End card S1 · E11.
+- Never "6 years ago" for Tank: six years is Rozi's number. The hospital stays gentle: no patient, machines or doctors in the picture.
+- 5 new pictures (T2, T3a/b, C1/C2): prompts and shot list in `~/Downloads/Rozi pics/Ep10 - make these/Ep10 picture prompts.md`.
+- Ep 11 must answer the dad question. Proposed, not yet scripted: he is alive and walks through the gym door with a new card. The end-card day waits for the owner to confirm the two episode days.
