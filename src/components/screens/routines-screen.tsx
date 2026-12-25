@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Minus, Pencil, Play, Plus, Trash2 } from "lucide-react";
 import { sessionForDate, useFitTrack } from "@/components/app/fit-track-provider";
 import { ExercisePicker } from "@/components/app/exercise-picker";
-import { MuscleThumb } from "@/components/app/muscle-thumb";
+import { ExerciseThumb } from "@/components/app/exercise-thumb";
 import { EmptyState } from "@/components/ui/empty-state";
 import { routinePlan, validateRoutine, type Routine } from "@/lib/pro-tracking";
 import { deleteRoutine, loadRoutines, saveRoutine } from "@/lib/routines-store";
@@ -65,7 +65,7 @@ export function RoutinesScreen() {
           if (!exercise) return null;
           return (
             <li key={item.exerciseId} className="panel routine-edit-row">
-              <span className="exercise-thumb"><MuscleThumb exercise={exercise} /></span>
+              <ExerciseThumb exercise={exercise} />
               <div className="routine-edit-main">
                 <strong>{exercise.name}</strong>
                 <div className="routine-edit-controls">
@@ -98,7 +98,7 @@ export function RoutinesScreen() {
               <div className="routine-own-head"><h3>{routine.name}</h3><button type="button" className="icon-button" aria-label={`Edit ${routine.name}`} onClick={() => setEditing(routine)}><Pencil aria-hidden="true" /></button><button type="button" className="icon-button" aria-label={`Delete ${routine.name}`} onClick={() => void remove(routine)}><Trash2 aria-hidden="true" /></button></div>
               <p>{plan.exercises.map((exercise) => exercise.name).join(", ")}</p>
               <small>{plan.exercises.length} exercises · about {plan.durationMinutes} min</small>
-              <button type="button" className="button button-primary" onClick={() => start(routine)}><Play aria-hidden="true" /> Start today</button>
+              <button type="button" className="button button-subtle" onClick={() => start(routine)}><Play aria-hidden="true" /> Start today</button>
             </article>
           );
         })}</div>

@@ -94,7 +94,7 @@ export function StreakScreen() {
         <span className="repair-tag">Repair your streak</span>
         <h2>Do a workout by {shortDay(timeline.repair.deadline)} and get your {timeline.repair.lostStreak}-workout streak back!</h2>
         <p>This uses 1 repair. When all {REPAIRS_PER_STREAK} are used, the next break starts a new streak from day one.</p>
-        <Link className="button button-primary" href="/today">Start a workout <ArrowRight aria-hidden="true" /></Link>
+        <Link className="button button-primary live-next" href="/today"><span>Start a workout</span><i aria-hidden="true"><ArrowRight /></i></Link>
       </article>}
 
       <article className="streak-calendar panel">

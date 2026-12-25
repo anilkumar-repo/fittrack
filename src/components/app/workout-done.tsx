@@ -3,19 +3,19 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { Check, ChevronRight, Flame, MessageCircle, Minus, Pencil } from "lucide-react";
+import { Check, ChevronRight, Flame, ImageIcon, MessageCircle, Minus, Pencil } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { PageTop } from "@/components/ui/page-top";
 import { dateLabel } from "@/lib/dates";
 import { sidePicture, startingSide } from "@/lib/muscle-images";
 import { GROUP_LABELS, GROUP_REGIONS, recoveryWords } from "@/lib/recovery";
-import type { RoziMoment } from "@/lib/rozi";
+import { roziPicture, type RoziMoment } from "@/lib/rozi";
 import type { WorkoutSession } from "@/lib/types";
 import { useFitTrack } from "./fit-track-provider";
 import { coolDownLink } from "./mobility-suggestion";
 import { useRecovery } from "./recovery-carousel";
-import { Rozi } from "./rozi";
+import { LivingRozi } from "./rozi";
 
 /** How many moves show before "Show all": the page then fits one phone screen. */
 const FIRST_MOVES = 3;
@@ -24,11 +24,12 @@ const FIRST_MOVES = 3;
  * A finished workout (approved sample, 2026-12-03): Home's mint card with the main action, the moves, when the muscles
  * are ready again, then the streak and the cool-down as two small cards. Everything comes from what was logged.
  */
-export function WorkoutDone({ session, moment, streak, setsDone, onEdit, onShare }: {
+export function WorkoutDone({ session, moment, streak, setsDone, onEdit, onShare, onSharePicture }: {
   session: WorkoutSession; moment: RoziMoment; streak: number; setsDone: number;
   onEdit: () => void;
   /** Absent in sample mode. */
   onShare?: () => void;
+  onSharePicture: () => void;
 }) {
   const { currentDate, figure } = useFitTrack();
   const { recovery } = useRecovery();
@@ -53,14 +54,17 @@ export function WorkoutDone({ session, moment, streak, setsDone, onEdit, onShare
         action={<button type="button" className="icon-button" aria-label="Edit entries" onClick={onEdit}><Pencil aria-hidden="true" /></button>} />
 
       <Card padding="lg" className="today-hero is-featured is-done" aria-labelledby="done-title">
-        <Rozi mood={moment.mood} size={120} priority className="today-rozi" />
+        <LivingRozi picture={roziPicture(moment.mood)} size={120} className="today-rozi" />
         <div className="today-hero-copy">
           <p className="today-tag"><Check aria-hidden="true" />{moment.title}</p>
           <h2 id="done-title" className="today-title">{title}</h2>
           {rest.length > 0 && <p className="today-sub">{rest.join(" · ")}</p>}
         </div>
         <div className={`today-chips ${session.review ? "" : "two"}`}><Chip>{movesDone} {movesDone === 1 ? "move" : "moves"}</Chip><Chip>{setsDone} {setsDone === 1 ? "set" : "sets"}</Chip>{session.review && <Chip>Effort {session.review.effort}/10</Chip>}</div>
-        {onShare && <div className="done-share"><button type="button" className="done-chat wide" onClick={onShare}><MessageCircle aria-hidden="true" />Share to chat</button></div>}
+        {(onShare || setsDone > 0) && <div className="done-share">
+          {onShare && <button type="button" className="done-chat wide" onClick={onShare}><MessageCircle aria-hidden="true" />Share to chat</button>}
+          {setsDone > 0 && <button type="button" className="done-chat wide" onClick={onSharePicture}><ImageIcon aria-hidden="true" />Share picture</button>}
+        </div>}
       </Card>
 
       <section className="panel done-moves" aria-labelledby="done-moves-title">

@@ -8,7 +8,7 @@ import type { SVGProps } from "react";
 const VIEW = 20.2; // box side, centred on the drawing (12, 13.75)
 export function LotusIcon({ strokeWidth = 2 * (VIEW / 24), ...props }: SVGProps<SVGSVGElement> & { strokeWidth?: number | string }) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox={`${12 - VIEW / 2} ${13.75 - VIEW / 2} ${VIEW} ${VIEW}`} fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...props}>
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox={`${12 - VIEW / 2} ${13.75 - VIEW / 2} ${VIEW} ${VIEW}`} fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...props} className={`lotus-icon ${props.className ?? ""}`}>
       <path d="M12 20c-3.5 0-6.5-2-8-5 2.2-.6 4.6-.2 6.5 1.1" />
       <path d="M12 20c3.5 0 6.5-2 8-5-2.2-.6-4.6-.2-6.5 1.1" />
       <path d="M12 20c-2.2-2-3-4.8-2.4-7.6.8-2 1.6-3.6 2.4-4.9.8 1.3 1.6 2.9 2.4 4.9.6 2.8-.2 5.6-2.4 7.6Z" />

@@ -29,6 +29,12 @@ export function setLabels(sets: Array<Pick<SetLog, "kind">>): string[] {
   });
 }
 
+/** A set's name in a sentence or on a button: "Set 2", "Warm-up", "Drop set", "To-failure set". */
+export function setName(sets: Array<Pick<SetLog, "kind">>, index: number): string {
+  const names: Record<SetKind, string> = { normal: `Set ${setLabels(sets)[index]}`, warmup: "Warm-up", drop: "Drop set", failure: "To-failure set" };
+  return names[setKind(sets[index])];
+}
+
 /** Estimated one-rep max (Epley). Only from 1–12 reps, where the estimate is reasonable. */
 export function estimateOneRepMax(loadKg: number, reps: number): number | null {
   if (!(loadKg > 0) || !Number.isInteger(reps) || reps < 1 || reps > 12) return null;

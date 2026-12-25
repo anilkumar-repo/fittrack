@@ -11,7 +11,7 @@ import { feelOn } from "./feel.ts";
 /** What ticks on a tap (tap-haptics.tsx): choices, tabs, switches, menus and main buttons. */
 export const TAP_HAPTIC = "[role='radio'], [role='tab'], [role='switch'], [role='menuitem'], [role='menuitemradio'], [aria-pressed], [aria-haspopup], .segmented button, .library-chips button, .onb-option, .mobile-nav a, .button-primary";
 /** These already tick by themselves, or have their own switch logic. */
-export const TAP_HAPTIC_SKIP = ".rest-bar, .wheel, .ruler, [aria-label='Haptics']";
+export const TAP_HAPTIC_SKIP = ".rest-bar, .rest-full, .wheel, .ruler, [aria-label='Haptics']";
 
 /** iPhone: no Vibration API, but a switch control that ticks under the finger. */
 export function tapOverlayNeeded(): boolean {
@@ -46,16 +46,19 @@ function iosSwitchLabel(): HTMLLabelElement | null {
   return label;
 }
 
+/** Milliseconds on, off, on… Each big moment has its own: a medal landing, a weight going up, climbing steps. */
+const PATTERNS = { tick: 8, strong: [30, 40, 30], medal: [70, 90, 25], record: [12, 60, 18, 60, 26, 60, 80], level: [25, 200, 25, 200, 80] };
+
 /** A light tick, e.g. when a picker moves to the next value. `strong` for confirmations (rest finished). */
-export function haptic(kind: "tick" | "strong" = "tick"): void {
+export function haptic(kind: keyof typeof PATTERNS = "tick"): void {
   if (typeof window === "undefined" || !feelOn("haptics")) return;
   if (kind === "tick" && performance.now() - tickedAt < 80) return;
   try {
-    if (typeof navigator.vibrate === "function" && navigator.vibrate(kind === "tick" ? 8 : [30, 40, 30])) return;
+    if (typeof navigator.vibrate === "function" && navigator.vibrate(PATTERNS[kind])) return;
   } catch { /* fall through */ }
   try {
     const label = iosSwitchLabel();
     label?.click();
-    if (kind === "strong") window.setTimeout(() => label?.click(), 90);
+    if (kind !== "tick") window.setTimeout(() => label?.click(), 90);
   } catch { /* haptics are optional */ }
 }

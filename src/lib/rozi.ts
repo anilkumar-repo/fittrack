@@ -15,6 +15,13 @@ export const ROZI_MOODS = [
 ] as const;
 export type RoziMood = (typeof ROZI_MOODS)[number];
 
+/** Redrawn with the final Rozi look (2026-12-25). A new folder, because phones keep the old files for 30 days or more. */
+const FINAL_LOOK = new Set<string>(["train-morning", "train-afternoon", "train-evening", "rest-morning", "rest-afternoon", "rest-evening", "done-day", "done-night", "personal-record", "trophy"]);
+
+export function roziPicture(mood: string): string {
+  return `/rozi/${FINAL_LOOK.has(mood) ? "v2/" : ""}${mood}.webp`;
+}
+
 export interface Streak {
   /** Planned training days completed in a row, up to today. Rest days never break it. */
   current: number;
@@ -154,6 +161,13 @@ export const ENERGY_LABELS = ["Drained", "Low", "Okay", "Good", "Great"] as cons
 export function energyMood(level: number): RoziMood {
   const clamped = Math.min(5, Math.max(1, Math.round(level)));
   return `energy-${clamped}` as RoziMood;
+}
+
+export const EFFORT_LABELS = ["Very easy", "Easy", "Light", "Light", "Moderate", "Moderate", "Hard", "Hard", "Very hard", "Maximal"] as const;
+
+/** The harder it was (1 to 10), the more tired Rozi looks. */
+export function effortMood(effort: number): RoziMood {
+  return energyMood(6 - Math.ceil(effort / 2));
 }
 
 // ---------- Motion (Phase 5) ----------

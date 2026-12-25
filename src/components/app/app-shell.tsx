@@ -14,14 +14,14 @@ import { unexplainedMissedDays } from "@/lib/missed-days";
 import { AlertCircle, ArrowLeft, Check, ChevronUp, CloudOff, House, Menu, MessageCircle, UserRound, Users, X, type LucideIcon } from "lucide-react";
 import { noticeDuration, noticeIsProblem } from "@/lib/notice";
 import { usePathname, useRouter } from "next/navigation";
-import { dateLabel, weekdayOf } from "@/lib/dates";
+import { weekdayOf } from "@/lib/dates";
 import { hasSupabaseConfig } from "@/lib/supabase-browser";
 import { sessionForDate, useFitTrack } from "./fit-track-provider";
 import { START_TODAY_KEY, WANT_PUSH_KEY, Welcome } from "./welcome";
 import { enablePush, syncPushOwner } from "@/lib/push-client";
 import { joinCode, PENDING_JOIN_KEY } from "@/lib/trainers";
 import { InstallHint } from "./install-hint";
-import { RunningBar } from "./running-bar";
+import { LiveTab, RunningBar, useRunningWorkout } from "./running-bar";
 import { feelOn, subscribeFeel } from "@/lib/feel";
 import { GhostHome } from "./ghost-home";
 import { useChats } from "@/components/screens/chats-screen";
@@ -33,7 +33,7 @@ function dismissToast(button: HTMLElement, remove: () => void) {
   const toast = button.closest<HTMLElement>(".toast");
   if (!toast || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { remove(); return; }
   toast.style.animation = "none";
-  void toast.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-14px) scale(.96)" }], { duration: 240, easing: "ease-in", fill: "forwards" }).finished.then(remove, remove);
+  void toast.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-14px) scale(.96)" }], { duration: 250, easing: "ease-in", fill: "forwards" }).finished.then(remove, remove);
 }
 
 /**
@@ -162,7 +162,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const shift = reduce || fromHistory || !feelOn("motion") ? 0 : slideFor(from, to) * 28;
     if (!shift) { pending.current = null; return; }
     const frames: Keyframe[] = [{ transform: `translateX(${shift}px)` }, { transform: "none" }];
-    const duration = 320;
+    const duration = 250;
     pending.current = { frames, duration, until: performance.now() + 900 };
     // The new page's elements already in place now; later ones are caught by the watcher above.
     for (const child of main.children) {
@@ -171,7 +171,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       child.animate(frames, { duration, easing: "cubic-bezier(.2, .8, .2, 1)" });
     }
     // The top bar stays put; only its title cross-fades to the new page's name.
-    main.querySelector(".topbar-text")?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "ease-out" });
+    main.querySelector(".topbar-text")?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: "ease-out" });
   }, [pathname]);
   // Big page titles shrink into a frosted bar once the page scrolls (see "LIQUID GLASS 2" in globals.css).
   // "scrolled" (top bar shadow) and "dock-compact": while you scroll down, the phone dock folds to the current tab's
@@ -256,6 +256,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     } catch { /* storage blocked */ }
   }, [ready, state.onboarded, isDemo, pathname, router]);
 
+  const unfinished = useRunningWorkout();
+  const running = pathname === "/today" || pathname?.startsWith("/chats/") ? null : unfinished;
   if (!ready || !authChecked || (accountLoading && isDemo)) return <GhostHome />;
   // Onboarding gets the same sliding glass and press-and-slide as the app (unit switches, sex picker).
   if (!state.onboarded) return <><div className="tab-light" aria-hidden="true" /><Welcome /><GlassGlider /><DockScrub /><InstallHint /></>;
@@ -265,7 +267,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pageTitle = titleFor(pathname);
   const parent = parentFor(pathname);
   const onProfile = pathname === "/profile" || pathname === "/settings";
-  const dueToday = state.profile.trainingDays.includes(weekdayOf(currentDate)) || Boolean(sessionForDate(state, currentDate));
+  // The dot means "something to do today", so it goes once the workout is done or skipped (or, for yoga only, the yoga).
+  const todayStatus = sessionForDate(state, currentDate)?.status;
+  const doneToday = todayStatus === "completed" || todayStatus === "skipped" || (state.profile.trainingStyle === "yoga" && yogaDays.includes(currentDate));
+  const dueToday = !doneToday && (Boolean(todayStatus) || state.profile.trainingDays.includes(weekdayOf(currentDate)));
   const saveLabel = isDemo
     ? accountLoading ? "Loading your account…" : "Saved on this device"
     : savingSession ? "Saving workout…" : saveError ? "Sync needs attention" : "Synced to your account";
@@ -276,7 +281,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {tabLights && <div className="tab-light" data-tab={activeTab?.label} aria-hidden="true" />}
       {missedDays.length > 0 && <MissedDayPrompt dates={missedDays} />}
       <TourGuide blocked={missedDays.length > 0} />
-      <LevelChangePopup />
+      <LevelChangePopup blocked={missedDays.length > 0} />
       <GlassGlider />
       <DockScrub />
       {missedDays.length === 0 && <InstallHint />}
@@ -308,7 +313,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <main className="main-area">
         {/* Home has no top bar: its hero carries the picture, greeting and date. */}
         {pathname === "/" ? <h1 className="sr-only">Home</h1> : <header className="topbar">
-          {parent && <Link className="icon-button topbar-back" href={parent} aria-label="Back"><ArrowLeft aria-hidden="true" /></Link>}<div className="topbar-text"><span className="eyebrow">{dateLabel(currentDate, { month: "long", day: "numeric", year: "numeric" })}</span><h1>{pageTitle}</h1></div>
+          {parent && <Link className="icon-button topbar-back" href={parent} aria-label="Back"><ArrowLeft aria-hidden="true" /></Link>}<div className="topbar-text"><h1>{pageTitle}</h1></div>
           <div className="topbar-actions">{!isDemo && (savingSession || saveError) && <span className={`save-state ${saveError ? "sync-error" : "connected"}`}><span className="save-dot" />{saveLabel}</span>}{isDemo && hasSupabaseConfig() && pathname !== "/sign-in" && <Link className="button button-subtle topbar-sign-in" href="/sign-in">Sign in</Link>}{!onProfile && <Link className="round-avatar has-picture" aria-label="Open your profile" href="/profile"><Avatar value={state.profile.avatar} name={state.profile.displayName} size={36} /></Link>}{pathname === "/profile" && <Link className="icon-button topbar-menu" href="/settings" aria-label="Menu: plan, settings and more"><Menu aria-hidden="true" /></Link>}</div>
         </header>}
 
@@ -345,9 +350,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         root.classList.remove("dock-compact");
         window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
       }}>
-        {pathname !== "/today" && !pathname?.startsWith("/chats/") && <RunningBar />}
+        {running && <RunningBar running={running} />}
         <div className="dock-pill">
-          {TABS.map((tab) => <DockLink key={tab.href} tab={tab} on={activeTab?.href === tab.href} dot={tab.href === "/" ? dueToday && pathname !== "/today" : tab.href === "/friends" && unreadChats > 0} chat={tab.href === "/friends"} />)}
+          {TABS.map((tab) => running && !running.past && tab.href === "/library" ? <LiveTab key={tab.href} running={running} on={activeTab?.href === tab.href} icon={<tab.icon aria-hidden="true" strokeWidth={1.8} />} /> : <DockLink key={tab.href} tab={tab} on={activeTab?.href === tab.href} dot={tab.href === "/" ? dueToday && pathname !== "/today" : tab.href === "/friends" && unreadChats > 0} chat={tab.href === "/friends"} />)}
         </div>
         <Link href="/rozi" className={`dock-round dock-rozi ${pathname === "/rozi" ? "active" : ""}`} aria-label="Ask Rozi" aria-current={pathname === "/rozi" ? "page" : undefined}>
           {/* eslint-disable-next-line @next/next/no-img-element -- small static Rozi face */}

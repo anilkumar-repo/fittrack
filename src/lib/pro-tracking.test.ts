@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { estimateOneRepMax, exerciseHistory, exerciseRecords, platesPerSide, repMaxTable, routinePlan, setLabels, validateRoutine, warmUpSets } from "./pro-tracking.ts";
+import { estimateOneRepMax, exerciseHistory, exerciseRecords, platesPerSide, repMaxTable, routinePlan, setLabels, setName, validateRoutine, warmUpSets } from "./pro-tracking.ts";
 import type { WorkoutSession } from "./types";
 
 test("set labels: W, D and F letters; working sets numbered among themselves", () => {
@@ -66,4 +66,9 @@ test("routines validate and turn into a normal plan", () => {
   assert.equal(plan.exercises[0].sets, 3);
   assert.equal(plan.exercises[0].reps, "8–12");
   assert.ok(plan.durationMinutes >= 10);
+});
+
+test("set names: working sets keep their own numbers", () => {
+  const sets = [{ kind: "warmup" as const }, {}, { kind: "drop" as const }, {}, { kind: "failure" as const }];
+  assert.deepEqual(sets.map((_, index) => setName(sets, index)), ["Warm-up", "Set 1", "Drop set", "Set 2", "To-failure set"]);
 });

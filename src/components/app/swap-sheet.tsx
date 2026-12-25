@@ -9,7 +9,7 @@ import { getExerciseDefinition } from "@/lib/templates";
 import type { ExerciseDefinition, WorkoutPlan } from "@/lib/types";
 import { SheetGrip } from "@/components/ui/sheet-grip";
 import { ExerciseVideoPlayer } from "./exercise-video-player";
-import { MuscleThumb } from "./muscle-thumb";
+import { ExerciseThumb } from "./exercise-thumb";
 import { sessionForDate, useFitTrack } from "./fit-track-provider";
 import { useScrollLock } from "./use-scroll-lock";
 
@@ -55,7 +55,7 @@ export function SwapSheet({ exercise, workoutExercises, onPick, onClose }: {
       <li key={item.id}>
         <div className="swap-row">
           <button type="button" className="swap-row-thumb" aria-expanded={open} aria-label={`${open ? "Hide" : "Show"} how to do ${item.name}`} onClick={() => setPreview(open ? null : item.id)}>
-            <span className="exercise-thumb"><MuscleThumb exercise={item} /></span>
+            <ExerciseThumb exercise={item} />
             <span className="swap-thumb-play" aria-hidden="true"><Play /></span>
           </button>
           <button type="button" className="swap-row-pick" onClick={() => onPick(item)} aria-label={`Use ${item.name}`}>

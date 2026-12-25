@@ -4,7 +4,7 @@ import { useScrollLock } from "./use-scroll-lock";
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Camera, X } from "lucide-react";
-import { ROZI_MOODS, type RoziMood } from "@/lib/rozi";
+import { ROZI_MOODS, roziPicture, type RoziMood } from "@/lib/rozi";
 import { useFitTrack } from "./fit-track-provider";
 import { SheetGrip } from "@/components/ui/sheet-grip";
 
@@ -29,7 +29,7 @@ export function Avatar({ value, name, size = 40, className = "" }: { value?: str
   }
   if (value?.startsWith("rozi:") && (ROZI_MOODS as readonly string[]).includes(value.slice(5))) {
     // eslint-disable-next-line @next/next/no-img-element -- static Rozi picture
-    return <img src={`/rozi/${value.slice(5)}.webp`} alt="" width={size} height={size} className={`avatar-img avatar-rozi ${className}`} style={style} />;
+    return <img src={roziPicture(value.slice(5))} alt="" width={size} height={size} className={`avatar-img avatar-rozi ${className}`} style={style} />;
   }
   const color = value?.startsWith("color:") && /^#[0-9a-f]{6}$/i.test(value.slice(6)) ? value.slice(6) : "#ef7d5c";
   return <span className={`avatar-initial ${className}`} style={{ ...style, background: color, ...(color === "#ef7d5c" && { color: "var(--hero-ink)" }) }} aria-hidden="true">{initial}</span>;

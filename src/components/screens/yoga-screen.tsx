@@ -3,10 +3,10 @@
 /* eslint-disable @next/next/no-img-element -- static pose and Rozi pictures, sized by CSS */
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { YogaSuggestionCard } from "@/components/app/yoga-suggestion";
+import { useTodaysYoga } from "@/components/app/yoga-suggestion";
 import { YogaPicture } from "@/components/app/yoga-picture";
 import { GooeySearch } from "@/components/ui/gooey-search";
-import { Bookmark, Clock, Play, ShieldAlert, Sparkles, Trash2, Wind, X } from "lucide-react";
+import { ArrowRight, Bookmark, Clock, Play, ShieldAlert, Sparkles, Trash2, Wind, X } from "lucide-react";
 import { useFitTrack } from "@/components/app/fit-track-provider";
 import { BreathingPlayer, YogaPlayer } from "@/components/app/yoga-player";
 import { SheetGrip } from "@/components/ui/sheet-grip";
@@ -86,9 +86,7 @@ export function YogaScreen() {
 
   return (
     <section className="yoga-page">
-      <ChallengeCard log={yogaLog} today={currentDate} onStart={(item) => { setFlow(safeFlow(item, pregnant)); }} />
-
-      <YogaSuggestionCard />
+      <TodayHero pregnant={pregnant} onFlow={setFlow} onBreath={setBreath} />
 
       {!safetySeen && <div className="yoga-safety" role="note">
         <ShieldAlert aria-hidden="true" />
@@ -96,35 +94,37 @@ export function YogaScreen() {
         <button type="button" className="icon-button" aria-label="Got it" onClick={() => { setSafetySeen(true); try { window.localStorage.setItem(SAFETY_SEEN_KEY, "1"); } catch { /* shown again next time */ } }}><X aria-hidden="true" /></button>
       </div>}
 
-      <div className="yoga-section-head"><h3>Breathe</h3></div>
-      <div className="yoga-breaths">
-        {BREATH_PATTERNS.map((pattern) => (
-          <button key={pattern.id} type="button" className="panel yoga-breath" onClick={() => { setBreath(pattern); }}>
-            <span className="yoga-breath-icon"><Wind aria-hidden="true" /></span>
-            <span><strong>{pattern.title}</strong><small>{pattern.blurb}</small></span>
-          </button>
-        ))}
-      </div>
-
       <div className="yoga-section-head">
         <h3>Flows</h3>
         <div className="segmented yoga-time" role="radiogroup" aria-label="Flow length">
           {TIME_FILTERS.map((value) => <button key={value} type="button" role="radio" aria-checked={minutes === value} className={minutes === value ? "selected" : ""} onClick={() => setMinutes(value)}>{value ? `${value} min` : "All"}</button>)}
         </div>
       </div>
-      <div className="yoga-flows">
+      {/* Picture cards you swipe sideways (Phase 4, approved sample 4B). The key puts a new filter back at its first card. */}
+      <div className="yoga-shelf" key={minutes}>
         {flows.map((item) => (
           <button key={item.id} type="button" className="panel yoga-flow" onClick={() => { setFlow(item); }}>
-            <img src={FLOW_ROZI[item.goal]} alt="" width={84} height={84} />
+            <img src={FLOW_ROZI[item.goal]} alt="" width={216} height={168} />
             <span className="yoga-flow-text">
               <small>{GOAL_LABELS[item.goal]}</small>
               <strong>{item.title}</strong>
-              <span>{item.blurb}</span>
               <em><Clock aria-hidden="true" /> {flowMinutes(item)} min · {item.steps.length} poses</em>
             </span>
           </button>
         ))}
         {!flows.length && <p className="yoga-empty">No flow that long yet. Try another time.</p>}
+      </div>
+
+      <ChallengeCard log={yogaLog} today={currentDate} onStart={(item) => { setFlow(safeFlow(item, pregnant)); }} />
+
+      <div className="yoga-section-head"><h3>Breathe</h3></div>
+      <div className="yoga-breaths">
+        {BREATH_PATTERNS.map((pattern) => (
+          <button key={pattern.id} type="button" className="panel yoga-breath" onClick={() => { setBreath(pattern); }}>
+            <span className="yoga-breath-icon"><Wind aria-hidden="true" /></span>
+            <strong>{pattern.title}</strong>
+          </button>
+        ))}
       </div>
 
       {myFlows.length > 0 && <>
@@ -205,7 +205,27 @@ export function YogaScreen() {
   );
 }
 
-/** A pose's page, as a sheet: big picture, how to do it, what to feel, breath, easier version and cautions. */
+/** Today's yoga: the page's one main button. Done for today shows a well-done and a quiet button for one more. */
+function TodayHero({ pregnant, onFlow, onBreath }: { pregnant: boolean; onFlow: (flow: YogaFlow) => void; onBreath: (pattern: BreathPattern) => void }) {
+  const { ready, done, pick, flow, breath } = useTodaysYoga();
+  const today = safeFlow(flow, pregnant);
+  const length = `${flowMinutes(today)} min`;
+  return (
+    <section className={`yoga-hero ${ready ? "" : "is-waiting"}`} aria-labelledby="yoga-hero-title" aria-busy={!ready}>
+      <div>
+        <small>{done ? "Yoga done today" : "Today’s yoga"}</small>
+        <h2 id="yoga-hero-title">{done ? "Lovely work" : breath ? breath.title : today.title}</h2>
+        <p>{done ? "Rest, or try one more." : breath ? "About 2 minutes" : `${length} · ${today.steps.length} poses`}</p>
+      </div>
+      <img src={done || !breath ? "/rozi/yoga-done.webp" : "/rozi/yoga-breathe-in.webp"} alt="" width={138} height={138} />
+      {!done && pick && <p className="yoga-hero-why">{pick.reason}</p>}
+      <button type="button" className={`button ${done ? "button-subtle" : "button-primary live-next"}`} disabled={!ready} onClick={() => breath ? onBreath(breath) : onFlow(today)}>
+        <span>{breath ? "Start breathing" : done ? `${today.title} · ${length}` : `Start · ${length}`}</span><i aria-hidden="true"><ArrowRight /></i>
+      </button>
+    </section>
+  );
+}
+
 /**
  * 30-day beginner challenge (Phase 3, 2026-11-30): one flow a day, 5 → 15 minutes, beginner poses only. Each day opens
  * the day after the last one was finished; finishing all 30 earns the "30-day challenge" badge.
@@ -213,22 +233,21 @@ export function YogaScreen() {
 function ChallengeCard({ log, today, onStart }: { log: Parameters<typeof challengeProgress>[0]; today: string; onStart: (flow: YogaFlow) => void }) {
   const progress = challengeProgress(log, today);
   const next = progress.next ? challengeFlow(progress.next) : undefined;
+  const count = progress.done ? `${progress.done} of ${CHALLENGE_DAYS} done · ` : "";
   return (
     <section className="panel yoga-challenge" aria-labelledby="yoga-challenge-title">
-      <img src={progress.finished ? "/rozi/yoga-done.webp" : "/rozi/yoga-challenge.webp"} alt="" width={96} height={96} />
+      <img src={progress.finished ? "/rozi/yoga-done.webp" : "/rozi/yoga-challenge.webp"} alt="" width={60} height={60} />
       <div className="yoga-challenge-copy">
-        <span className="yoga-eyebrow">30-day beginner challenge</span>
-        <h3 id="yoga-challenge-title">{progress.finished ? "You did all 30 days!" : progress.done ? `Day ${progress.done} of ${CHALLENGE_DAYS} done` : "A little yoga every day"}</h3>
-        <p>{progress.finished ? "The badge is yours. Keep going with any flow you like." : next ? `Next: ${next.title} · ${flowMinutes(next)} min` : ""}</p>
+        <h3 id="yoga-challenge-title">30-day challenge</h3>
+        <p>{!next ? "You did all 30 days! The badge is yours." : progress.unlocked ? `${count || "Next: "}${next.title} · ${flowMinutes(next)} min` : `${count}Day ${progress.next} opens tomorrow`}</p>
         <div className="yoga-challenge-bar" role="progressbar" aria-label="Challenge progress" aria-valuemin={0} aria-valuemax={CHALLENGE_DAYS} aria-valuenow={progress.done}><span style={{ width: `${(progress.done / CHALLENGE_DAYS) * 100}%` }} /></div>
       </div>
-      {next && (progress.unlocked
-        ? <button type="button" className="button button-primary yoga-challenge-cta" onClick={() => onStart(next)}><Play aria-hidden="true" /> {progress.done ? `Start day ${progress.next}` : "Start day 1"}</button>
-        : <p className="yoga-challenge-wait">Day {progress.next} opens tomorrow. One day at a time.</p>)}
+      {next && progress.unlocked && <button type="button" className="yoga-challenge-cta" aria-label={`Start day ${progress.next}`} onClick={() => onStart(next)}>Start</button>}
     </section>
   );
 }
 
+/** A pose's page, as a sheet: big picture, how to do it, what to feel, breath, easier version and cautions. */
 function PoseSheet({ pose, body, onClose }: { pose: YogaPose; body: "f" | "m"; onClose: () => void }) {
   const video = poseVideo(pose);
   const [scrolled, setScrolled] = useState(false);

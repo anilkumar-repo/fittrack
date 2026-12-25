@@ -4,7 +4,7 @@ import test from "node:test";
 
 // Design guard (docs/DESIGN.md §9): app/globals.css may only use the design tokens for font sizes and radii, and its raw
 // colours may only go down. Lower RAW_COLOUR_CEILING whenever a phase moves colours onto tokens; never raise it.
-const RAW_COLOUR_CEILING = 448;
+const RAW_COLOUR_CEILING = 403;
 /** Display words (the giant "Day 1") are the only sizes outside the type scale. */
 const DISPLAY_SIZES = new Set([54, 60, 64, 72]);
 
@@ -33,7 +33,8 @@ test("every token the CSS reads is defined", () => {
   const defined = new Set([...css.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((match) => match[1]));
   const used = new Set([...css.matchAll(/var\((--[a-z0-9-]+)\s*\)/g)].map((match) => match[1]));
   // Set per element from components (style={{ "--fill": … }}), so they have no definition in the CSS.
-  const setInline = new Set(["--fill", "--i", "--toast-time"]);
+  // The --font-* names come from next/font in app/layout.tsx.
+  const setInline = new Set(["--fill", "--i", "--toast-time", "--font-figtree", "--font-figtree-ext", "--font-hand"]);
   const missing = [...used].filter((name) => !defined.has(name) && !setInline.has(name)).sort();
   assert.deepEqual(missing, [], "a var() without fallback must point at a defined token");
 });

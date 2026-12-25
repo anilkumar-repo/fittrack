@@ -10,7 +10,8 @@ import { getDemoVideoLink } from "@/lib/exercise-media";
 import { Card } from "@/components/ui/card";
 import { ListRow } from "@/components/ui/list-row";
 import { ExerciseGuideModal, toGuideExercise } from "@/components/app/exercise-guide-modal";
-import { MuscleThumb } from "@/components/app/muscle-thumb";
+import { growPicture } from "@/components/app/grow-picture";
+import { ExerciseThumb } from "@/components/app/exercise-thumb";
 import { useFitTrack } from "@/components/app/fit-track-provider";
 import { DEFAULT_CHECK_IN, useWorkoutDay } from "@/components/app/use-workout-day";
 import { Rozi } from "@/components/app/rozi";
@@ -126,10 +127,10 @@ export function LibraryScreen() {
             <li key={exercise.id} className="library-row">
               {/* A–Z list, option C (2026-12-01): the row opens the exercise; the ▶ beside it opens the video directly,
                   and the equipment line is a small badge. */}
-              <button className="exercise-row" onClick={() => setGuideExercise(toGuideExercise(exercise))}>
-                <span className="exercise-thumb"><MuscleThumb exercise={exercise} /></span>
+              <button className="exercise-row" onClick={(event) => growPicture(event.currentTarget, () => setGuideExercise(toGuideExercise(exercise)))}>
+                <ExerciseThumb exercise={exercise} />
                 <span className="exercise-text"><strong>{exercise.name}</strong><small>{exercise.targetMuscles.slice(0, searching ? 3 : 2).join(" · ")}</small>
-                  <span className={`library-badge ${equipmentReady ? "ok" : "warn"}`}>{equipmentReady ? (exercise.requiredEquipment?.length ? "You have it" : "No gear") : `Needs ${exercise.equipment.toLowerCase()}`}</span></span>
+                  <span className={`library-badge ${equipmentReady ? "ok" : "needs"}`}>{equipmentReady ? (exercise.requiredEquipment?.length ? "You have it" : "No gear") : `Needs ${exercise.equipment.toLowerCase()}`}</span></span>
               </button>
               <a className="library-play" href={getDemoVideoLink(exercise).url} target="_blank" rel="noopener noreferrer" aria-label={`Watch a video of ${exercise.name}`}><Play aria-hidden="true" /></a>
             </li>

@@ -128,6 +128,21 @@ test("substitution performance and records are attributed to the logged substitu
   assert.equal(calculatePersonalRecords([session("2026-10-27", "completed", [log])])[0].exerciseName, "Chair squat");
 });
 
+test("a substituted workout keeps the planned move's own history, before and after it", () => {
+  const plan = generateWorkout({ date: "2026-10-27", profile, sessions: [] }) as WorkoutPlan;
+  const id = plan.exercises[0].id;
+  const swapped = (load: number) => ({ ...exerciseLog(id, [10], [load]), substitutionName: "Chair squat" });
+  const sessions = [
+    session("2026-10-13", "completed", [exerciseLog(id, [10], [20])]),
+    session("2026-10-15", "completed", [swapped(80)]),
+    session("2026-10-17", "completed", [exerciseLog(id, [10], [25])]),
+    session("2026-10-20", "completed", [swapped(85)]),
+  ];
+  const dates = Object.fromEntries(buildExercisePerformance(sessions).map((item) => [item.exerciseId, item.records.map((record) => record.date)]));
+  assert.deepEqual(dates, { [id]: ["2026-10-13", "2026-10-17"], "substitution:chair squat": ["2026-10-15", "2026-10-20"] });
+  assert.deepEqual(calculatePersonalRecords(sessions).map((record) => [record.exerciseId, record.loadKg]), [["substitution:chair squat", 85], [id, 25]]);
+});
+
 test("recovery summaries use only recorded check-ins and feedback in the inclusive range", () => {
   const inRange = session("2026-10-27", "completed", [], { checkIn: { ...checkIn, energy: 5, soreness: 3, pain: true }, review: { effort: 6, mood: "same", energyAfter: 2, discomfort: true, discomfortNote: "", note: "" } });
   const inRange2 = session("2026-09-30", "completed", [], { checkIn: { ...checkIn, energy: 3, soreness: 1 }, review: undefined });

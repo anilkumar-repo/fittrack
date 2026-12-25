@@ -37,7 +37,7 @@ export function NudgeBanner() {
     <aside className="nudge-banner" role="status">
       <Rozi mood="cheer" size={56} />
       <div><strong>{who} nudged you!</strong><span>{nudges[0].message || "Time to train!"}</span></div>
-      <Link className="button button-primary small" href="/today">Let’s go</Link>
+      <Link className="button button-subtle small" href="/today">Let’s go</Link>
       <button type="button" className="text-button" onClick={() => {
         const ids = nudges.map((nudge) => nudge.id);
         setNudges([]);

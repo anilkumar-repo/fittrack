@@ -7,12 +7,12 @@ import { DeadliftLocked } from "./deadlift-setting";
 import { getExerciseDefinition } from "@/lib/templates";
 import type { ExerciseDefinition, WorkoutPlan, WorkoutSession } from "@/lib/types";
 import { useCallback, useEffect, useState } from "react";
-import { Clock, Dumbbell, Play, Repeat, ShieldCheck, TriangleAlert, X } from "lucide-react";
+import { Clock, Dumbbell, ExternalLink, Play, Repeat, ShieldCheck, X } from "lucide-react";
 import { exerciseVideo, getDemoVideoLink } from "@/lib/exercise-media";
 import { REGION_LABELS, regionsForExercises } from "@/lib/figure";
 import { TurnableFigure } from "./turnable-figure";
 import { ExerciseLeaderboard } from "./exercise-leaderboard";
-import { MuscleThumb } from "./muscle-thumb";
+import { ExerciseThumb } from "./exercise-thumb";
 import { useFitTrack } from "./fit-track-provider";
 import { SheetGrip } from "@/components/ui/sheet-grip";
 import { useExerciseSwap } from "./swap-sheet";
@@ -107,8 +107,8 @@ export function ExerciseGuideModal({ exercise, workout, onOpen, onClose }: Exerc
           <li><Repeat aria-hidden="true" />{exercise.sets} sets</li>
           <li>{/^\d{1,3}(–\d{1,3})?$/.test(exercise.reps) ? `${exercise.reps} reps` : exercise.reps}</li>
           {exercise.restSeconds ? <li><Clock aria-hidden="true" />{exercise.restSeconds}s rest</li> : null}
-          <li className={`guide-chip-gear ${ready ? "ok" : "warn"}`}>
-            {ready ? <Dumbbell aria-hidden="true" /> : <TriangleAlert aria-hidden="true" />}
+          <li className={`guide-chip-gear ${ready ? "ok" : ""}`}>
+            <Dumbbell aria-hidden="true" />
             <span>{exercise.equipment}<span className="guide-chip-status">{!exercise.requiredEquipment?.length ? "" : ready ? " · you have it" : restricted ? "" : " · not in your equipment"}</span></span>
           </li>
         </ul>
@@ -142,7 +142,9 @@ export function ExerciseGuideModal({ exercise, workout, onOpen, onClose }: Exerc
           </div>
 
           <div className="guide-video">
-            <small>{demoVideo.curated ? "The ▶ video button opens the video your trainer chose, in a new tab." : "The ▶ video button opens a YouTube search in a new tab. Those videos aren’t reviewed by your trainer; the steps below come first."}</small>
+            {showVideo
+              ? <a href={demoVideo.url} target="_blank" rel="noopener noreferrer"><ExternalLink aria-hidden="true" />{demoVideo.curated ? "Your trainer’s video" : "More videos on YouTube"}</a>
+              : <small>{demoVideo.curated ? "The ▶ video button opens the video your trainer chose, in a new tab." : "The ▶ video button opens a YouTube search in a new tab. Those videos aren’t reviewed by your trainer; the steps below come first."}</small>}
           </div>
 
           {exercise.selectionReason && <p className="guide-note">{exercise.selectionReason}</p>}
@@ -157,7 +159,7 @@ export function ExerciseGuideModal({ exercise, workout, onOpen, onClose }: Exerc
             <p className="guide-sub">Movements that fit your equipment and work the same area.</p>
             <div className="guide-alternatives">{alternatives.map((alternative) => (
               <article key={alternative.id} className="guide-alternative">
-                <span className="exercise-thumb"><MuscleThumb exercise={alternative} /></span>
+                <ExerciseThumb exercise={alternative} />
                 <div><strong>{alternative.name}</strong><small>{alternative.equipment} · {alternative.sets} × {alternative.reps}</small></div>
                 {inPlannedSession
                   ? <button type="button" className="button button-subtle" onClick={() => applyAlternative(alternative.id)}>Use instead</button>
@@ -167,7 +169,7 @@ export function ExerciseGuideModal({ exercise, workout, onOpen, onClose }: Exerc
           </>}
           {inCurrentWorkout && todaySession?.status === "in_progress" && <p className="guide-sub">This workout has started, so the plan stays as it is. If you swap a movement, note it under “Notes, form, and why this exercise”.</p>}
         </>}
-        {!restricted && <div className="guide-video-fab">
+        {!restricted && !showVideo && <div className="guide-video-fab">
           <a className="button button-primary" href={demoVideo.url} target="_blank" rel="noopener noreferrer" aria-label={`Watch a video of ${exercise.name}`}>
             <Play aria-hidden="true" /><span>Watch video</span>
           </a>

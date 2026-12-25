@@ -1,5 +1,5 @@
 import { formatAmount, formatAmounts, formatDistance } from "./tracking.ts";
-import type { TrackingUnit, WorkoutSession } from "./types";
+import type { ExerciseLog, TrackingUnit, WorkoutSession } from "./types";
 
 export type WeightUnit = "kg" | "lb";
 
@@ -59,6 +59,26 @@ export function describeLastPerformance(last: LastPerformance, unit: WeightUnit,
 export function lastLoadKg(last: LastPerformance | null): number | null {
   const loads = (last?.sets ?? []).map((set) => set.loadKg).filter((load): load is number => load !== null && load > 0);
   return loads.length ? loads[loads.length - 1] : null;
+}
+
+/** What a set saves if it is finished now: the typed numbers, else the planned reps and last time's weight (never for a warm-up). */
+export function setToSave(log: ExerciseLog, index: number, last: LastPerformance | null, showLoad: boolean): { actualReps: number | null; loadKg: number | null } {
+  const set = log.sets[index];
+  const lastLoad = showLoad && set.kind !== "warmup" ? last?.sets[index]?.loadKg ?? lastLoadKg(last) : null;
+  return { actualReps: set.actualReps ?? set.plannedReps ?? log.plannedReps, loadKg: set.loadKg ?? lastLoad };
+}
+
+/** One set in words: "30 kg × 8", "8 reps", "30 sec", "25 min · 5 km". */
+export function describeSet(set: { reps: number | null; loadKg: number | null; distanceKm?: number | null }, unit: WeightUnit, counted: TrackingUnit = "reps"): string {
+  const amount = set.reps === null ? "—" : formatAmount(set.reps, counted);
+  const text = set.loadKg ? `${formatWeight(set.loadKg, unit)} × ${counted === "reps" && set.reps !== null ? set.reps : amount}` : amount;
+  return set.distanceKm ? `${text} · ${formatDistance(set.distanceKm)}` : text;
+}
+
+/** One tap of − or + on a set's number: from the number shown, kept inside its limits. */
+export function stepValue(shown: number | null, change: number, min: number, max: number, whole = false): number {
+  const next = Math.min(max, Math.max(min, (shown ?? 0) + change));
+  return whole ? Math.round(next) : Math.round(next * 100) / 100;
 }
 
 export function formatCountdown(totalSeconds: number): string {

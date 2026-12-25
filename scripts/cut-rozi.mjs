@@ -3,6 +3,7 @@
  * one on a white background has the white removed.
  * Only white connected to the picture edge is removed; fur edges fade softly instead of keeping a white halo.
  * Usage: node scripts/cut-rozi.mjs design/rozi-incoming/mobility-source.webp mobility
+ * A redrawn picture goes to public/rozi/v2 (name it v2/trophy) and into FINAL_LOOK in src/lib/rozi.ts: phones cache the old file.
  */
 import sharp from "sharp";
 
