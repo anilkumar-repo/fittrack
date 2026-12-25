@@ -96,6 +96,9 @@ interface FitTrackContextValue {
   /** A level change made by itself today (shown once as a Rozi pop-up). */
   levelChange: LevelChange | null;
   dismissLevelChange: () => void;
+  /** A finished workout is celebrating (or about to): a level change waits for it. */
+  celebrating: boolean;
+  setCelebrating: (on: boolean) => void;
 }
 
 const FitTrackContext = createContext<FitTrackContextValue | null>(null);
@@ -498,6 +501,7 @@ export function FitTrackProvider({ children }: { children: React.ReactNode }) {
   // Levels move by themselves: up after steady, pain-free training; down one after a 6-week break.
   const [levelChange, setLevelChange] = useState<LevelChange | null>(null);
   const dismissLevelChange = useCallback(() => setLevelChange(null), []);
+  const [celebrating, setCelebrating] = useState(false);
   useEffect(() => {
     if (!ready || accountLoading || !state.onboarded) return;
     const change = checkLevelChange(state.profile, recordedSessions, currentDate);
@@ -588,8 +592,8 @@ export function FitTrackProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<FitTrackContextValue>(() => ({
     state, getState, updateState, ready, isDemo: state.mode === "demo", accountLoading, authChecked, browserClient, currentDate,
     trainerRuleSettings, planningProfile, recordedSessions, notice, setNotice, saveError, savingSession,
-    retryPendingSessions, upsertSession, recordMissedDays, updateProfile, completeOnboarding, stageOnboarding, signOut, deleteAccount, refreshTrainerClients, weightUnit, setWeightUnit, theme, setTheme, figure, setFigure, levelChange, dismissLevelChange, yogaDays, yogaLog, recordYoga,
-  }), [yogaDays, yogaLog, recordYoga, levelChange, dismissLevelChange, stageOnboarding, recordMissedDays, state, getState, updateState, ready, accountLoading, authChecked, browserClient, currentDate, trainerRuleSettings, planningProfile,
+    retryPendingSessions, upsertSession, recordMissedDays, updateProfile, completeOnboarding, stageOnboarding, signOut, deleteAccount, refreshTrainerClients, weightUnit, setWeightUnit, theme, setTheme, figure, setFigure, celebrating, setCelebrating, levelChange, dismissLevelChange, yogaDays, yogaLog, recordYoga,
+  }), [yogaDays, yogaLog, recordYoga, levelChange, dismissLevelChange, celebrating, stageOnboarding, recordMissedDays, state, getState, updateState, ready, accountLoading, authChecked, browserClient, currentDate, trainerRuleSettings, planningProfile,
     recordedSessions, notice, saveError, savingSession, retryPendingSessions, upsertSession, updateProfile, completeOnboarding, signOut, deleteAccount, refreshTrainerClients, weightUnit, setWeightUnit, theme, setTheme, figure, setFigure]);
 
   return <FitTrackContext.Provider value={value}>{children}</FitTrackContext.Provider>;

@@ -62,6 +62,7 @@ test("recap: new bests, compared with last time, and stalled lifts in this worko
   assert.equal(recap.volumeKg, 725);
   assert.equal(recap.records.length, 1);
   assert.match(recap.records[0], /72\.5 kg, your heaviest yet/);
+  assert.deepEqual(recap.bests.map((item) => [item.beforeKg, item.nowKg]), [[70, 72.5]]);
   assert.equal(recap.compared[0].change, "up");
   assert.match(recap.headline, /^New best/);
   assert.equal(workoutRecap(sessions, "2026-11-12", profile), null, "nothing logged that day");

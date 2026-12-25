@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ArrowUp, Check, Menu, Smartphone, Sparkles, Flag } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUp, CalendarDays, Check, ChevronRight, Dumbbell, Flag, Menu, PersonStanding, Smartphone, Sparkles, TrendingUp } from "lucide-react";
 import { sessionForDate, useFitTrack } from "@/components/app/fit-track-provider";
 import { useKeyboardFit } from "@/components/app/use-keyboard-fit";
 import { DEFAULT_CHECK_IN, useWorkoutDay } from "@/components/app/use-workout-day";
@@ -25,6 +25,7 @@ import { swapCard, type RoziCard } from "@/lib/rozi-ai/cards";
 import { exerciseAsked, exerciseCard } from "@/lib/rozi-ai/exercise-lookup";
 import { swapSuggestion, SWAP_BLOCK_TEXT } from "@/lib/exercise-swap";
 import { askRoziAi, readRoziAiChoice, ROZI_AI_CHOICE_EVENT, saveRoziAiChoice, type RoziAiChoice } from "@/lib/rozi-ai/client";
+import { LivingRozi } from "@/components/app/rozi";
 import { RoziCards } from "@/components/app/rozi-cards";
 import { RoziHistorySheet } from "@/components/app/rozi-history-sheet";
 import { RoziActionsContext, type RoziMoodState } from "@/components/app/rozi-action-card";
@@ -47,6 +48,14 @@ interface Message {
   source?: "ai" | "phone";
 }
 
+/** The four questions with a row of their own on the first screen; the rest stay as chips. */
+const STARTERS = [
+  { question: SUGGESTED_QUESTIONS[0], Icon: Dumbbell, tint: "" },
+  { question: SUGGESTED_QUESTIONS[4], Icon: TrendingUp, tint: "teal" },
+  { question: SUGGESTED_QUESTIONS[5], Icon: PersonStanding, tint: "gold" },
+  { question: SUGGESTED_QUESTIONS[6], Icon: CalendarDays, tint: "blue" },
+];
+
 /** One face and one line for what Rozi is doing (approved preview 7). */
 const MOODS: Record<RoziMoodState, { face: string; line: string }> = {
   ready: { face: "happy", line: "Ready to help" },
@@ -64,6 +73,10 @@ const PAIN = /\b(pain\w*|hurt\w*|injur\w*|ach(e|es|ing)|dizzy)\b/i;
 
 /** The conversation that is open, for this visit only. */
 const OPEN_CHAT_KEY = "rozfit-rozi-open-chat";
+
+function openChatId(): string | null {
+  try { return window.sessionStorage.getItem(OPEN_CHAT_KEY); } catch { return null; /* storage blocked */ }
+}
 
 /** A saved message as the chat shows it. */
 function storedMessage(item: RoziStoredMessage): Message {
@@ -87,6 +100,8 @@ export function RoziChatScreen() {
   // Rozi AI chat history (stage 6): the conversation this chat is saved to, and the history sheet.
   const [conversationId, setConversationId] = useState<string | null>(null);
   const asked = useRef(false);
+  // Coming back to an open chat: its messages are on their way, so the first screen must not flash by.
+  const [restoring, setRestoring] = useState(() => typeof window !== "undefined" && openChatId() !== null);
   const [showHistory, setShowHistory] = useState(false);
   const [reporting, setReporting] = useState<{ question: string; answer: string } | null>(null);
   const [draft, setDraft] = useState("");
@@ -99,7 +114,7 @@ export function RoziChatScreen() {
   const atEnd = useRef(true);
   const toEnd = () => {
     const box = log.current;
-    if (!box) return;
+    if (!box || box.querySelector(".chat-start")) return; // the first screen is read from the top
     if (box.scrollHeight > box.clientHeight + 1) box.scrollTop = box.scrollHeight;
     else box.lastElementChild?.scrollIntoView({ block: "end" }); // computers: the page scrolls, not the messages
   };
@@ -130,15 +145,14 @@ export function RoziChatScreen() {
   // else signed in) the database returns nothing and the chat simply starts fresh. A question already asked wins.
   useEffect(() => {
     if (!aiOn || !browserClient) return;
-    let id: string | null = null;
-    try { id = window.sessionStorage.getItem(OPEN_CHAT_KEY); } catch { /* storage blocked */ }
+    const id = openChatId();
     if (!id) return;
     let cancelled = false;
     void loadConversation(browserClient, id).then((stored) => {
       if (cancelled || !stored || asked.current) return;
       setConversationId(stored.id);
       setMessages((current) => (current.length > 1 ? current : [...current, ...stored.messages.map(storedMessage)]));
-    }).catch(() => undefined);
+    }).catch(() => undefined).finally(() => { if (!cancelled) setRestoring(false); });
     return () => { cancelled = true; };
   }, [aiOn, browserClient]);
 
@@ -202,7 +216,7 @@ export function RoziChatScreen() {
         const last = completed.at(-1);
         if (!last) return { from: "rozi", text: "You haven’t finished a workout yet. Your first one starts your streak!", link: { href: "/today", label: "Go to Train" } };
         const sets = last.exerciseLogs.reduce((sum, log) => sum + log.sets.filter((set) => set.completed).length, 0);
-        return { from: "rozi", text: `Your last workout was ${last.plan.title} on ${dateLabel(last.date)}: ${sets} sets done across ${last.exerciseLogs.length} moves.`, link: { href: `/today?date=${last.date}`, label: "Open it" } };
+        return { from: "rozi", text: `Your last workout was ${last.plan.title} on ${dateLabel(last.date)}: ${sets} ${sets === 1 ? "set" : "sets"} done.`, link: { href: `/today?date=${last.date}`, label: "Open it" } };
       }
       case "WEEKLY_WORKOUT_COUNT": {
         const week = weekDates(currentDate);
@@ -349,6 +363,9 @@ export function RoziChatScreen() {
       : { ok: false, unsure: true, note: "It’s on this phone, but not saved to your account yet. RozFit keeps trying.", href: "/today", link: "Open today’s workout" };
   }
 
+  /** Nothing asked yet: Rozi with a speech bubble and four questions (the owner's pick 3B, 2026-12-25). */
+  const fresh = messages.length === 1 && !thinking && !(restoring && canUseAi && (!choiceRead || aiOn));
+
   return (
     <RoziActionsContext.Provider value={actionsContext}>
     <section className="rozi-chat">
@@ -366,7 +383,16 @@ export function RoziChatScreen() {
         onScroll={(event) => { const box = event.currentTarget; atEnd.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80; }}
         onTouchStart={(event) => { touchY.current = event.touches[0].clientY; }}
         onTouchMove={(event) => { if (event.touches[0].clientY - touchY.current > 40 && document.activeElement instanceof HTMLInputElement) document.activeElement.blur(); }}>
-        {messages.map((message, index) => (
+        {fresh && <div className="chat-start">
+          <div className="chat-start-say">
+            <LivingRozi picture="/rozi/point.webp" size={138} />
+            <div><h2>{greeting.title}</h2><p>{greeting.text}</p></div>
+          </div>
+          <div className="chat-start-rows" role="group" aria-label="Questions to start with">
+            {STARTERS.map(({ question, Icon, tint }) => <button key={question} type="button" onClick={() => ask(question)}><i className={tint} aria-hidden="true"><Icon /></i><strong>{question}</strong><ChevronRight aria-hidden="true" /></button>)}
+          </div>
+        </div>}
+        {!fresh && messages.map((message, index) => (
           <div key={index} className={`chat-row ${message.from}`}>
             {Boolean(message.checked?.length) && <ul className="chat-checked">{message.checked!.map((label) => <li key={label}><i><Check aria-hidden="true" /></i>Checked {label}</li>)}</ul>}
             <div className="chat-bubble">
@@ -402,7 +428,7 @@ export function RoziChatScreen() {
       {showHistory && browserClient && <RoziHistorySheet client={browserClient} today={currentDate} currentId={conversationId}
         onOpen={(id) => void openConversation(id)} onDeleted={(id) => { if (id === null || id === conversationId) newChat(); }} onNew={() => { newChat(); setShowHistory(false); }} onClose={() => setShowHistory(false)} />}
       <div className="chat-foot">
-        {messages.length === 1 && <div className="chat-suggestions" role="group" aria-label="Suggested questions">{SUGGESTED_QUESTIONS.map((question) => <button key={question} type="button" className="chip" onClick={() => ask(question)}>{question}</button>)}</div>}
+        {fresh && <div className="chat-suggestions" role="group" aria-label="More questions">{SUGGESTED_QUESTIONS.filter((question) => !STARTERS.some((item) => item.question === question)).map((question) => <button key={question} type="button" className="chip" onClick={() => ask(question)}>{question}</button>)}</div>}
         <form className="chat-input" onSubmit={(event) => { event.preventDefault(); ask(draft); }}>
           <input value={draft} maxLength={MAX_MESSAGE_LENGTH} onChange={(event) => setDraft(event.target.value)} placeholder="Ask Rozi…" aria-label="Ask Rozi" />
           <button type="submit" className="icon-button" aria-label="Send" disabled={!draft.trim()}><ArrowUp aria-hidden="true" /></button>

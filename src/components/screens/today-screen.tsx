@@ -1,7 +1,7 @@
 "use client";
 
 import { WarmUpCard, warmUpHref } from "@/components/app/mobility-suggestion";
-import { clearWorkoutNotification, notifyWorkoutStarted, updateWorkoutNotification, workoutStartedAt } from "@/lib/session-notify";
+import { clearWorkoutNotification, minutesSince, notifyWorkoutStarted, updateWorkoutNotification, workoutStartedAt } from "@/lib/session-notify";
 import { notifyBuddies } from "@/lib/buddies-repository";
 import { levelTitle } from "@/lib/levels";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -10,15 +10,20 @@ import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, Play, RefreshC
 import { Chip } from "@/components/ui/chip";
 import Link from "next/link";
 import { ShareWorkoutSheet } from "./chats-screen";
-import { Rozi, RoziEnergy } from "@/components/app/rozi";
+import { Rozi, RoziEffort } from "@/components/app/rozi";
+import { SharePictureSheet } from "@/components/app/share-picture-sheet";
 import { WorkoutCelebration } from "@/components/app/workout-celebration";
 import { WorkoutDone } from "@/components/app/workout-done";
+import { CheckInSheet } from "@/components/app/check-in-sheet";
 import { SkipTodaySheet } from "@/components/app/skip-today-sheet";
 import { canLogLate, lateLogSession, missedReasonLabel, skipStreakNote } from "@/lib/missed-days";
+import { ExerciseThumb } from "@/components/app/exercise-thumb";
 import { MuscleThumb } from "@/components/app/muscle-thumb";
 import { ExerciseGuideModal, toGuideExercise } from "@/components/app/exercise-guide-modal";
+import { growPicture } from "@/components/app/grow-picture";
 import { haptic } from "@/lib/haptics";
 import { PageTop } from "@/components/ui/page-top";
+import { Scale } from "@/components/ui/scale";
 import { WorkoutTime } from "@/components/app/workout-time";
 import { exerciseVideo } from "@/lib/exercise-media";
 import { ExerciseLogCard } from "@/components/app/exercise-log-card";
@@ -26,20 +31,22 @@ import { RestTimer } from "@/components/app/rest-timer";
 import { SwapSheet, useExerciseSwap } from "@/components/app/swap-sheet";
 import { REGION_LABELS, regionsForExercises } from "@/lib/figure";
 import { calculateStreak, roziMoment, winsForWorkout } from "@/lib/rozi";
-import { lastPerformance } from "@/lib/logging";
+import { describeSet, lastPerformance, setToSave } from "@/lib/logging";
+import { setName } from "@/lib/pro-tracking";
+import { trackingOf, usesLoad } from "@/lib/tracking";
 import { explainWorkout, trainSay } from "@/lib/insights";
 import { sessionForDate, useFitTrack } from "@/components/app/fit-track-provider";
-import { DEFAULT_CHECK_IN, emptyCheckIn, useWorkoutDay } from "@/components/app/use-workout-day";
+import { emptyCheckIn, useWorkoutDay } from "@/components/app/use-workout-day";
 import { dateLabel, describeNextDay, isIsoDate, nextTrainingDate, shortDate, todayHref, hourIn, weekdayOf } from "@/lib/dates";
 import { generateWorkout, preserveManualExerciseChoices } from "@/lib/planner";
 import { getExerciseDefinition } from "@/lib/templates";
 import { createInitialExerciseLogs } from "@/lib/supabase-repository";
-import type { CheckIn, ExerciseDefinition, ExerciseLog, WorkoutReview, WorkoutSession } from "@/lib/types";
-import { createExerciseLog, createInFlightDeduper, statusForSets, validateCheckIn, validateWorkoutSession } from "@/lib/workout-tracking";
+import type { CheckIn, ExerciseDefinition, ExerciseLog, ReviewDraft, WorkoutSession } from "@/lib/types";
+import { createExerciseLog, createInFlightDeduper, isReviewAnswered, statusForSets, validateCheckIn, validateWorkoutSession } from "@/lib/workout-tracking";
 
 type FlowStep = "preview" | "checkin" | "workout" | "review" | "done";
 
-const emptyReview = (): WorkoutReview => ({ effort: 5, mood: "same", energyAfter: 3, discomfort: false, discomfortNote: "", note: "" });
+const emptyReview = (): ReviewDraft => ({ discomfort: false, discomfortNote: "", note: "" });
 const dedupeWorkoutSubmission = createInFlightDeduper<boolean>();
 
 /** The workout page for today, or for the date in `?date=YYYY-MM-DD`. */
@@ -61,8 +68,8 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
   const [flowStep, setFlowStep] = useState<FlowStep>(startAtReview ? "review" : "preview");
   const [checkIn, setCheckIn] = useState<CheckIn>(emptyCheckIn);
   const [checkInEdited, setCheckInEdited] = useState(false);
-  const [review, setReview] = useState<WorkoutReview>(emptyReview);
-  const reviewRef = useRef(review);
+  const [review, setReview] = useState<ReviewDraft>(emptyReview);
+  const reviewRef = useRef<ReviewDraft>(review);
   const [formError, setFormError] = useState("");
   const [guideExercise, setGuideExercise] = useState<ExerciseDefinition | null>(null);
   /** The exercise being swapped for another (Swap exercise sheet). */
@@ -73,7 +80,7 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
   const isFuture = date > currentDate;
   /** True while a saved session is reopened to correct its entries. */
   const [editing, setEditing] = useState(false);
-  const [sharing, setSharing] = useState(false);
+  const [sharing, setSharing] = useState<"chat" | "picture" | null>(null);
   const [skipping, setSkipping] = useState(false);
   const [rest, setRest] = useState<{ id: number; endsAt: number; total: number; exerciseName: string } | null>(null);
   // Rest timer on/off, remembered on this device.
@@ -85,7 +92,7 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
   // On a phone the logger starts with one exercise on screen at a time.
   const [oneAtATime, setOneAtATime] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 700px)").matches);
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
-  const displayReview = todaySession?.review ?? review;
+  const displayReview: ReviewDraft = todaySession?.review ?? review;
   // Reopening a workout in progress goes back to the sets. The rating screen comes back only when every exercise is
   // done or skipped: a rating is saved as soon as "Finish" is opened, even if the person then went back to log more
   // (2026-12-01 fix: reopening jumped straight to the end).
@@ -99,10 +106,29 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
   }));
   const shownIndex = Math.min(focusIndex ?? firstOpenIndex, Math.max(0, exerciseCount - 1));
   const dismissRest = useCallback(() => setRest(null), []);
+  /** The first set still to do in an exercise, or -1 (all done, or skipped). */
+  const openSetIn = (index: number) => {
+    const log = todaySession?.exerciseLogs.find((item) => item.exerciseId === todaySession.plan.exercises[index]?.id);
+    return !log || log.status === "skipped" ? -1 : log.sets.findIndex((set) => !set.completed);
+  };
+  // "Next": the next exercise with sets to do, then any left out earlier. Correcting a finished workout just goes down the list.
+  const order = Array.from({ length: Math.max(0, exerciseCount - 1) }, (_, step) => (shownIndex + 1 + step) % exerciseCount);
+  const nextIndex = editing ? (shownIndex < exerciseCount - 1 ? shownIndex + 1 : -1) : order.find((index) => openSetIn(index) >= 0) ?? -1;
 
   useEffect(() => { if (todaySession?.review) reviewRef.current = todaySession.review; }, [todaySession?.review]);
-  // Each step of the workout starts at the top of the page.
-  useEffect(() => { window.scrollTo({ top: 0 }); }, [displayFlowStep]);
+  // The energy question is a sheet over Train, so Train stays under it.
+  const onTrain = displayFlowStep === "preview" || displayFlowStep === "checkin";
+  // Each page of the workout starts at the top.
+  const page = onTrain ? "preview" : displayFlowStep;
+  useEffect(() => { window.scrollTo({ top: 0 }); }, [page]);
+  // The main button changes under the finger (Finish set, Skip rest, Next): a second tap within 0.4 s does nothing.
+  const lastTap = useRef(-1000);
+  const tapOk = useCallback(() => {
+    const now = performance.now();
+    if (now - lastTap.current < 400) return false;
+    lastTap.current = now;
+    return true;
+  }, []);
 
   function updateCheckIn(patch: Partial<CheckIn>) {
     setCheckInEdited(true);
@@ -165,13 +191,15 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
     void upsertSession(nextSession, { debounce: true });
   }
 
-  function updateReview(patch: Partial<WorkoutReview>) {
+  function updateReview(patch: Partial<ReviewDraft>) {
     const currentReview = sessionForDate(getState(), date)?.review ?? reviewRef.current;
     const nextReview = { ...currentReview, ...patch };
     reviewRef.current = nextReview;
+    setFormError("");
     setReview(nextReview);
     const session = sessionForDate(getState(), date);
-    if (session?.status === "in_progress" || session?.status === "completed") void upsertSession({ ...session, review: nextReview }, { debounce: true });
+    // Saved once all three ratings are answered: the coach must never read an answer nobody gave.
+    if (isReviewAnswered(nextReview) && (session?.status === "in_progress" || session?.status === "completed")) void upsertSession({ ...session, review: nextReview }, { debounce: true });
   }
 
   function addSet(exerciseId: string) {
@@ -179,8 +207,6 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
   }
 
   function finishLogging() {
-    const session = sessionForDate(getState(), date);
-    if (session) void upsertSession({ ...session, review: session.review ?? reviewRef.current });
     setFormError("");
     setFlowStep("review");
   }
@@ -196,7 +222,11 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
   async function submitCompletedSession(sessionDate: string) {
     const session = sessionForDate(getState(), sessionDate);
     if (!session) return false;
-    const completed = { ...session, status: "completed" as const, review: session.review ?? reviewRef.current, completedAt: session.completedAt ?? new Date().toISOString() };
+    const answers = session.review ?? reviewRef.current;
+    if (!isReviewAnswered(answers)) { setFormError("Answer the three questions above to save your session."); return false; }
+    // Only a workout finished now is timed; editing a finished one keeps its time.
+    const minutes = session.status === "completed" ? null : minutesSince(workoutStartedAt(sessionDate), Date.now());
+    const completed = { ...session, ...(minutes ? { plan: { ...session.plan, actualMinutes: minutes } } : {}), status: "completed" as const, review: answers, completedAt: session.completedAt ?? new Date().toISOString() };
     const errors = validateWorkoutSession(completed);
     if (errors.length) { setFormError(errors.join(" ")); return false; }
     setFormError("");
@@ -216,8 +246,6 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
     });
   }
 
-  // Never hides an answer that changes the plan: "Add more" opens by itself when something in it was already set.
-  const moreCheckIn = checkIn.soreness !== DEFAULT_CHECK_IN.soreness || checkIn.recovery !== DEFAULT_CHECK_IN.recovery || Boolean(checkIn.note);
   const preStart = !todaySession || todaySession.status === "planned";
   // "Start workout" sits in the targets card; once it's scrolled away, a small round one floats at the bottom.
   const [startInView, setStartInView] = useState(true);
@@ -282,6 +310,23 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
     : null;
   const doneStreak = calculateStreak(state.profile, recordedSessions, date, yogaDays).current;
   const whyLines = useMemo(() => (plan ? explainWorkout(plan, date, recordedSessions, state.profile, currentDate) : []), [plan, date, recordedSessions, state.profile, currentDate]);
+  // What the rest page shows: the next set of this exercise, or the first one of the next.
+  const upIndex = openSetIn(shownIndex) >= 0 ? shownIndex : nextIndex;
+  const upNext = (() => {
+    const exercise = todaySession?.plan.exercises[upIndex];
+    const log = todaySession?.exerciseLogs.find((item) => item.exerciseId === exercise?.id);
+    const set = openSetIn(upIndex);
+    if (!exercise || !log || set < 0) return { title: "Finish and review" };
+    const tracking = trackingOf(exercise);
+    const saved = setToSave(log, set, lastPerformance(exercise.id, recordedSessions, date), usesLoad(tracking) && tracking.unit !== "seconds");
+    const still = exerciseVideo(exercise.id, figure)?.poster;
+    return {
+      title: `${setName(log.sets, set)} · ${describeSet({ reps: saved.actualReps, loadKg: saved.loadKg, distanceKm: log.sets[set].distanceKm }, weightUnit, tracking.unit)}`,
+      name: exercise.name,
+      // eslint-disable-next-line @next/next/no-img-element -- small exercise still
+      picture: still ? <img src={still} alt="" width={58} height={58} /> : <MuscleThumb exercise={exercise} />,
+    };
+  })();
   const saveNote = savingSession ? "Saving…" : saveError ? "Saved on this device; sync needs attention" : "Saved as you go";
   // One piece per exercise, filled by its finished sets.
   const timeline = <div className="workout-timeline" role="progressbar" aria-label="Sets completed" aria-valuemin={0} aria-valuemax={setsPlanned} aria-valuenow={Math.min(setsDone, setsPlanned)}>
@@ -306,6 +351,8 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
           </div>
           {timeline}
         </div>}
+        {rest && logging && displayFlowStep === "workout" && <RestTimer key={rest.id} endsAt={rest.endsAt} totalSeconds={rest.total} exerciseName={rest.exerciseName}
+          onAdjust={(seconds) => setRest((current) => current ? { ...current, endsAt: Math.max(Date.now() + 1000, current.endsAt + seconds * 1000), total: Math.max(1, current.total + seconds) } : current)} onDismiss={dismissRest} tapOk={tapOk} next={live ? upNext : undefined} />}
         {workoutMode && !live && todaySession && <div className="workout-bar">
           <Link href="/" className="icon-button" aria-label="Leave the workout (it stays saved, continue any time)"><X aria-hidden="true" /></Link>
           <div className="workout-bar-text">
@@ -315,7 +362,7 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
           </div>
           <button type="button" role="switch" aria-checked={restOn} aria-label="Rest timer" className={`icon-button workout-bar-rest ${restOn ? "on" : ""}`} onClick={toggleRest}><Timer aria-hidden="true" /></button>
         </div>}
-        {!workoutMode && !isDone && !(plan && preStart && displayFlowStep === "preview") && <header className="train-head">
+        {!workoutMode && !isDone && displayFlowStep !== "review" && !(plan && preStart && onTrain) && <header className="train-head">
           <p>{date === currentDate ? "Today" : dateLabel(date)}</p>
           <h2>{plan?.title ?? "Rest day"}</h2>
           {stageLabel && <span className={`stage-chip ${plan?.recoveryWeek ? "light" : ""}`}>{stageLabel}</span>}
@@ -326,12 +373,12 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
           <Rozi mood={hourIn(state.profile.timeZone) >= 21 ? "night" : "rest"} size={150} />
           <h3>Rest is part of getting stronger</h3>
           <p>No workout is planned for this day. Your next session is {describeNextDay(state.profile, date)}.</p>
-          {date === currentDate && <button className="button button-primary" onClick={() => router.push("/today?extra=1")}>Train today anyway <Play aria-hidden="true" /></button>}
+          {date === currentDate && <button className="button button-primary live-next" onClick={() => router.push("/today?extra=1")}><span>Train today anyway</span><i aria-hidden="true"><ArrowRight /></i></button>}
           <button className={`button ${date === currentDate ? "button-subtle" : "button-primary"}`} onClick={openNextWorkout}>See next session <ArrowRight aria-hidden="true" /></button>
           <button type="button" className="text-button" onClick={() => router.push("/routines")}>Or start one of your own routines</button>
         </article>}
 
-        {plan && preStart && displayFlowStep === "preview" && <>
+        {plan && preStart && onTrain && <>
           <div className="train-plan">
             <PageTop back="/" title={date === currentDate ? "Today’s workout" : dateLabel(date)} className="train-top" />
             <div className="train-say"><Rozi mood={recoveryDay ? (checkIn.pain ? "care" : "stretch") : "workout"} size={72} /><p>{trainSay(plan, date, recordedSessions, currentDate, state.profile.displayName.trim().split(/\s+/)[0])}</p></div>
@@ -353,14 +400,14 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
               {plan.exercises.slice(0, 5).map((exercise) => {
                 const still = exerciseVideo(exercise.id, figure)?.poster;
                 // eslint-disable-next-line @next/next/no-img-element -- small exercise still
-                return <button key={exercise.id} type="button" aria-label={`${exercise.name}. Open guide`} onClick={() => setGuideExercise(toGuideExercise(exercise))}>{still ? <img src={still} alt="" width={66} height={66} /> : <MuscleThumb exercise={exercise} />}</button>;
+                return <button key={exercise.id} type="button" aria-label={`${exercise.name}. Open guide`} onClick={(event) => growPicture(event.currentTarget, () => setGuideExercise(toGuideExercise(exercise)))}>{still ? <img src={still} alt="" width={66} height={66} /> : <MuscleThumb exercise={exercise} />}</button>;
               })}
             </div>
             <div className="train-bottom">
               <button type="button" className="train-all" aria-expanded={showMoves} aria-controls="train-moves" onClick={() => setShowMoves(!showMoves)}>{showMoves ? "Hide the moves" : plan.exercises.length === 1 ? "See the move" : `See all ${plan.exercises.length} moves`}</button>
               {isFuture ? <div className="train-cta future-note">
                 <p>This workout is planned for <strong>{dateLabel(date)}</strong>. It opens for logging on that day, so it is saved on the right date.</p>
-                <button className="button button-primary" onClick={() => router.push(state.profile.trainingDays.includes(weekdayOf(currentDate)) ? "/today" : "/today?extra=1")}>Train today instead <Play aria-hidden="true" /></button>
+                <button className="button button-primary live-next" onClick={() => router.push(state.profile.trainingDays.includes(weekdayOf(currentDate)) ? "/today" : "/today?extra=1")}><span>Train today instead</span><i aria-hidden="true"><ArrowRight /></i></button>
               </div> : <>{startButton}{date === currentDate && <button type="button" className="text-button train-skip" onClick={() => setSkipping(true)}>Skip today</button>}</>}
             </div>
           </div>
@@ -378,9 +425,9 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
               const area = regionsForExercises([exercise])[0];
               return (
                 <li key={exercise.id}>
-                  <button className="exercise-row" onClick={() => setGuideExercise(toGuideExercise(exercise))} aria-label={`${exercise.name}, ${exercise.sets} sets of ${exercise.reps}. Open guide`}>
+                  <button className="exercise-row" onClick={(event) => growPicture(event.currentTarget, () => setGuideExercise(toGuideExercise(exercise)))} aria-label={`${exercise.name}, ${exercise.sets} sets of ${exercise.reps}. Open guide`}>
                     <span className="exercise-num">{index + 1}</span>
-                    <span className="exercise-thumb"><MuscleThumb exercise={exercise} /></span>
+                    <ExerciseThumb exercise={exercise} />
                     <span className="exercise-text"><strong>{exercise.name}</strong><small>{exercise.sets} × {exercise.reps}{area ? ` · ${REGION_LABELS[area]}` : ""}</small></span>
                     <ChevronRight aria-hidden="true" />
                   </button>
@@ -404,39 +451,23 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
           {!isFuture && <div className={`train-cta float ${startInView ? "" : "show"}`}><button type="button" className="button button-primary start-cta" aria-label="Start workout" onClick={openCheckIn}><Play aria-hidden="true" /></button></div>}
         </>}
 
-        {plan && preStart && displayFlowStep === "checkin" && <article className="panel flow-card">
-          <div className="flow-head"><button type="button" className="onb-back" aria-label="Back to the workout" onClick={() => setFlowStep("preview")}><ArrowLeft aria-hidden="true" /></button><div><h3>Before you begin</h3><p>One tap so today’s plan fits how you feel.</p></div></div>
-          <RoziEnergy value={checkIn.energy} onChange={(energy) => updateCheckIn({ energy })} />
-          <label className="flow-check"><input type="checkbox" checked={checkIn.pain} onChange={(event) => updateCheckIn({ pain: event.target.checked })} /><span><strong>I have pain or an injury concern</strong><small>Today switches to gentle recovery.</small></span></label>
-          {checkIn.pain && <>
-            <label className="field-label">Where, or what feels uncomfortable?<textarea value={checkIn.discomfort} maxLength={1000} rows={2} placeholder="Optional details" onChange={(event) => updateCheckIn({ discomfort: event.target.value })} /></label>
-            <p className="safety-note" role="note">Stop anything that causes pain. If pain is new, severe, persists, or limits normal activity, see an appropriate health professional.</p>
-          </>}
-          {/* Optional: the defaults (no soreness, partly recovered) are what most people leave. */}
-          <details className="progress-more" ref={(node) => { if (node && moreCheckIn) node.open = true; }}>
-            <summary>Sore or tired? Add more</summary>
-            <Scale label="Any muscle soreness?" low="None" high="Very sore" value={checkIn.soreness} onChange={(soreness) => updateCheckIn({ soreness })} />
-            <Scale label="How recovered do you feel?" low="Not at all" high="Fully" value={checkIn.recovery} onChange={(recovery) => updateCheckIn({ recovery })} />
-            <label className="field-label">Anything else to note?<textarea value={checkIn.note} maxLength={2000} rows={2} placeholder="Optional" onChange={(event) => updateCheckIn({ note: event.target.value })} /></label>
-          </details>
-          {plan.sessionType === "recovery" && <p className="flow-note">With these answers, today is a recovery session: {plan.exercises.map((exercise) => exercise.name).join(", ")}.</p>}
-          {formError && <p role="alert" className="form-error">{formError}</p>}
-          <button className="button button-primary flow-cta" onClick={startWorkout}>Begin workout <ArrowRight aria-hidden="true" /></button>
-        </article>}
+        {plan && preStart && displayFlowStep === "checkin" && <CheckInSheet checkIn={checkIn} onChange={updateCheckIn} error={formError} onBegin={startWorkout} onClose={() => setFlowStep("preview")}
+          note={plan.sessionType === "recovery" ? `With these answers, today is a recovery session: ${plan.exercises.map((exercise) => exercise.name).join(", ")}.` : undefined} />}
 
-        {isDone && todaySession && doneMoment && <WorkoutCelebration session={todaySession} setsDone={setsDone} roziMood={doneMoment.mood} />}
+        {isDone && todaySession && doneMoment && <WorkoutCelebration key={todaySession.date} session={todaySession} setsDone={setsDone} roziMood={doneMoment.mood} />}
         {skipping && plan && <SkipTodaySheet date={date} session={todaySession} plan={plan} onClose={() => setSkipping(false)} />}
         {skipped && todaySession && <article className="panel train-rest">
           <Rozi mood="rest" size={150} />
           <h3>{date === currentDate ? "Skipping today" : "Skipped"}</h3>
           <p>{todaySession.missedReason ? `${missedReasonLabel(todaySession.missedReason.reason)}. ` : ""}{date === currentDate ? `${todaySession.plan.title.split(" · ")[0]} moves to your next training day.` : ""}{todaySession.missedReason && date === currentDate ? ` ${skipStreakNote(todaySession.missedReason.reason)}` : ""}</p>
           {date === currentDate && <button type="button" className="button button-subtle" onClick={() => void upsertSession({ ...todaySession, status: "planned", missedReason: undefined })}>Train after all <Play aria-hidden="true" /></button>}
-          {canLogLate(todaySession, currentDate) && <button type="button" className="button button-primary" onClick={() => void upsertSession(lateLogSession(date, todaySession.plan, todaySession.id))}>I did this, log it <ArrowRight aria-hidden="true" /></button>}
+          {canLogLate(todaySession, currentDate) && <button type="button" className="button button-primary live-next" onClick={() => void upsertSession(lateLogSession(date, todaySession.plan, todaySession.id))}><span>I did this, log it</span><i aria-hidden="true"><ArrowRight /></i></button>}
         </article>}
         {isDone && todaySession && doneMoment && <>
           <WorkoutDone session={todaySession} moment={doneMoment} streak={doneStreak} setsDone={setsDone}
-            onEdit={() => { setEditing(true); setFlowStep("workout"); }} onShare={isDemo || !browserClient ? undefined : () => setSharing(true)} />
-          {sharing && <ShareWorkoutSheet session={todaySession} onClose={() => setSharing(false)} />}
+            onEdit={() => { setEditing(true); setFlowStep("workout"); }} onShare={isDemo || !browserClient ? undefined : () => setSharing("chat")} onSharePicture={() => setSharing("picture")} />
+          {sharing === "chat" && <ShareWorkoutSheet session={todaySession} onClose={() => setSharing(null)} />}
+          {sharing === "picture" && <SharePictureSheet session={todaySession} streak={doneStreak} onClose={() => setSharing(null)} />}
         </>}
 
         {logging && todaySession && plan && displayFlowStep !== "review" && <article className="logger">
@@ -460,7 +491,8 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
             {todaySession.plan.exercises.map((exercise, index) => {
               if (oneAtATime && index !== shownIndex) return null;
               const log = todaySession.exerciseLogs.find((item) => item.exerciseId === exercise.id) ?? createExerciseLog(exercise.id, exercise.sets, exercise.reps);
-              return <ExerciseLogCard key={exercise.id} exercise={exercise} index={index} count={exerciseCount} hero={live} log={log}
+              return <ExerciseLogCard key={exercise.id} exercise={exercise} index={index} count={exerciseCount} hero={live} oneSet={live && !editing} resting={rest !== null} tapOk={tapOk} log={log}
+                nextLabel={nextIndex >= 0 ? `Next: ${todaySession.plan.exercises[nextIndex].name}` : "Finish and review"} onNext={live ? () => { if (nextIndex >= 0) setFocusIndex(nextIndex); else finishLogging(); } : undefined}
                 extraItems={[
                   ...(live ? [{ label: restOn ? "Turn rest timer off" : "Turn rest timer on", onSelect: toggleRest }, { label: "Show all exercises", onSelect: () => setOneAtATime(false) }] : []),
                   ...(todaySession.status === "in_progress" ? [{ label: "Discard workout", danger: true, onSelect: () => void discardWorkout() }] : []),
@@ -471,15 +503,18 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
                 onAddSet={() => addSet(exercise.id)}
                 onOpenGuide={() => setGuideExercise(toGuideExercise(exercise))}
                 onSwap={!editing && todaySession.status === "in_progress" ? () => setSwapping(exercise) : undefined}
-                onSetCompleted={() => { if (!editing && date === currentDate && restOn && exercise.restSeconds > 0) setRest({ id: Date.now(), endsAt: Date.now() + exercise.restSeconds * 1000, total: exercise.restSeconds, exerciseName: exercise.name }); }} />;
+                onSetCompleted={() => {
+                  // Stay on this exercise (its last set would otherwise jump to the next one), and no rest after the very last set.
+                  setFocusIndex(index);
+                  const logs = sessionForDate(getState(), date)?.exerciseLogs ?? [];
+                  if (live && logs.every((item) => item.status === "completed" || item.status === "skipped")) return;
+                  if (!editing && date === currentDate && restOn && exercise.restSeconds > 0) setRest({ id: Date.now(), endsAt: Date.now() + exercise.restSeconds * 1000, total: exercise.restSeconds, exerciseName: exercise.name });
+                }} />;
             })}
           </div>
           {/* Bottom of the logger (2026-11-25): a round "back" button and one wide primary button that names what's next,
               so the label never wraps onto two lines. "Finish workout early" stays a quiet link under them. */}
-          {live ? <button type="button" className="button button-primary live-next" onClick={shownIndex < exerciseCount - 1 ? () => setFocusIndex(shownIndex + 1) : finishLogging}>
-            <span>{shownIndex < exerciseCount - 1 ? `Next: ${todaySession.plan.exercises[shownIndex + 1]?.name ?? "next exercise"}` : "Finish and review"}</span>
-            <i aria-hidden="true"><ArrowRight /></i>
-          </button> : <>
+          {!live && <>
           <div className={`logger-nav ${oneAtATime && exerciseCount > 1 ? "has-prev" : ""}`}>
             {oneAtATime && exerciseCount > 1 && <button type="button" className="logger-prev" disabled={shownIndex === 0} onClick={() => setFocusIndex(shownIndex - 1)} aria-label="Previous exercise"><ArrowLeft aria-hidden="true" /></button>}
             {oneAtATime && shownIndex < exerciseCount - 1
@@ -498,36 +533,27 @@ function WorkoutDayView({ date, extraDay = false, startAtReview = false }: { dat
           </>}
         </article>}
 
-        {logging && todaySession && displayFlowStep === "review" && <article className="panel flow-card">
-          <div className="flow-head"><button type="button" className="onb-back" aria-label="Back to the exercises" onClick={() => setFlowStep("workout")}><ArrowLeft aria-hidden="true" /></button><div><h3>How did that feel?</h3><p>A short reflection helps tune your next session.</p></div></div>
-          <Scale label="Overall effort" low="Easy" high="Maximal" max={10} value={displayReview.effort} onChange={(effort) => updateReview({ effort })} />
+        {logging && todaySession && displayFlowStep === "review" && <article className="flow-review">
+          <PageTop back={() => setFlowStep("workout")} title="How did that feel?" sub={date === currentDate ? undefined : dateLabel(date)} className="train-top" />
+          <RoziEffort value={displayReview.effort} onChange={(effort) => updateReview({ effort })} />
           <div className="scale"><span className="scale-label">Compared with what you expected</span><div className="flow-options">{(["better", "same", "tougher"] as const).map((mood) => <button key={mood} type="button" className={displayReview.mood === mood ? "selected" : ""} aria-pressed={displayReview.mood === mood} onClick={() => updateReview({ mood })}>{mood === "better" ? "A little better" : mood === "same" ? "About the same" : "A bit tougher"}</button>)}</div></div>
-          <Scale label="How is your energy now?" low="Drained" high="Great" value={displayReview.energyAfter} onChange={(energyAfter) => updateReview({ energyAfter })} />
-          <label className="flow-check"><input type="checkbox" checked={displayReview.discomfort} onChange={(event) => updateReview({ discomfort: event.target.checked })} /><span><strong>I felt discomfort during the workout</strong><small>Your next session will be lighter.</small></span></label>
+          <Scale label="Your energy now" low="Drained" high="Great" value={displayReview.energyAfter} onChange={(energyAfter) => updateReview({ energyAfter })} />
+          <label className="flow-check"><input type="checkbox" checked={displayReview.discomfort} onChange={(event) => updateReview({ discomfort: event.target.checked })} /><span><strong>I felt discomfort</strong><small>Your next session will be lighter</small></span></label>
           {displayReview.discomfort && <label className="field-label">What happened?<textarea maxLength={1000} rows={2} placeholder="Optional details" value={displayReview.discomfortNote} onChange={(event) => updateReview({ discomfortNote: event.target.value })} /></label>}
-          <label className="field-label">Anything to remember next time?<textarea maxLength={2000} rows={2} placeholder="Optional" value={displayReview.note} onChange={(event) => updateReview({ note: event.target.value })} /></label>
-          {formError && <p role="alert" className="form-error">{formError}</p>}
-          <button className="button button-primary flow-cta" disabled={savingSession} onClick={completeWorkout}>{savingSession ? "Saving…" : "Save my session"} <Check aria-hidden="true" /></button>
+          {/* Opens by itself when a note is already there. */}
+          <details className="progress-more flow-add-note" ref={(node) => { if (node && displayReview.note) node.open = true; }}>
+            <summary>+ Add a note</summary>
+            <label className="field-label">Anything to remember next time?<textarea maxLength={2000} rows={2} placeholder="Optional" value={displayReview.note} onChange={(event) => updateReview({ note: event.target.value })} /></label>
+          </details>
+          <div className="flow-save">
+            {formError && <p role="alert" className="form-error">{formError}</p>}
+            <button type="button" className="button button-primary live-next" disabled={savingSession} onClick={completeWorkout}><span>{savingSession ? "Saving…" : "Save my session"}</span><i aria-hidden="true"><Check /></i></button>
+          </div>
         </article>}
       </section>
-      {rest && logging && displayFlowStep === "workout" && <RestTimer key={rest.id} endsAt={rest.endsAt} totalSeconds={rest.total} exerciseName={rest.exerciseName}
-        onAdjust={(seconds) => setRest((current) => current ? { ...current, endsAt: Math.max(Date.now() + 1000, current.endsAt + seconds * 1000), total: Math.max(1, current.total + seconds) } : current)} onDismiss={dismissRest} />}
       {swapping && <SwapSheet exercise={swapping} workoutExercises={(todaySession && todaySession.status !== "planned" ? todaySession.plan : plan)?.exercises ?? []}
         onPick={(replacement) => { if (swapExercise(swapping.id, replacement.id, plan)) setSwapping(null); }} onClose={() => setSwapping(null)} />}
       {guideExercise && <ExerciseGuideModal exercise={guideExercise} workout={{ date, session: todaySession, plan }} onOpen={(exercise) => setGuideExercise(toGuideExercise(exercise))} onClose={() => setGuideExercise(null)} />}
     </>
-  );
-}
-
-/** A row of numbered buttons for a 1-to-5 (or 1-to-10) answer, with words at each end. */
-function Scale({ label, low, high, value, onChange, max = 5 }: { label: string; low: string; high: string; value: number; onChange: (value: number) => void; max?: number }) {
-  return (
-    <div className="scale">
-      <span className="scale-label">{label}</span>
-      <div className={`scale-buttons ${max > 5 ? "wide" : ""}`} role="radiogroup" aria-label={label}>
-        {Array.from({ length: max }, (_, index) => index + 1).map((option) => <button key={option} type="button" role="radio" aria-checked={value === option} aria-label={`${option} out of ${max}`} className={value === option ? "selected" : ""} onClick={() => onChange(option)}>{option}</button>)}
-      </div>
-      <div className="scale-ends"><span>{low}</span><span>{high}</span></div>
-    </div>
   );
 }

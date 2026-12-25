@@ -154,7 +154,8 @@ export interface WeeklyReport {
   sets: number;
   reps: number;
   volumeKg: number;
-  minutes: number;
+  /** Real workout minutes; null when any finished workout wasn't timed. */
+  minutes: number | null;
   newRecords: PersonalRecord[];
   groupSets: Record<MuscleGroup, number>;
   avgEnergy: number | null;
@@ -211,7 +212,7 @@ export function weeklyReport(profile: Pick<Profile, "trainingDays" | "trainingSt
       : `${done.length} ${done.length === 1 ? "workout" : "workouts"} done${newRecords.length ? `, ${newRecords.length} new ${newRecords.length === 1 ? "record" : "records"}` : ""}. Keep stacking small steps.`;
   return {
     weekStart, weekEnd, planned, completed: done.length, skipped: skipped.length, consistency,
-    sets, reps, volumeKg: Math.round(volumeKg), minutes: done.reduce((sum, session) => sum + (session.plan.durationMinutes ?? 0), 0),
+    sets, reps, volumeKg: Math.round(volumeKg), minutes: done.every((session) => session.plan.actualMinutes) ? done.reduce((sum, session) => sum + (session.plan.actualMinutes ?? 0), 0) : null,
     newRecords, groupSets,
     avgEnergy: average(checkIns.map((checkIn) => checkIn.energy)),
     avgSoreness: average(checkIns.map((checkIn) => checkIn.soreness)),

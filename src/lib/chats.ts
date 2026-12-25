@@ -69,7 +69,7 @@ export function workoutCard(session: WorkoutSession, history: WorkoutSession[]):
   return {
     title: session.plan.title.slice(0, 80),
     date: session.date,
-    ...(session.plan.durationMinutes ? { durationMinutes: session.plan.durationMinutes } : {}),
+    ...(session.plan.actualMinutes ? { durationMinutes: session.plan.actualMinutes } : {}),
     totalSets: exercises.reduce((sum, exercise) => sum + exercise.sets, 0),
     exercises: exercises.slice(0, MAX_CARD_EXERCISES),
     prs,

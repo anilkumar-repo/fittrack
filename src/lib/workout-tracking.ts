@@ -1,5 +1,5 @@
 import { getExerciseDefinition } from "./templates.ts";
-import type { CheckIn, ExerciseDefinition, ExerciseLog, ExerciseStatus, MissedReasonEntry, Profile, SessionStatus, WorkoutReview, WorkoutSession } from "./types.ts";
+import type { CheckIn, ExerciseDefinition, ExerciseLog, ExerciseStatus, MissedReasonEntry, Profile, ReviewDraft, SessionStatus, WorkoutReview, WorkoutSession } from "./types.ts";
 
 export interface WorkoutActor {
   id: string;
@@ -111,6 +111,11 @@ export function validateCheckIn(checkIn: CheckIn): string[] {
   if (!score(checkIn.recovery, 1, 5)) errors.push("Recovery must be rated from 1 to 5.");
   if (typeof checkIn.discomfort !== "string" || checkIn.discomfort.length > DISCOMFORT_LIMIT || typeof checkIn.note !== "string" || checkIn.note.length > NOTE_LIMIT) errors.push("Check-in notes are too long.");
   return errors;
+}
+
+/** True once all three ratings are answered, so the review can be saved. */
+export function isReviewAnswered(draft: ReviewDraft): draft is WorkoutReview {
+  return draft.effort !== undefined && draft.mood !== undefined && draft.energyAfter !== undefined;
 }
 
 export function validateReview(review: WorkoutReview): string[] {

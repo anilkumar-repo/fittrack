@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import test from "node:test";
 import { createDemoState } from "./demo-data.ts";
 import { generateWorkout } from "./planner.ts";
-import { calculateStreak, energyMood, ROZI_MOODS, roziMoment, winsForWorkout } from "./rozi.ts";
+import { calculateStreak, effortMood, energyMood, ROZI_MOODS, roziMoment, roziPicture, winsForWorkout } from "./rozi.ts";
 import type { WorkoutSession } from "./types";
 
 // Training on Monday, Wednesday and Friday. 2026-11-02 is a Monday.
@@ -15,7 +15,7 @@ function done(date: string, extra: Partial<WorkoutSession> = {}): WorkoutSession
 }
 
 test("every Rozi picture exists", () => {
-  for (const mood of ROZI_MOODS) assert.ok(existsSync(new URL(`../../public/rozi/${mood}.webp`, import.meta.url)), `missing ${mood}`);
+  for (const mood of ROZI_MOODS) assert.ok(existsSync(new URL(`../../public${roziPicture(mood)}`, import.meta.url)), `missing ${mood}`);
 });
 
 test("rest days never break a streak and today's workout is not missed until the day is over", () => {
@@ -119,4 +119,8 @@ test("with the streak already on screen, a finished day doesn't repeat it", () =
     assert.match(roziMoment(input).message, /in a row/);
     assert.doesNotMatch(roziMoment({ ...input, streakShown: true }).message, /in a row/);
   }
+});
+
+test("the harder the workout, the more tired Rozi looks", () => {
+  assert.deepEqual([1, 3, 5, 7, 10].map(effortMood), ["energy-5", "energy-4", "energy-3", "energy-2", "energy-1"]);
 });

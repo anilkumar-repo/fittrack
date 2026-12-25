@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Check, Clock, ListChecks, Play } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Clock, ListChecks } from "lucide-react";
 import { AREA_LABELS, doseLabel, MOBILITY_MOVES, MOBILITY_ROUTINES, mobilityMove, mobilityRoutine, quickVersion, routineMinutes, routinesDoneOn, stretchPicture, type MobilityArea, type MobilityMove } from "@/lib/mobility";
 import { useFitTrack } from "@/components/app/fit-track-provider";
 import { MobilityPlayer } from "@/components/app/mobility-player";
@@ -101,7 +101,7 @@ function RoutineView({ routineId, autoplay, quick, then }: { routineId: string; 
           <small className="card-note">Best for: {routine.when}</small>
         </div>
       </article>
-      <button type="button" className="button button-primary full-width routine-start" onClick={() => setPlaying(true)}><Play aria-hidden="true" /> Start routine</button>
+      <button type="button" className="button button-primary live-next" onClick={() => setPlaying(true)}><span>Start routine</span><i aria-hidden="true"><ArrowRight /></i></button>
       <ol className="routine-list">
         {routine.moves.map((id, i) => {
           const move = mobilityMove(id);

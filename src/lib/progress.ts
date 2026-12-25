@@ -194,7 +194,7 @@ export function buildExercisePerformance(sessions: WorkoutSession[]): ExercisePe
       };
       const group = groups.get(actualId) ?? { exerciseId: actualId, exerciseName: actualName, records: [] };
       group.records.push(record);
-      groups.set(log.exerciseId, group);
+      groups.set(actualId, group);
     }
   }
   return [...groups.values()].sort((a, b) => a.exerciseName.localeCompare(b.exerciseName));

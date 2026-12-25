@@ -83,6 +83,8 @@ export function findPlateaus(sessions: WorkoutSession[], profile: Profile, today
 
 // ---------- Post-workout recap ----------
 
+export interface BestLift { name: string; beforeKg: number; nowKg: number }
+
 export interface WorkoutRecap {
   date: string;
   setsDone: number;
@@ -90,6 +92,8 @@ export interface WorkoutRecap {
   volumeKg: number;
   /** New bests in this workout, e.g. "Bench press: 62.5 kg, your heaviest yet". */
   records: string[];
+  /** The same bests as numbers, biggest step up first. Only lifts that had a weight before. */
+  bests: BestLift[];
   /** Compared with the last time each lift was done, e.g. "Squat: stronger than last time (est. 1-rep max 92 → 95 kg)". */
   compared: Array<{ name: string; change: "up" | "same" | "down"; text: string }>;
   /** Lifts in this workout that have stalled. */
@@ -108,6 +112,7 @@ export function workoutRecap(sessions: WorkoutSession[], date: string, profile: 
   const setsPlanned = session.exerciseLogs.reduce((sum, log) => sum + log.plannedSets, 0);
   const clean = withoutSubstitutions(real.filter((item) => item.date <= date));
   const records: string[] = [];
+  const bests: BestLift[] = [];
   const compared: WorkoutRecap["compared"] = [];
   let volumeKg = 0;
   for (const log of session.exerciseLogs) {
@@ -119,7 +124,10 @@ export function workoutRecap(sessions: WorkoutSession[], date: string, profile: 
     const earlier = history.filter((day) => day.date < date);
     const name = nameOf(log.exerciseId, real);
     const heaviestBefore = Math.max(0, ...earlier.map((day) => day.best?.loadKg ?? 0));
-    if (today.best && earlier.length && today.best.loadKg > heaviestBefore) records.push(`${name}: ${today.best.loadKg} kg, your heaviest yet`);
+    if (today.best && earlier.length && today.best.loadKg > heaviestBefore) {
+      records.push(`${name}: ${today.best.loadKg} kg, your heaviest yet`);
+      if (heaviestBefore > 0) bests.push({ name, beforeKg: heaviestBefore, nowKg: today.best.loadKg });
+    }
     const last = earlier[0];
     if (today.oneRepMax !== null && last?.oneRepMax) {
       const change = today.oneRepMax > last.oneRepMax ? "up" : today.oneRepMax < last.oneRepMax ? "down" : "same";
@@ -127,6 +135,7 @@ export function workoutRecap(sessions: WorkoutSession[], date: string, profile: 
       compared.push({ name, change, text: `${name}: ${words} (est. 1-rep max ${last.oneRepMax} → ${today.oneRepMax} kg)` });
     }
   }
+  bests.sort((a, b) => b.nowKg / b.beforeKg - a.nowKg / a.beforeKg);
   const ids = new Set(session.exerciseLogs.map((log) => log.exerciseId));
   const plateaus = findPlateaus(real.filter((item) => item.date <= date), profile, date).filter((item) => ids.has(item.exerciseId));
   const ups = compared.filter((item) => item.change === "up").length;
@@ -135,7 +144,7 @@ export function workoutRecap(sessions: WorkoutSession[], date: string, profile: 
     : ups
       ? `Stronger than last time on ${ups} ${ups === 1 ? "lift" : "lifts"}.`
       : `${setsDone} ${setsDone === 1 ? "set" : "sets"} done. Showing up is what builds strength.`;
-  return { date, setsDone, setsPlanned, volumeKg: Math.round(volumeKg), records, compared, plateaus, headline };
+  return { date, setsDone, setsPlanned, volumeKg: Math.round(volumeKg), records, bests, compared, plateaus, headline };
 }
 
 // ---------- "Why this workout" in plain words ----------

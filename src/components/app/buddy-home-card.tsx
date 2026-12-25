@@ -59,7 +59,7 @@ export function BuddyHomeCard() {
         );
       })}</ul>
       {mine === "to-do" && <div className="buddy-home-actions">
-        <Link href="/today" className="button button-primary small"><Dumbbell aria-hidden="true" /> Start</Link>
+        <Link href="/today" className="button button-subtle small"><Dumbbell aria-hidden="true" /> Start</Link>
         <button type="button" className={`button small ${meMember?.atGym ? "button-primary" : "button-subtle"}`} disabled={busy} onClick={() => void toggleGym()}><MapPin aria-hidden="true" /> {meMember?.atGym ? "At the gym" : "I’m at the gym"}</button>
         <button type="button" className="text-button" onClick={() => setCatchUp(true)}>Can’t today</button>
       </div>}

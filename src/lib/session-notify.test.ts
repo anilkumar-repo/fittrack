@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { workoutNotificationText, elapsedLabel, runningSetLabel } from "./session-notify.ts";
+import { workoutNotificationText, elapsedLabel, minutesSince, runningSetLabel } from "./session-notify.ts";
 
 // A fixed clock so the test doesn't depend on the machine's time zone or language.
 const clock = (ms: number, withSeconds = false) => {
@@ -42,6 +42,14 @@ test("workout time: minutes, hours, and nothing when unknown or left open", () =
   assert.equal(elapsedLabel(null, start), null);
   assert.equal(elapsedLabel(start, start - 1), null);
   assert.equal(elapsedLabel(start, start + 7 * 3_600_000), null);
+});
+
+test("real workout minutes: rounded, at least 1, and nothing when unknown or left open", () => {
+  const start = 1_000_000;
+  assert.equal(minutesSince(start, start + 5_000), 1);
+  assert.equal(minutesSince(start, start + 2_670_000), 45);
+  assert.equal(minutesSince(null, start), null);
+  assert.equal(minutesSince(start, start + 7 * 3_600_000), null);
 });
 
 test("the running bar names the next set of the first unfinished exercise", () => {

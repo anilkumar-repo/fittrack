@@ -4,7 +4,7 @@ The one place to understand how RozFit is put together, what was built in each p
 every dashboard, and how to test it. **No secret values are written here** — only their names and where
 they live. Keep it updated whenever something changes.
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 
 ---
 
@@ -4352,6 +4352,107 @@ Approved by the owner ("yes 4 things go on"). Opus did all of it.
 - **Reviewer login:** if the typed email is `REVIEWER_EMAIL`, a password box appears (a normal Supabase password sign-in). The constant is empty, so it is off.
 - **Privacy text:** names the page, and says copies of reported messages, posts, comments and Rozi answers are kept. How long is an open owner decision (ROADMAP §11.4).
 - **Checked:** types, 500 tests, lint, build; the four flows on screen with every request faked. **Not checked:** a real email, code or deletion; a report sent from the app by a signed-in person.
+
+### 2026-12-25 — UI upgrade, phase 5: Rozi and delight
+
+After "Yes, 1B 2B 3B" (samples shown first) and the owner's ten new pictures. Opus did all of it. No database change. Rules are in `docs/DESIGN.md`.
+
+- **Ten new Rozi pictures** in the final look (`public/rozi/v2/`): the three training and three rest pictures of the day, day done (day and night), new
+  record, trophy. New paths, because phones keep the old files for up to 60 days. `roziPicture()` in `src/lib/rozi.ts` picks the folder; the other pictures are unchanged.
+- **Big moments, full screen** (`big-moment.tsx`, rules in `src/lib/moments.ts`): *first workout* (only the very first finished one, never sample data),
+  *new record* (the weight counts up in the person's own unit; at most once every 7 days, kept in this phone's `rozfit-record-moment`), *level up* (Rozi climbs the steps).
+  First workout wins over a record, then the notebook opens as before, and a level-up waits until that closes. "Welcome back" (a level down) is unchanged.
+- **Share picture** (`src/lib/share-picture.ts`, `share-picture-sheet.tsx`): on a finished workout, a 1080×1920 notebook page for the phone's share menu, or saved
+  where a browser can't share pictures. Drawn on the phone; RozFit uploads nothing. First name and weights are off until switched on (that look approved by the owner: "Yes, keep it").
+  The sheet closes by swiping down or tapping outside; its × shows only for keyboards and screen readers.
+- **Rozi chat, first screen:** a bigger Rozi with a speech bubble, four questions as rows, the other three as chips. Same questions, same answers; the chat looks as before after the first one.
+- **Rozi breathes** and hops when tapped (`LivingRozi` in `rozi.tsx`) on Home, a finished workout and the chat's first screen. No blinking: that needs extra pictures.
+- **Checked:** types, 536 tests (6 new in `moments.test.ts` and `share-picture.test.ts`), lint, build; every moment, the share picture and the chat at 402, 360×740 and 360×640,
+  beside the approved samples, kg and lb, reduced motion, leaving the page during a moment, and saving the picture, as a guest with sample data.
+  The "Smarter answers" card was shown by a temporary switch, since removed.
+  **Not checked:** a signed-in account (also reopening a saved chat), a real phone (share menu, vibration, smoothness).
+
+### 2026-12-25 — UI upgrade, phase 4: exercise pictures, Progress, badges, Yoga and the running workout
+
+After "1.B,2.B,3.B,4.B,5.B" (samples shown first; for 5 the owner sent the exact row they wanted). Opus did all of it. No database change. Rules are in `docs/DESIGN.md`.
+
+- **Exercise lists** (`exercise-thumb.tsx`): a real still of the move with a round muscle picture in the corner; the muscle picture alone where there is
+  no still. Used in the library, swap sheet, picker, routines, guide, Train and the Strength picker.
+- **Softer pictures** in the dark theme: `--tile` and `--still-dim` instead of white boxes, on Train and in the workout.
+- **Progress, Overview:** one "This week" card, the coach review, then tiles (last 4 weeks, level, badges, history, missed) that each open a sheet
+  (`ui/sheet.tsx`, link with `?view=overview&open=badges|level|weeks|history|missed`). The numbers are worked out as before.
+- **Strength:** starts with "Are you getting stronger?" answered in words (`src/lib/strength.ts`), then the chart. Moves are picked by picture.
+- **Badges** (`medal.tsx`): bronze, silver and gold medals; locked ones are grey, and a tap says how to earn them.
+- **Yoga:** today's yoga on top, flows as swipe cards, the 30-day challenge as one row, breathing as two tiles. Home and Yoga now share one suggestion
+  (`useTodaysYoga` in `yoga-suggestion.tsx`), so they always agree. Flow blurbs are no longer on the cards.
+- **Running workout** (`running-bar.tsx`): while today's workout runs, the Workouts tab shows the exercise, a ring of sets done and the time, and goes back
+  to the workout. After scrolling down, the menu becomes one row: icon, picture, "Workout running", set and time, play, Rozi. An unfinished past day keeps
+  the normal Workouts tab, with "Finish logging" above the menu.
+- **Fixed after "Yes, fix it"** (an older bug): `buildExercisePerformance` in `progress.ts` stored a "Substituted movement" under the planned move's id, so
+  the planned move lost its earlier history and later sets were mixed in. Each move now keeps its own history. This also corrects records, Rozi's answers
+  about them and the starting weights Rozi suggests. Saved workouts were never wrong. New test in `progress.test.ts` (530 in all).
+- **Checked:** types, 529 tests (7 new in `strength.test.ts`), lint, build; the pages above at 402 px, Progress, Strength, badges and Yoga at 360 px,
+  Progress and Yoga at 1280 px, some in each theme, as a guest with sample data.
+  Also a brand-new user's pages and the yoga challenge when locked and finished.
+  **Not checked:** a signed-in account, a real phone, and in the live workout the big picture of a move that has a real still.
+
+### 2026-12-25 — UI upgrade, phase 3: one visual system
+
+After "Yes, build it" (picks 1A, 2B, 3B; samples shown first). Opus did all of it. No database change. Rules are in `docs/DESIGN.md`.
+
+- **Buttons:** one main style, flat coral with dark text, in both themes. Start on Train keeps its white/black look. Now quiet, so each page has one
+  main button: Start on the buddy card, "Let's go" on the nudge, the Home yoga card (except for yoga-only users), "Start today" on each routine.
+- **Chosen tab or filter:** a grey glass lens (white in light). Picked form answers and switches stay coral.
+- **Colours:** done is mint (week ticks, calendar, sets), rest is blue, "Needs dumbbells", "Not in your setup", "Partly done", "Your data" and the
+  recovery-day note are grey. Amber stays on pain notes, cautions, the deadlift lock and the BMI bands. Gold streak marks are unchanged.
+- **Icons:** three sizes and one line thickness (`--icon-sm/md/lg`, `--icon-line`).
+- **Text:** 12 px minimum except dock, chart and trail labels. The date above page titles is gone (Home keeps its date).
+- **Tapping:** 44 px (`--tap`), also on 360 px phones, where the app is shrunk to 93%. Under 350 px it is about 41 px, and small text about 11 px.
+- **Motion:** 101 transitions moved onto three speeds. The exercise picture grows from the list into the guide (`src/components/app/grow-picture.ts`);
+  if the phone needs more than 0.3 s to prepare that, the guide opens without it.
+- **Fixed on the way:** the × on stretch sheets was half covered by the sheet's grab handle.
+- **Setup screens:** protected by a token block on `.onb`. Compared before and after in both themes at 402 px: same sizes, colours and text; button
+  fades differ by 0.02 to 0.1 s.
+- **Not built:** lighter effects for slow Android phones. It needs a real phone test first.
+- **Checked:** types, 522 tests, lint, build; 28 pages at 320, 360, 402 and 1280 px, plus sheets, guide, yoga player,
+  check-in, live workout and rest at 360 and 402 px, as a guest.
+  **Not checked:** signed-in pages with data (Friends, Chats, Buddies, trainer pages), a real phone.
+
+### 2026-12-25 — UI upgrade, phase 2: the workout, before, during and after
+Asked for by the owner ("Start Phase 2", then "Yes, build B" after samples). Opus did all of it. No database change; sets and answers are saved as before.
+- **Before:** the energy question is a sheet over Train (`check-in-sheet.tsx`), not a page. Same questions, pain is one tap.
+- **During, one set at a time** (`exercise-log-card.tsx`, `oneSet`): the open set has big − and + (2.5 kg or 5 lb, 1 rep, 5 seconds, 0.5 km); a tap on
+  the number types it. Finished sets fold to one line; tap one to correct it or mark it as not done. Set types, "last time", stopwatch, plates and notes stay.
+  "Show all exercises" and correcting a finished workout keep the table.
+- **Main button** does what's next: "Finish set 2" (ticks it and starts the rest), then "Next: ..." (the next exercise with sets left, then any left out
+  earlier), then "Finish and review". To move on without finishing the sets, tap another round picture or use Skip exercise. A second tap within 0.4 s is ignored.
+- **One rule for what a set saves** (`setToSave` in `logging.ts`): the typed numbers, else the planned reps and last time's weight (never for a warm-up).
+  The big numbers, the tick, the main button and "Up next" all use it.
+- **Rest** (`rest-timer.tsx`, `next`): a page with a big ring, what comes next and Skip rest. "Make it small" gives the small timer and is remembered.
+  No rest after the workout's very last set. The list view keeps the bar.
+- **After:** `RoziEffort`, a 1 to 10 slider with Rozi's face (it reuses the five energy pictures). It starts empty and must be answered. One title, one back
+  arrow (`PageTop` can now run an action), no phone menu, and the note opens with a tap.
+- **Checked:** types, 522 tests (5 new), lint, build; as a guest at 320, 360 and 402 px and on desktop, dark and light: kg and lb, a hold with its
+  stopwatch, a minutes-and-km move, warm-ups, a skipped move, typos, double taps, pain ticked, plates and notes,
+  a person with no history, rest off, a reload mid-workout, saving, correcting a saved workout and the list view.
+  **Not checked:** a real Android phone, a signed-in account, reduced motion on screen.
+
+### 2026-12-25 — UI upgrade, phase 1: trust and clarity
+Asked for by the owner ("Start Phase 1", plan in `docs/UI_UPGRADE_PLAN.md`). Opus did all of it. No database change.
+- **Real numbers:** a finished workout shows the moves and sets that were done, and the real minutes from Start to Save (`plan.actualMinutes`, saved
+  inside the plan snapshot; `minutesSince` in `session-notify.ts`). Used by the finished popup, Home, Your week, Rozi's weekly answer and shared workout cards.
+  Without a start time on this phone (older workouts, another phone, over 6 hours) the minutes are hidden. Your week hides them when any workout has none.
+- **Streak words:** "27 workouts in a row", never "27 day streak" (popup, Home, friends, person and clients pages). "1 move", "1 set". The buddy streak and the yoga streak keep "day".
+- **After the workout:** effort, comparison and energy start empty and must be answered (`ReviewDraft`, `isReviewAnswered`). Nothing is saved until all
+  three are, so leaving before that loses the answers and notes typed on that page, and reopening shows the sets.
+- **Coach review** has its own text before the first finished workout. **The dot on Today** goes once the workout is done or skipped.
+- **One font on every phone:** the owner picked "A + C" from three samples. Figtree is the app's font and Caveat Brush the notebook popup's handwriting
+  (Android used to show its own fonts). The files and licences are in `app/fonts/`, loaded with `next/font/local` in `app/layout.tsx`; phones never contact Google.
+  36 old rules that named Manrope, a font we never shipped, now use `--font-app`. The popup's small handwriting is one step bigger.
+- **Exercise guide:** with our own clip, YouTube is a small link under it. The big "Watch video" button shows only when we have no clip.
+- **Sign in** says why once; Terms and Privacy links use the app's colour. White text on orange became `--on-accent` (dark in the dark theme, still white in light).
+- **Checked:** types, 517 tests (4 new), lint, build; the changed pages at phone size as a guest; 14 pages compared with the old and new font
+  at 360 px wide (no new cut or wrapped text); Home, Your week, Progress and the popup in light theme. Not checked: signed-in pages, a real phone.
 
 ### 2026-12-24 — Deadlifts without a trainer, phase 3 (Beginner progress, and Rozi explains)
 Asked for by the owner ("Start phase 3"). Opus did all of it. No database change.

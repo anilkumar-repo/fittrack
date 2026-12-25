@@ -42,8 +42,8 @@ function place(container: HTMLElement, firstPaint: boolean, reduceMotion: boolea
     return;
   }
   // Zoom in while travelling, then settle down into place.
-  glider.animate(SWELL, { duration: 520, easing: "cubic-bezier(.3, .7, .35, 1)" });
-  chosen.animate(LABEL_POP, { duration: 420, easing: "cubic-bezier(.2, 1.2, .4, 1)" });
+  glider.animate(SWELL, { duration: 400, easing: "cubic-bezier(.3, .7, .35, 1)" });
+  chosen.animate(LABEL_POP, { duration: 400, easing: "cubic-bezier(.2, 1.2, .4, 1)" });
 }
 
 /**

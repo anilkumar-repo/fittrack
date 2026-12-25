@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Search, X } from "lucide-react";
 import { useFitTrack } from "./fit-track-provider";
-import { MuscleThumb } from "./muscle-thumb";
+import { ExerciseThumb } from "./exercise-thumb";
 import { useScrollLock } from "./use-scroll-lock";
 import { SheetGrip } from "@/components/ui/sheet-grip";
 import { exerciseEquipmentIsAvailable, filterExerciseLibrary, rankSearchResults } from "@/lib/exercise-library";
@@ -55,7 +55,7 @@ export function ExercisePicker({ already, onAdd, onClose }: { already: string[];
           const inRoutine = already.includes(exercise.id);
           return [...head, <li key={exercise.id}>
             <button type="button" className={`exercise-row picker-row ${on ? "on" : ""}`} aria-pressed={on} disabled={inRoutine} onClick={() => toggle(exercise.id)}>
-              <span className="exercise-thumb"><MuscleThumb exercise={exercise} /></span>
+              <ExerciseThumb exercise={exercise} />
               <span className="exercise-text"><strong>{exercise.name}</strong><small>{exercise.targetMuscles.slice(0, searching ? 3 : 2).join(" · ")}{inRoutine ? " · already added" : exerciseEquipmentIsAvailable(exercise, planningProfile) ? "" : ` · needs ${exercise.equipment.toLowerCase()}`}</small></span>
               <span className={`picker-check ${on ? "on" : ""}`} aria-hidden="true">{on && <Check />}</span>
             </button>

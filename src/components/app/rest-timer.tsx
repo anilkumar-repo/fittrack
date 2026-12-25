@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
-import { ChevronDown, X } from "lucide-react";
+import { ArrowRight, ChevronDown, X } from "lucide-react";
 import { formatCountdown } from "@/lib/logging";
 import { haptic } from "@/lib/haptics";
 
@@ -15,6 +15,10 @@ interface RestTimerProps {
   /** Adds (or with a negative number, removes) seconds. */
   onAdjust: (seconds: number) => void;
   onDismiss: () => void;
+  /** What comes after the rest. With it, the full size is a page of its own (live workout) instead of the bar. */
+  next?: { title: string; name?: string; picture?: React.ReactNode };
+  /** False for a moment after "Finish set" turned into "Skip rest" under the finger. */
+  tapOk?: () => boolean;
 }
 
 const SIZE_KEY = "rozfit-rest-size";
@@ -24,10 +28,12 @@ const SIZE_KEY = "rozfit-rest-size";
  * the exercise, and −10 s / +10 s / Skip; tap the time (or the arrow) to shrink it to a small pill, and tap the pill
  * to bring it back. The size is remembered on this device. It only advises; logging is never blocked. A haptic tick
  * on every button, and a stronger one when the rest is over.
+ * In the live workout (`next`) the full size is a page: a big ring, what comes next and one large Skip rest button.
  */
-export function RestTimer({ endsAt, totalSeconds, exerciseName, onAdjust, onDismiss }: RestTimerProps) {
+export function RestTimer({ endsAt, totalSeconds, exerciseName, onAdjust, onDismiss, next, tapOk = () => true }: RestTimerProps) {
   const [now, setNow] = useState(() => Date.now());
-  const [small, setSmall] = useState(false);
+  // Read at once (the timer only appears after a tap), so someone who chose small never sees the full size flash by.
+  const [small, setSmall] = useState(() => { try { return window.localStorage.getItem(SIZE_KEY) === "small"; } catch { return false; } });
   // Leaving plays a short slide-down-and-fade before the timer is removed, instead of vanishing in one frame.
   const [leaving, setLeaving] = useState(false);
   const leave = useCallback(() => {
@@ -38,18 +44,14 @@ export function RestTimer({ endsAt, totalSeconds, exerciseName, onAdjust, onDism
 
   const remaining = (endsAt - now) / 1000;
   const finished = remaining <= 0;
-  const share = Math.max(0, Math.min(1, remaining / Math.max(1, totalSeconds)));
+  // The rest page ends on a full green ring; the small bar on an empty one, as before.
+  const share = finished && next && !small ? 1 : Math.max(0, Math.min(1, remaining / Math.max(1, totalSeconds)));
   const r = 44;
   const length = 2 * Math.PI * r;
 
   useEffect(() => {
     const tick = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(tick);
-  }, []);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => { try { setSmall(window.localStorage.getItem(SIZE_KEY) === "small"); } catch { /* full by default */ } }, 0);
-    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -87,6 +89,23 @@ export function RestTimer({ endsAt, totalSeconds, exerciseName, onAdjust, onDism
         <button type="button" className="rest-bar-main" onClick={() => resize(false)} aria-label={`${label}. Show the rest controls`}>{ring}<strong>{time}</strong></button>
         <button type="button" className="rest-bar-skip" onClick={press(leave)} aria-label={finished ? "Close" : "Skip rest"}><X aria-hidden="true" /></button>
       </div>
+    );
+  }
+  if (next) {
+    return (
+      <section className={`rest-full ${finished ? "finished" : ""} ${leaving ? "rest-out" : ""}`} aria-label="Rest">
+        <div className="rest-full-ring" role="timer" aria-live="off" aria-label={label}>
+          {ring}
+          <span><small>{finished ? "Rest is over" : "Rest"}</small><strong>{time}</strong></span>
+        </div>
+        <div className="rest-full-adjust">
+          <button type="button" onClick={press(() => onAdjust(-10))} disabled={remaining <= 10} aria-label="10 seconds less">−10 s</button>
+          <button type="button" onClick={press(() => onAdjust(10))} disabled={finished} aria-label="10 seconds more">+10 s</button>
+        </div>
+        <div className="rest-full-next">{next.picture}<div><small>Up next</small><strong>{next.title}</strong>{next.name && <small>{next.name}</small>}</div></div>
+        <button type="button" className="rest-full-small" onClick={() => resize(true)}>Make it small <ChevronDown aria-hidden="true" /></button>
+        <button type="button" className="button button-primary live-next" onClick={() => { if (tapOk()) press(leave)(); }}><span>{finished ? "I’m ready" : "Skip rest"}</span><i aria-hidden="true"><ArrowRight /></i></button>
+      </section>
     );
   }
   return (

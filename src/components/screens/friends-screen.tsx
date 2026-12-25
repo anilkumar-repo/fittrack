@@ -136,7 +136,7 @@ export function FriendsScreen() {
           <strong>{me.weekCount} of {me.weekGoal} workouts</strong>
           <div className="friends-me-pips" aria-hidden="true">{Array.from({ length: Math.min(7, Math.max(1, me.weekGoal)) }, (_, index) => <i key={index} className={index < me.weekCount ? "on" : ""} />)}</div>
         </div>
-        <Link href="/streak" className="friends-me-streak" aria-label={`${me.currentStreak} day streak`}><Flame aria-hidden="true" /><strong>{me.currentStreak}</strong><small>streak</small></Link>
+        <Link href="/streak" className="friends-me-streak" aria-label={`${me.currentStreak} in a row`}><Flame aria-hidden="true" /><strong>{me.currentStreak}</strong><small>streak</small></Link>
       </article>
 
       {/* Train together lives here (2026-12-22; it was a tab). */}
@@ -173,7 +173,7 @@ export function FriendsScreen() {
                 <Link href={`/people/${friend.userId}`} className="friend-row-main">
                   <Avatar value={friend.avatar} name={friend.displayName} size={46} className="friend-avatar" />
                   <span className="friend-row-text">
-                    <strong>{friend.displayName}{isTrainer && <span className="trainer-badge"><Dumbbell aria-hidden="true" /> Trainer</span>}{buddy === "active" && <span className="buddy-badge"><Users aria-hidden="true" /> Buddy</span>}<span className={`friend-streak ${friend.currentStreak ? "" : "zero"}`} aria-label={`${friend.currentStreak} day streak`}><Flame aria-hidden="true" />{friend.currentStreak}</span></strong>
+                    <strong>{friend.displayName}{isTrainer && <span className="trainer-badge"><Dumbbell aria-hidden="true" /> Trainer</span>}{buddy === "active" && <span className="buddy-badge"><Users aria-hidden="true" /> Buddy</span>}<span className={`friend-streak ${friend.currentStreak ? "" : "zero"}`} aria-label={`${friend.currentStreak} in a row`}><Flame aria-hidden="true" />{friend.currentStreak}</span></strong>
                     <small>{friend.weekCount}/{friend.weekGoal} this week · {lastWorkoutLabel(friend.lastWorkoutDate, currentDate, true)}</small>
                     <span className="friend-week" aria-hidden="true"><span style={{ width: `${Math.min(100, (friend.weekCount / Math.max(1, friend.weekGoal)) * 100)}%` }} /></span>
                   </span>
