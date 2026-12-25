@@ -131,7 +131,7 @@ export function PersonScreen({ userId }: { userId: string }) {
       </article>
 
       {profile.stats ? <div className="person-stats">
-        <div><strong><Flame aria-hidden="true" /> {profile.stats.streak}</strong><small>day streak</small></div>
+        <div><strong><Flame aria-hidden="true" /> {profile.stats.streak}</strong><small>in a row</small></div>
         <div><strong>{profile.stats.month}</strong><small>workouts this month</small></div>
         <div><strong>{profile.stats.week}/{profile.stats.weekGoal}</strong><small>this week</small></div>
       </div> : !mine && profile.relation !== "friend" && <p className="card-note person-locked">Become friends to see {profile.name.split(" ")[0]}’s streak and workouts.</p>}

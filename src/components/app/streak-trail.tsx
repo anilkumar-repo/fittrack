@@ -91,7 +91,7 @@ export function StreakTrail({ weeks, statusOf, today, flag, flagLabel, selected,
         return (
           <g key={cell.date} transform={`translate(${cell.x} ${cell.y})`} className={`trail-stone ${selected === cell.date ? "is-selected" : ""}`}
             role="button" tabIndex={0} aria-label={describe(cell.date)} aria-pressed={selected === cell.date} onClick={() => onSelect(cell.date)} onKeyDown={(event) => key(event, cell.date)}>
-            <circle r="24" className="stone-hit" />
+            <circle r="26" className="stone-hit" />
             {selected === cell.date && <circle r="23" className="stone-selected" />}
             <Stone status={status} isToday={isToday} />
             {isToday && status !== "done"

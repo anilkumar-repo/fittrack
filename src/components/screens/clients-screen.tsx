@@ -127,7 +127,7 @@ export function ClientsScreen() {
                 <div className="client-card-head">
                   <Avatar value={client.avatar} name={client.displayName} size={44} />
                   <span><strong>{client.displayName}</strong><small>{seesWorkouts ? lastWorkoutLabel(client.summary.lastWorkout, currentDate) : "Doesn’t share workouts"}</small></span>
-                  {seesWorkouts && <span className="client-streak" aria-label={`${client.summary.streak} day streak`}><Flame aria-hidden="true" /> {client.summary.streak}</span>}
+                  {seesWorkouts && <span className="client-streak" aria-label={`${client.summary.streak} in a row`}><Flame aria-hidden="true" /> {client.summary.streak}</span>}
                 </div>
                 {seesWorkouts && <>
                   <div className="friend-week" aria-label={`${client.summary.weekDone} of ${client.summary.weekGoal} workouts this week`}><span style={{ width: `${Math.min(100, (client.summary.weekDone / client.summary.weekGoal) * 100)}%` }} /></div>

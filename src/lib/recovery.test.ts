@@ -47,6 +47,12 @@ test("reported soreness marks the trained muscles sore; skipped or planned days 
   assert.ok(muscleRecovery(notDone, "2026-11-18").every((item) => item.status === "no_data"));
 });
 
+test("weekly minutes are real ones, and hidden when a workout wasn't timed", () => {
+  const timed = (date: string, minutes?: number) => { const item = session(date, [["squat", "squat", 2]]); return { ...item, plan: { ...item.plan, actualMinutes: minutes } }; };
+  assert.equal(weeklyReport(profile, [timed("2026-11-16", 31), timed("2026-11-18", 27)], "2026-11-16", "2026-11-22").minutes, 58);
+  assert.equal(weeklyReport(profile, [timed("2026-11-16", 31), timed("2026-11-18")], "2026-11-16", "2026-11-22").minutes, null);
+});
+
 test("weekly report counts only saved work and finds new records", () => {
   const sessions = [
     session("2026-11-09", [["press", "horizontal_push", 3, 40]]),

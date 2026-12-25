@@ -177,7 +177,7 @@ export function ChatThread({ chatId }: { chatId: string }) {
         {panel === "workouts" && <div className="chat-workouts">{recent.length ? recent.map((session) => {
           const card = workoutCard(session, state.sessions);
           return card ? <button key={session.id} type="button" className="convo-row" disabled={busy} onClick={async () => { if (await send("workout", "", card)) setPanel(""); }}>
-            <Dumbbell aria-hidden="true" /><span className="convo-row-text"><strong>{card.title}</strong><small>{dayLabel(session.date, today)} · {card.totalSets} sets{card.prs.length ? ` · ${card.prs.length} new best` : ""}</small></span><Send aria-hidden="true" className="chat-send-icon" />
+            <Dumbbell aria-hidden="true" /><span className="convo-row-text"><strong>{card.title}</strong><small>{dayLabel(session.date, today)} · {card.totalSets} {card.totalSets === 1 ? "set" : "sets"}{card.prs.length ? ` · ${card.prs.length} new best` : ""}</small></span><Send aria-hidden="true" className="chat-send-icon" />
           </button> : null;
         }) : <p className="card-note">Finish a workout to share it here.</p>}</div>}
         <div className="chat-compose-row">

@@ -29,15 +29,16 @@ function messageOf(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }
 
+/** `explained`: the page above already says why to sign in, so only the form shows. */
 /** Sign in, or see who is signed in. Signing out and deleting the account are on the Settings list itself. */
-export function AccountCard() {
+export function AccountCard({ explained = false }: { explained?: boolean }) {
   const { state, isDemo } = useFitTrack();
   return (
     <article className="panel account-panel">
-      <div className="side-card-title"><span className="side-card-icon green-icon">◎</span><div><h3>Account & sync</h3><p>{isDemo ? "Your workouts are saved on this device only." : `Signed in as ${state.userEmail ?? "your account"}.`}</p></div></div>
+      {!(explained && isDemo) && <div className="side-card-title"><span className="side-card-icon green-icon">◎</span><div><h3>Account & sync</h3><p>{isDemo ? "Your workouts are saved on this device only." : `Signed in as ${state.userEmail ?? "your account"}.`}</p></div></div>}
       {!hasSupabaseConfig()
         ? <div className="setup-note">Add your Supabase URL and publishable key to <code>.env.local</code> to turn on account sync.</div>
-        : isDemo && <><p className="card-note">Sign in to keep your workouts safe and see them on any phone or computer. Workouts already logged here come with you.</p><SignInForm /></>}
+        : isDemo && <>{!explained && <p className="card-note">Sign in to keep your workouts safe and see them on any phone or computer. Workouts already logged here come with you.</p>}<SignInForm /></>}
     </article>
   );
 }

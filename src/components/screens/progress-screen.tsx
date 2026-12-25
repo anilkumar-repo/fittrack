@@ -8,14 +8,14 @@ import { FlexibilityCard } from "@/components/app/flexibility-card";
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Activity, Award, Flower2, Leaf, Mountain, Sun, CalendarCheck, Check, ChevronRight, Clock, Dumbbell, Flame, Lock, Medal, Sparkles, Target, Trophy, Zap, type LucideIcon } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Activity, CalendarCheck, Check, ChevronRight, Clock, Dumbbell, Target, Trophy } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { ListRow } from "@/components/ui/list-row";
 import { Segmented } from "@/components/ui/segmented";
 import { useFitTrack } from "@/components/app/fit-track-provider";
 import { HistoryDetailModal } from "@/components/app/history-detail-modal";
-import { calculateAchievements, yogaAchievements, type AchievementId } from "@/lib/achievements";
+import { calculateAchievements, yogaAchievements } from "@/lib/achievements";
 import { challengeProgress, yogaStats } from "@/lib/yoga";
 import { dateLabel, shortDate, weekdayOf } from "@/lib/dates";
 import { LineChart } from "@/components/app/line-chart";
@@ -25,19 +25,24 @@ import { saveCloudBodyWeightEntry } from "@/lib/supabase-repository";
 import type { WorkoutSession } from "@/lib/types";
 import { CountUp } from "@/components/ui/count-up";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ButtonLink } from "@/components/ui/button";
+import { Sheet } from "@/components/ui/sheet";
+import { ExerciseThumb } from "@/components/app/exercise-thumb";
+import { Medal } from "@/components/app/medal";
 import { Rozi } from "@/components/app/rozi";
+import { LEVELS, levelProgress, levelTitle } from "@/lib/levels";
+import { missedDayHistory } from "@/lib/missed-days";
+import { strengthAnswer, type StrengthAnswer } from "@/lib/strength";
+import { getExerciseDefinition } from "@/lib/templates";
+import { trackingOf, UNIT_WORD } from "@/lib/tracking";
 import { weeklyReport } from "@/lib/recovery";
 import { findPlateaus } from "@/lib/insights";
 import { weekDates } from "@/lib/dates";
 
 type ProgressTab = "overview" | "strength" | "body";
 
-const BADGE_ICONS: Record<AchievementId, LucideIcon> = {
-  "first-workout": Sparkles, "full-week": CalendarCheck, "five-workouts": Medal, "two-weeks": Flame,
-  "ten-workouts": Award, "first-load": Dumbbell, "four-weeks": Zap, "twenty-five-workouts": Trophy,
-  "first-flow": Leaf, "yoga-week": Sun, "yoga-100": Flower2, "yoga-challenge": Mountain,
-};
+/** What a tile on the Overview opens. "badges" and "level" can also be opened by a link: /progress?view=overview&open=badges. */
+const PANELS = { weeks: "Last 4 weeks", level: "Your level", badges: "Badges", history: "Workout history", missed: "Missed workouts" } as const;
+type Panel = keyof typeof PANELS;
 
 function progressStatusLabel(status: string): string {
   const labels: Record<string, string> = {
@@ -53,29 +58,56 @@ function progressStatusLabel(status: string): string {
   return labels[status] ?? status.replaceAll("_", " ");
 }
 
-/** One badge: earned with its icon, or locked with progress toward it. */
+/** One badge: a medal, or a grey circle with the count so far. Tap it to read how it is earned. */
 function BadgeItem({ item }: { item: ReturnType<typeof calculateAchievements>[number] }) {
-  const BadgeIcon = BADGE_ICONS[item.id];
+  const [open, setOpen] = useState(false);
   return (
-    <li className={`badge ${item.earned ? "earned" : ""}`}>
-      <span className="badge-icon">{item.earned ? <BadgeIcon aria-hidden="true" /> : <Lock aria-hidden="true" />}</span>
-      <strong>{item.title}</strong>
-      <small>{item.description}</small>
-      {item.earned
-        ? <span className="badge-state"><Check aria-hidden="true" /> Earned</span>
-        : <span className="badge-progress" role="progressbar" aria-label={`${item.title} progress`} aria-valuemin={0} aria-valuemax={item.target} aria-valuenow={item.current}><span style={{ width: `${(item.current / item.target) * 100}%` }} /><em>{item.current} / {item.target}</em></span>}
+    <li>
+      <button type="button" className={`badge ${item.earned ? "earned" : ""}`} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Medal id={item.id} earned={item.earned} />
+        <strong>{item.title}</strong>
+        <small>{item.earned ? "Earned" : `${item.current} / ${item.target}`}</small>
+        {open && <em>{item.description}</em>}
+      </button>
     </li>
   );
 }
 
+/** The answer in plain words: a headline, and the numbers it comes from. */
+function strengthWords(answer: StrengthAnswer, name: string, amount: (value: number) => string, load: (kg: number) => string, stalled: boolean): { title: string; text: string } {
+  const value = answer.measure === "load" ? load : amount;
+  const change = `${value(answer.from)} to ${value(answer.to)} since ${shortDate(answer.since)}`;
+  if (answer.verdict === "early") return { title: "Too early to say", text: `Log ${name} in ${3 - answer.workouts} more ${answer.workouts === 2 ? "workout" : "workouts"} and the answer shows here.` };
+  if (answer.verdict === "up") return { title: "Yes, you are", text: answer.heldLoadKg === null ? `${name}: ${change}` : `${name}: the same ${load(answer.heldLoadKg)}, from ${change}` };
+  if (answer.verdict === "down") return { title: "Lower than before", text: `${name}: ${change}. Lighter weeks happen; build back up step by step.` };
+  if (stalled) return { title: "Holding steady", text: `${name} has no new best in the last 3 weeks. “Stalled lifts” below has an idea to try.` };
+  if (answer.same > 1) return { title: "Holding steady", text: `The same ${value(answer.to)} for your last ${answer.same} workouts.${answer.measure === "load" ? " Try one more rep next time." : ""}` };
+  return { title: "Holding steady", text: answer.to < answer.best ? `${name}: ${value(answer.to)} last time. Your best lately is ${value(answer.best)}.` : `${name}: ${change}` };
+}
+
 export function ProgressScreen() {
-  const { state, getState, updateState, browserClient, currentDate, recordedSessions, weightUnit, yogaLog } = useFitTrack();
+  const { state, getState, updateState, browserClient, currentDate, recordedSessions, weightUnit, yogaLog, yogaDays } = useFitTrack();
   // Three parts (2026-12-22). Links from other pages pick one with ?view=, so their #anchor is on the page to scroll to.
-  const view = useSearchParams().get("view");
+  const params = useSearchParams();
+  const router = useRouter();
+  const view = params.get("view");
+  // The open panel: tapped here, or named by the link. Closing a linked one also tidies the address, so the link works again.
+  const linked = params.get("open");
+  const [tapped, setTapped] = useState<Panel | null>(null);
+  const [linkClosed, setLinkClosed] = useState(false);
+  if (linkClosed && !linked) setLinkClosed(false);
+  const panel = tapped ?? (!linkClosed && linked && linked in PANELS ? linked as Panel : null);
+  function closePanel() {
+    setTapped(null);
+    if (!linked) return;
+    setLinkClosed(true);
+    router.replace("/progress?view=overview", { scroll: false });
+  }
   const [picked, setPicked] = useState<{ view: string | null; tab: ProgressTab } | null>(null);
   const tab: ProgressTab = picked && picked.view === view ? picked.tab : view === "strength" || view === "body" ? view : "overview";
   const [selectedHistorySession, setSelectedHistorySession] = useState<WorkoutSession | null>(null);
   const [progressExerciseId, setProgressExerciseId] = useState("");
+  const [allSessions, setAllSessions] = useState(false);
   const [bodyWeightDate, setBodyWeightDate] = useState("");
   const [bodyWeightInput, setBodyWeightInput] = useState("");
   const [bodyWeightSaving, setBodyWeightSaving] = useState(false);
@@ -83,11 +115,14 @@ export function ProgressScreen() {
   const [bodyWeightNotice, setBodyWeightNotice] = useState("");
 
   const historySessions = [...recordedSessions].sort((a, b) => b.date.localeCompare(a.date));
+  const lastDone = historySessions.find((session) => session.status === "completed");
   const progressRange = createProgressDateRange(currentDate, 28);
   const progressTimeline = buildProgressTimeline(state.profile, recordedSessions, currentDate, 28);
   const consistency = calculateConsistency(state.profile, recordedSessions, currentDate, 28);
   const exerciseProgress = buildExercisePerformance(recordedSessions);
-  const selectedProgressExercise = exerciseProgress.find((item) => item.exerciseId === progressExerciseId) ?? exerciseProgress[0];
+  // The moves with the most logged workouts come first; the order never moves when you pick one.
+  const pickable = [...exerciseProgress].sort((a, b) => b.records.length - a.records.length);
+  const selectedProgressExercise = exerciseProgress.find((item) => item.exerciseId === progressExerciseId) ?? pickable[0];
   const performanceRecords = selectedProgressExercise?.records.filter((record) => record.completedSets > 0).slice(-8) ?? [];
   const loadPoints = performanceRecords.flatMap((record) => {
     const loads = record.sets.filter((set) => set.completed && set.loadKg !== null && set.loadKg > 0).map((set) => set.loadKg as number);
@@ -109,10 +144,19 @@ export function ProgressScreen() {
   // The week's story (Phase 5): the same summary as "Your week with Rozi", told in one line.
   const week = useMemo(() => weeklyReport(state.profile, recordedSessions, weekDates(currentDate)[0], currentDate), [state.profile, recordedSessions, currentDate]);
   const plateaus = useMemo(() => findPlateaus(recordedSessions, state.profile, currentDate), [recordedSessions, state.profile, currentDate]);
-  // Badges: earned first, then the two closest to earning; the rest fold away.
+  // Badges: earned first, then the closest to earning.
   const earnedBadges = achievements.filter((item) => item.earned);
-  const nextBadges = achievements.filter((item) => !item.earned).sort((a, b) => b.current / b.target - a.current / a.target).slice(0, 2);
-  const laterBadges = achievements.filter((item) => !item.earned && !nextBadges.includes(item));
+  const nextBadges = achievements.filter((item) => !item.earned).sort((a, b) => b.current / b.target - a.current / a.target);
+  const level = levelProgress(state.profile, recordedSessions, currentDate);
+  const missedLately = missedDayHistory(recordedSessions).filter((day) => progressRange && day.date >= progressRange.startDate && day.date <= progressRange.endDate).length;
+  const thisWeek = weekDates(currentDate).map((date) => ({ date, done: yogaDays.includes(date) || recordedSessions.some((session) => session.date === date && session.status === "completed") }));
+  const doneDays = thisWeek.filter((day) => day.done).map((day) => dateLabel(day.date, { weekday: "long" }));
+  // Strength: one answer and one chart for the chosen move.
+  const unitWord = UNIT_WORD[trackingOf(selectedProgressExercise?.exerciseId).unit];
+  const stalled = plateaus.some((item) => item.exerciseId === selectedProgressExercise?.exerciseId);
+  const answer = strengthAnswer(performanceRecords, stalled);
+  const words = answer && selectedProgressExercise && strengthWords(answer, selectedProgressExercise.exerciseName, (value) => `${value} ${unitWord}`, (kg) => formatWeight(kg, weightUnit), stalled);
+  const amountChart = selectedProgressExercise && <LineChart points={performanceRecords.map((record) => ({ label: shortDate(record.date), value: record.completedReps }))} formatValue={(value) => `${value} ${unitWord}`} ariaLabel={`${unitWord[0].toUpperCase()}${unitWord.slice(1)} completed for ${selectedProgressExercise.exerciseName} across ${performanceRecords.length} saved workouts`} />;
 
   async function saveBodyWeight(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -148,62 +192,48 @@ export function ProgressScreen() {
         <Segmented label="Progress sections" value={tab} onChange={(next) => setPicked({ view, tab: next })}
           options={[{ value: "overview", label: "Overview" }, { value: "strength", label: "Strength" }, { value: "body", label: "Body" }]} />
         {tab === "overview" && <>
-        <article className="panel progress-story">
-          <Rozi mood="report-card" size={136} priority className="progress-story-rozi" />
+        <article className="panel progress-week">
+          <Rozi mood="report-card" size={104} priority className="progress-week-rozi" />
           <p className="today-tag">This week</p>
-          <h2 className="progress-story-title">{week.rozi}</h2>
+          <h2>{week.rozi}</h2>
           <p className="today-meta">{week.completed} of {state.profile.sessionsPerWeek} {state.profile.sessionsPerWeek === 1 ? "workout" : "workouts"} · {week.sets} {week.sets === 1 ? "set" : "sets"}{week.newRecords.length ? ` · ${week.newRecords.length} new ${week.newRecords.length === 1 ? "record" : "records"}` : ""}</p>
-          <ButtonLink href="/report" variant="glass" icon={<ChevronRight aria-hidden="true" />}>Your week with Rozi</ButtonLink>
+          <div className="progress-days" role="img" aria-label={doneDays.length ? `Trained on ${doneDays.join(", ")}` : "No training days yet this week"}>
+            {thisWeek.map((day, index) => <span key={day.date}>{"MTWTFSS"[index]}<b className={day.done ? "on" : ""}>{day.done ? <Check aria-hidden="true" /> : Number(day.date.slice(-2))}</b></span>)}
+          </div>
+          <Link href="/report" className="wide-link">Your week with Rozi<ChevronRight aria-hidden="true" /></Link>
         </article>
         {/* R14: what to change in your plan, from your logged weeks. */}
         <CoachReviewCard />
-        <h2 className="progress-section">Consistency</h2>
-        <div className="stat-row">
-          <article className="panel stat"><span className="stat-ico"><Target aria-hidden="true" /></span><strong>{consistency?.percent === null || consistency?.percent === undefined ? "—" : <><CountUp value={consistency.percent} />%</>}</strong><small>Consistency</small><em>{consistency?.completedScheduledDays ?? 0} of {consistency?.scheduledDays ?? 0} planned days · 4 weeks</em></article>
-          <article className="panel stat"><span className="stat-ico"><CalendarCheck aria-hidden="true" /></span><strong><CountUp value={completedRecentSessions} /></strong><small>Workouts</small><em>Finished in the last 4 weeks</em></article>
-          <article className="panel stat"><span className="stat-ico"><Trophy aria-hidden="true" /></span><strong><CountUp value={personalRecords.length} /></strong><small>Personal records</small><em>Heaviest logged set per exercise</em></article>
+        {/* Tiles (Phase 4, 2026-12-25): the answer on the page, everything behind it in a panel from the bottom. */}
+        <div className="progress-tiles">
+          <button type="button" className="panel progress-tile wide" onClick={() => setTapped("weeks")}>
+            <small>{PANELS.weeks}</small>
+            <strong>{consistency?.percent === null || consistency?.percent === undefined ? "Just getting started" : `${consistency.percent}% on plan`}</strong>
+            <span>{completedRecentSessions} {completedRecentSessions === 1 ? "workout" : "workouts"} · {personalRecords.length} personal {personalRecords.length === 1 ? "record" : "records"}</span>
+            <span className="tile-dots" aria-hidden="true">{progressTimeline.map((day) => <i key={day.date} className={day.status === "completed" ? "on" : ""} />)}</span>
+          </button>
+          <button type="button" className="panel progress-tile" onClick={() => setTapped("level")}>
+            <small>{PANELS.level}</small>
+            <strong className="tile-word">{levelTitle(level.level)}</strong>
+            <span>{level.next ? `${level.requirements.filter((item) => item.met).length} of ${level.requirements.length} done for ${levelTitle(level.next)}` : "The top level"}</span>
+            <span className="tile-bars" aria-hidden="true">{LEVELS.map((item, index) => <i key={item} className={index < LEVELS.indexOf(level.level) ? "past" : index === LEVELS.indexOf(level.level) ? "on" : ""} />)}</span>
+          </button>
+          <button type="button" className="panel progress-tile" onClick={() => setTapped("badges")}>
+            <small>{PANELS.badges}</small>
+            <strong>{earnedBadges.length} of {achievements.length}</strong>
+            <span className="tile-medals">{(earnedBadges.length ? earnedBadges.slice(-3) : nextBadges.slice(0, 3)).map((item) => <Medal key={item.id} id={item.id} earned={item.earned} />)}</span>
+          </button>
+          <button type="button" className="panel progress-tile short" onClick={() => setTapped("history")}>
+            <small>{PANELS.history}</small>
+            <strong>{historySessions.length ? `${historySessions.length} saved` : "None yet"}</strong>
+            <span>{lastDone ? `Last: ${dateLabel(lastDone.date, { weekday: "short", month: "short", day: "numeric" })}` : "Finished ones show here"}</span>
+          </button>
+          <button type="button" className="panel progress-tile short" onClick={() => setTapped("missed")}>
+            <small>{PANELS.missed}</small>
+            <strong>{missedLately ? `${missedLately} noted` : "None noted"}</strong>
+            <span>In the last 4 weeks</span>
+          </button>
         </div>
-        <article className="panel">
-          <div className="panel-title"><h3>Last 4 weeks</h3><span className="panel-count">Tap a marked day to review it</span></div>
-          <div className="activity-grid" role="list">
-            {["M", "T", "W", "T", "F", "S", "S"].map((day, index) => <span key={`${day}-${index}`} className="activity-head" aria-hidden="true">{day}</span>)}
-            {Array.from({ length: progressTimeline.length ? (weekdayOf(progressTimeline[0].date) + 6) % 7 : 0 }, (_, index) => <span key={`blank-${index}`} />)}
-            {progressTimeline.map((day) => {
-              const label = `${dateLabel(day.date, { weekday: "long", month: "long", day: "numeric" })}: ${progressStatusLabel(day.status)}`;
-              const content = <>{day.status === "completed" ? <Check aria-hidden="true" /> : Number(day.date.slice(-2))}</>;
-              return day.session
-                ? <button key={day.date} role="listitem" className={`activity-day ${day.status} ${day.date === currentDate ? "today" : ""}`} aria-label={`${label}. Open details`} onClick={() => setSelectedHistorySession(day.session!)}>{content}</button>
-                : <span key={day.date} role="listitem" className={`activity-day ${day.status} ${day.date === currentDate ? "today" : ""}`} aria-label={label}>{content}</span>;
-            })}
-          </div>
-          <p className="week-key"><span className="key done" /> Done <span className="key partial" /> Started <span className="key missed" /> Planned day, nothing logged <span className="key rest" /> Rest</p>
-          <Link href="/streak" className="text-button">See the full streak calendar</Link>
-        </article>
-        <h2 className="progress-section" id="badges">Level and badges</h2>
-        <LevelPanel />
-        <article className="panel progress-badges">
-          <div className="panel-title"><h3>Badges</h3><span className="panel-count">{earnedBadges.length} of {achievements.length} earned</span></div>
-          <ul className="badge-grid">{[...earnedBadges, ...nextBadges].map((item) => <BadgeItem key={item.id} item={item} />)}</ul>
-          {laterBadges.length > 0 && <details className="progress-more-badges">
-            <summary>{laterBadges.length} more to earn</summary>
-            <ul className="badge-grid">{laterBadges.map((item) => <BadgeItem key={item.id} item={item} />)}</ul>
-          </details>}
-        </article>
-        <h2 className="progress-section">History</h2>
-        <article className="panel">
-            <div className="panel-title"><h3>Missed workouts</h3><span className="panel-count">Reasons you gave</span></div>
-            <MissedDaysList sessions={recordedSessions} />
-        </article>
-        <article className="panel">
-          <div className="panel-title"><h3>Workout history</h3><span className="panel-count">{historySessions.length} saved</span></div>
-          {historySessions.length ? <>
-            <div className="recent-rows">{historySessions.slice(0, HISTORY_SHOWN).map((session) => <HistoryRow key={session.id} session={session} onOpen={setSelectedHistorySession} />)}</div>
-            {historySessions.length > HISTORY_SHOWN && <details className="progress-more">
-              <summary>Show {historySessions.length - HISTORY_SHOWN} older</summary>
-              <div className="recent-rows">{historySessions.slice(HISTORY_SHOWN).map((session) => <HistoryRow key={session.id} session={session} onOpen={setSelectedHistorySession} />)}</div>
-            </details>}
-          </> : <EmptyState mood="workout" title="No workouts yet" text="Finish your first session and it shows up here with every set." action={{ label: "Go to Train", href: "/today" }} />}
-        </article>
         <details className="why-plan">
           <summary>How these numbers are worked out</summary>
           <p>Consistency is the number of planned training days with a completed session, divided by all planned training days since you started, over the 28 days ending today. Started, planned, and unlogged days do not count as completed.</p>
@@ -212,25 +242,28 @@ export function ProgressScreen() {
         </details>
         </>}
         {tab === "strength" && <>
-        {plateaus.length > 0 && <article className="panel progress-plateaus">
-          <div className="panel-title"><h3>Stalled lifts</h3><span className="panel-count">No gain for 3+ weeks</span></div>
-          <ul className="plateau-list">{plateaus.slice(0, 3).map((item) => <li key={item.exerciseId}><strong>{item.name}</strong><span>{item.advice}</span></li>)}</ul>
-        </article>}
+        {selectedProgressExercise && <div className="move-picker" role="group" aria-label="Choose an exercise">
+          {pickable.map((item) => {
+            const exercise = getExerciseDefinition(item.exerciseId);
+            const on = item === selectedProgressExercise;
+            return <button key={item.exerciseId} type="button" aria-pressed={on} onClick={() => setProgressExerciseId(item.exerciseId)}>
+              {exercise ? <ExerciseThumb exercise={exercise} /> : <span className="exercise-thumb"><Dumbbell aria-hidden="true" /></span>}
+              {item.exerciseName}
+            </button>;
+          })}
+        </div>}
         <div className="progress-two-column">
-          <article className="panel progress-panel">
-            <div className="section-heading"><div><h3>Exercise performance</h3><p>Actual completed sets and reps, with prescribed targets shown separately.</p></div></div>
-            {exerciseProgress.length ? <>
-              <label className="progress-select">Exercise<select aria-label="Choose exercise performance" value={selectedProgressExercise?.exerciseId ?? ""} onChange={(event) => setProgressExerciseId(event.target.value)}>{exerciseProgress.map((item) => <option key={item.exerciseId} value={item.exerciseId}>{item.exerciseName}</option>)}</select></label>
-              {performanceRecords.length ? <>
-                <p className="chart-caption">Total reps completed per workout for this exercise. Exact numbers are under “See every session”.</p>
-                <LineChart points={performanceRecords.map((record) => ({ label: shortDate(record.date), value: record.completedReps }))} formatValue={(value) => `${value} reps`} ariaLabel={`Reps completed for ${selectedProgressExercise?.exerciseName} across ${performanceRecords.length} saved workouts`} />
-                {loadPoints.length > 1 && <>
-                  <p className="chart-caption">Heaviest recorded load per workout.</p>
-                  <LineChart points={loadPoints} formatValue={(value) => `${value} ${weightUnit}`} ariaLabel={`Heaviest recorded load for ${selectedProgressExercise?.exerciseName} across ${loadPoints.length} saved workouts`} />
-                </>}
-                <details className="progress-more"><summary>See every session</summary><div className="progress-table-scroll"><table className="progress-table performance-table"><thead><tr><th scope="col">Date</th><th scope="col">Prescribed target</th><th scope="col">Completed actual</th><th scope="col">Recorded loads</th></tr></thead><tbody>{performanceRecords.slice().reverse().map((record) => <tr key={record.date}><th scope="row">{shortDate(record.date)}</th><td>{record.plannedSets} × {record.plannedReps} reps</td><td>{record.completedSets} sets · {record.completedReps} reps</td><td>{record.sets.filter((set) => set.completed && set.loadKg !== null).map((set) => formatWeight(set.loadKg as number, weightUnit)).join(", ") || "No load recorded"}</td></tr>)}</tbody></table></div></details>
-              </> : <div className="empty-inline">No completed set performance is recorded for this exercise yet.</div>}
-            </> : <EmptyState mood="upper-body" title="No exercise results yet" text="Your set and rep trends appear here after you log workouts." />}
+          <article className="panel progress-panel strength-answer">
+            {selectedProgressExercise ? (words ? <>
+              <small>Are you getting stronger?</small>
+              <h2>{words.title}</h2>
+              <p>{words.text}</p>
+              {loadPoints.length > 1
+                ? <LineChart key={selectedProgressExercise.exerciseId} points={loadPoints} formatValue={(value) => `${value} ${weightUnit}`} ariaLabel={`Heaviest recorded load for ${selectedProgressExercise.exerciseName} across ${loadPoints.length} saved workouts`} />
+                : amountChart}
+              <button type="button" className="wide-link" onClick={() => setAllSessions(true)}>See {unitWord} and every session<ChevronRight aria-hidden="true" /></button>
+            </> : <div className="empty-inline">No completed set performance is recorded for this exercise yet.</div>)
+              : <EmptyState mood="upper-body" title="No exercise results yet" text="Your set and rep trends appear here after you log workouts." />}
           </article>
           <article className="panel progress-panel">
             <div className="panel-title"><h3>Personal records</h3>{personalRecords.length > 0 && <span className="panel-count">{personalRecords.length} lifts</span>}</div>
@@ -248,6 +281,10 @@ export function ProgressScreen() {
             </details>
           </article>
         </div>
+        {plateaus.length > 0 && <article className="panel progress-plateaus">
+          <div className="panel-title"><h3>Stalled lifts</h3><span className="panel-count">No gain for 3+ weeks</span></div>
+          <ul className="plateau-list">{plateaus.slice(0, 3).map((item) => <li key={item.exerciseId}><strong>{item.name}</strong><span>{item.advice}</span></li>)}</ul>
+        </article>}
         </>}
         {tab === "body" && <>
         <h2 className="progress-section" id="body">Body</h2>
@@ -293,6 +330,53 @@ export function ProgressScreen() {
         <Card padding="md" className="progress-more"><ListRow href="/recovery" title="Recovery map" detail="Which muscles are ready" leading={<span className="profile-link-icon"><Activity aria-hidden="true" /></span>} /></Card>
         </>}
       </section>
+      {panel && <Sheet key={panel} title={PANELS[panel]} onClose={closePanel} className="progress-sheet">
+        {panel === "weeks" && <>
+        <div className="stat-row">
+          <article className="panel stat"><span className="stat-ico"><Target aria-hidden="true" /></span><strong>{consistency?.percent === null || consistency?.percent === undefined ? "—" : <><CountUp value={consistency.percent} />%</>}</strong><small>Consistency</small><em>{consistency?.completedScheduledDays ?? 0} of {consistency?.scheduledDays ?? 0} planned days · 4 weeks</em></article>
+          <article className="panel stat"><span className="stat-ico"><CalendarCheck aria-hidden="true" /></span><strong><CountUp value={completedRecentSessions} /></strong><small>Workouts</small><em>Finished in the last 4 weeks</em></article>
+          <article className="panel stat"><span className="stat-ico"><Trophy aria-hidden="true" /></span><strong><CountUp value={personalRecords.length} /></strong><small>Personal records</small><em>Heaviest logged set per exercise</em></article>
+        </div>
+        <article className="panel">
+          <div className="panel-title"><h3>Last 4 weeks</h3><span className="panel-count">Tap a marked day to review it</span></div>
+          <div className="activity-grid" role="list">
+            {["M", "T", "W", "T", "F", "S", "S"].map((day, index) => <span key={`${day}-${index}`} className="activity-head" aria-hidden="true">{day}</span>)}
+            {Array.from({ length: progressTimeline.length ? (weekdayOf(progressTimeline[0].date) + 6) % 7 : 0 }, (_, index) => <span key={`blank-${index}`} />)}
+            {progressTimeline.map((day) => {
+              const label = `${dateLabel(day.date, { weekday: "long", month: "long", day: "numeric" })}: ${progressStatusLabel(day.status)}`;
+              const content = <>{day.status === "completed" ? <Check aria-hidden="true" /> : Number(day.date.slice(-2))}</>;
+              return day.session
+                ? <button key={day.date} role="listitem" className={`activity-day ${day.status} ${day.date === currentDate ? "today" : ""}`} aria-label={`${label}. Open details`} onClick={() => setSelectedHistorySession(day.session!)}>{content}</button>
+                : <span key={day.date} role="listitem" className={`activity-day ${day.status} ${day.date === currentDate ? "today" : ""}`} aria-label={label}>{content}</span>;
+            })}
+          </div>
+          <p className="week-key"><span className="key done" /> Done <span className="key partial" /> Started <span className="key missed" /> Planned day, nothing logged <span className="key rest" /> Rest</p>
+          <Link href="/streak" className="text-button">See the full streak calendar</Link>
+        </article>
+        </>}
+        {panel === "level" && <LevelPanel />}
+        {panel === "badges" && <>
+          <p className="modal-subtitle">{earnedBadges.length} of {achievements.length} earned · tap one to see how</p>
+          <ul className="badge-grid">{[...earnedBadges, ...nextBadges].map((item) => <BadgeItem key={item.id} item={item} />)}</ul>
+        </>}
+        {panel === "history" && <>
+          {historySessions.length ? <>
+            <div className="recent-rows">{historySessions.slice(0, HISTORY_SHOWN).map((session) => <HistoryRow key={session.id} session={session} onOpen={setSelectedHistorySession} />)}</div>
+            {historySessions.length > HISTORY_SHOWN && <details className="progress-more">
+              <summary>Show {historySessions.length - HISTORY_SHOWN} older</summary>
+              <div className="recent-rows">{historySessions.slice(HISTORY_SHOWN).map((session) => <HistoryRow key={session.id} session={session} onOpen={setSelectedHistorySession} />)}</div>
+            </details>}
+          </> : <EmptyState mood="workout" title="No workouts yet" text="Finish your first session and it shows up here with every set." action={{ label: "Go to Train", href: "/today" }} />}
+        </>}
+        {panel === "missed" && <MissedDaysList sessions={recordedSessions} />}
+      </Sheet>}
+      {allSessions && selectedProgressExercise && <Sheet title={selectedProgressExercise.exerciseName} onClose={() => setAllSessions(false)} className="progress-sheet">
+        <p className="chart-caption">Total {unitWord} completed per workout.</p>
+        {amountChart}
+        <h3>Every session</h3>
+        <p className="chart-caption">What you did, next to the prescribed target.</p>
+        <div className="progress-table-scroll"><table className="progress-table performance-table"><thead><tr><th scope="col">Date</th><th scope="col">Prescribed target</th><th scope="col">Completed actual</th><th scope="col">Recorded loads</th></tr></thead><tbody>{performanceRecords.slice().reverse().map((record) => <tr key={record.date}><th scope="row">{shortDate(record.date)}</th><td>{record.plannedSets} × {record.plannedReps} {unitWord}</td><td>{record.completedSets} sets · {record.completedReps} {unitWord}</td><td>{record.sets.filter((set) => set.completed && set.loadKg !== null).map((set) => formatWeight(set.loadKg as number, weightUnit)).join(", ") || "No load recorded"}</td></tr>)}</tbody></table></div>
+      </Sheet>}
       {selectedHistorySession && <HistoryDetailModal session={selectedHistorySession} onClose={() => setSelectedHistorySession(null)} />}
     </>
   );

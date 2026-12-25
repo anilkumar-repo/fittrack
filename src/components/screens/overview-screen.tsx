@@ -9,10 +9,10 @@ import { WaterCard } from "@/components/app/water-card";
 import { MobilitySuggestion } from "@/components/app/mobility-suggestion";
 import { YogaSuggestionCard, YogaTodayCard } from "@/components/app/yoga-suggestion";
 import { WeighInCard } from "@/components/app/weigh-in-card";
-import { Rozi } from "@/components/app/rozi";
+import { LivingRozi } from "@/components/app/rozi";
 import { Avatar } from "@/components/app/avatar";
 import { hasSupabaseConfig } from "@/lib/supabase-browser";
-import { calculateStreak, roziMoment, winsForWorkout } from "@/lib/rozi";
+import { calculateStreak, roziMoment, roziPicture, winsForWorkout } from "@/lib/rozi";
 import { useOpenPage } from "@/components/app/use-open-page";
 import { sessionForDate, useFitTrack } from "@/components/app/fit-track-provider";
 import { DEFAULT_CHECK_IN, useWorkoutDay } from "@/components/app/use-workout-day";
@@ -20,7 +20,7 @@ import { dateLabel, hourIn, nextTrainingDate, todayHref, weekDates, weekdayOf } 
 import { muscleRecovery, readyCount, recoveryLine } from "@/lib/recovery";
 import { TrainerHomeCard } from "@/components/app/trainer-home-card";
 import { BuddyHomeCard } from "@/components/app/buddy-home-card";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 
@@ -48,6 +48,9 @@ export function OverviewScreen() {
   const doneThisWeek = completed.filter((session) => week.includes(session.date)).length;
   const nextDate = nextTrainingDate(state.profile, currentDate);
   const totalSets = plan?.exercises.reduce((sum, exercise) => sum + exercise.sets, 0) ?? 0;
+  // A finished workout shows what was really done, not what was planned.
+  const movesDone = todaySession?.exerciseLogs.filter((log) => log.status === "completed" || log.status === "partial").length ?? 0;
+  const setsDone = todaySession?.exerciseLogs.reduce((sum, log) => sum + log.sets.filter((set) => set.completed).length, 0) ?? 0;
   const openDay = (date: string) => router.push(todayHref(date, currentDate));
   const hour = hourIn(state.profile.timeZone);
   const streak = calculateStreak(state.profile, recordedSessions, currentDate, yogaDays);
@@ -69,7 +72,7 @@ export function OverviewScreen() {
   const titleSub = titleRest.join(" · ");
   const streakLink = streak.started && <Link className="today-streak" href="/streak">
     <span className="today-streak-flame"><Flame aria-hidden="true" /></span>
-    <span className="today-streak-text">{streak.repair ? <strong>Win back your {streak.repair.lostStreak}-day streak</strong> : <><strong>{streak.current} in a row</strong>{streak.best > streak.current && <small>Best {streak.best}</small>}</>}</span>
+    <span className="today-streak-text">{streak.repair ? <strong>Win back your streak of {streak.repair.lostStreak}</strong> : <><strong>{streak.current} in a row</strong>{streak.best > streak.current && <small>Best {streak.best}</small>}</>}</span>
     <ChevronRight aria-hidden="true" />
   </Link>;
   const yogaOnly = state.profile.trainingStyle === "yoga";
@@ -97,7 +100,7 @@ export function OverviewScreen() {
       {yogaOnly && <YogaTodayCard footer={streakLink} />}
       {/* The streak is the card's footer: a full-width row under a hairline, below the buttons, never touching them. */}
       {!yogaOnly && <Card padding="lg" className={`today-hero ${plan && status !== "skipped" ? "is-featured" : ""} ${done ? "is-done" : ""} ${status === "skipped" ? "is-skipped" : ""}`} aria-labelledby="today-title">
-        <Rozi mood={status === "skipped" ? "rest" : moment.mood} size={120} priority className="today-rozi" />
+        <LivingRozi picture={roziPicture(status === "skipped" ? "rest" : moment.mood)} size={120} className="today-rozi" />
         {plan ? <>
           <div className="today-hero-copy">
             <p className="today-tag">{status === "completed" && <Check aria-hidden="true" />}{tag}</p>
@@ -105,7 +108,7 @@ export function OverviewScreen() {
             {titleSub && <p className="today-sub">{titleSub}</p>}
             {status === "skipped" ? <p className="today-meta">Moves to your next training day</p> : !done && <p className="today-meta">{plan.durationMinutes} min · {plan.exercises.length} moves · {totalSets} sets</p>}
           </div>
-          {done && <div className="today-chips"><Chip>{plan.durationMinutes} min</Chip><Chip>{plan.exercises.length} moves</Chip><Chip>{totalSets} sets</Chip></div>}
+          {done && <div className={`today-chips ${plan.actualMinutes ? "" : "two"}`}>{plan.actualMinutes && <Chip>{plan.actualMinutes} min</Chip>}<Chip>{movesDone} {movesDone === 1 ? "move" : "moves"}</Chip><Chip>{setsDone} {setsDone === 1 ? "set" : "sets"}</Chip></div>}
           {done && <p className="today-say">{sayTitle && <strong>{sayTitle} </strong>}{moment.message}</p>}
           <Button variant={status === "skipped" ? "glass" : "primary"} size="lg" block icon={<i className="cta-arrow"><ArrowRight aria-hidden="true" /></i>} aria-busy={opening} onClick={() => openToday()}>{opening ? "Opening…" : cta}</Button>
         </> : <>
@@ -117,10 +120,10 @@ export function OverviewScreen() {
           <p className="today-say">{sayTitle && <strong>{sayTitle} </strong>}{moment.message}</p>
           {nextDate
             ? <div className="today-actions">
-              <Button variant="primary" size="lg" block aria-busy={opening} onClick={() => openToday("?extra=1")}>{opening ? "Opening…" : "Train today anyway"}</Button>
+              <button type="button" className="button button-primary live-next" aria-busy={opening} onClick={() => openToday("?extra=1")}><span>{opening ? "Opening…" : "Train today anyway"}</span><i aria-hidden="true"><ArrowRight /></i></button>
               <Button variant="glass" block onClick={() => openDay(nextDate)}>See next session</Button>
             </div>
-            : <ButtonLink href="/settings?section=plan" variant="primary" size="lg" block>Choose your training days</ButtonLink>}
+            : <Link href="/settings?section=plan" className="button button-primary live-next"><span>Choose your training days</span><i aria-hidden="true"><ArrowRight /></i></Link>}
         </>}
         {streakLink}
       </Card>}

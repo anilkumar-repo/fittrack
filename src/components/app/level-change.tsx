@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { LEVELS, levelTitle } from "@/lib/levels";
 import type { ExperienceLevel } from "@/lib/types";
+import { LevelUpMoment } from "./big-moment";
 import { useFitTrack } from "./fit-track-provider";
 import { Rozi } from "./rozi";
 
@@ -19,22 +20,24 @@ export function LevelSteps({ level }: { level: ExperienceLevel }) {
 }
 
 /** Rozi tells the person their level changed by itself (up after steady training, down after a long break). */
-export function LevelChangePopup() {
-  const { levelChange, dismissLevelChange } = useFitTrack();
-  useScrollLock(Boolean(levelChange));
-  if (!levelChange || typeof document === "undefined") return null;
-  const up = levelChange.direction === "up";
+export function LevelChangePopup({ blocked }: { blocked: boolean }) {
+  const { levelChange, dismissLevelChange, celebrating } = useFitTrack();
+  // One thing at a time: it waits for the finished workout's own celebration, and for the missed-day questions.
+  const change = blocked || celebrating ? null : levelChange;
+  const down = change?.direction === "down";
+  useScrollLock(down);
+  if (!change || typeof document === "undefined") return null;
+  if (!down) return <LevelUpMoment change={change} onDone={dismissLevelChange} />;
   return createPortal(
     <div className="celebrate-backdrop" role="dialog" aria-modal="true" aria-labelledby="level-title">
       <section className="celebrate-card level-card">
-        {up && <span className="celebrate-burst" aria-hidden="true" />}
-        <Rozi mood={up ? "trophy" : "comeback"} size={150} eager className="celebrate-rozi" />
-        <span className="level-kicker">{up ? "Level up!" : "Welcome back"}</span>
-        <h2 id="level-title">You’re now {levelTitle(levelChange.to)}</h2>
-        <p>{levelChange.reason}</p>
-        <LevelSteps level={levelChange.to} />
-        <button type="button" className="button button-primary full-width" onClick={dismissLevelChange}>{up ? "Let’s go" : "Okay"}</button>
-        <Link className="text-button" href="/progress?view=overview#level" onClick={dismissLevelChange}>See what changed</Link>
+        <Rozi mood="comeback" size={150} eager className="celebrate-rozi" />
+        <span className="level-kicker">Welcome back</span>
+        <h2 id="level-title">You’re now {levelTitle(change.to)}</h2>
+        <p>{change.reason}</p>
+        <LevelSteps level={change.to} />
+        <button type="button" className="button button-primary full-width" onClick={dismissLevelChange}>Okay</button>
+        <Link className="text-button" href="/progress?view=overview&open=level" onClick={dismissLevelChange}>See what changed</Link>
       </section>
     </div>,
     document.body,

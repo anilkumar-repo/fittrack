@@ -38,11 +38,11 @@ export function ReportScreen() {
         <div><small>{label}</small><h2>{report.rozi}</h2></div>
       </article>
 
-      <div className="report-stats">
+      <div className={`report-stats ${report.minutes === null ? "three" : ""}`}>
         <div className="panel"><Flame aria-hidden="true" /><strong><CountUp value={report.completed} /><small>/{report.planned}</small></strong><span>Workouts</span></div>
         <div className="panel"><Repeat aria-hidden="true" /><strong><CountUp value={report.sets} /></strong><span>Sets</span></div>
         <div className="panel"><Dumbbell aria-hidden="true" /><strong>{report.volumeKg ? formatWeight(report.volumeKg, weightUnit) : "—"}</strong><span>Lifted</span></div>
-        <div className="panel"><Timer aria-hidden="true" /><strong><CountUp value={report.minutes} /></strong><span>Minutes</span></div>
+        {report.minutes !== null && <div className="panel"><Timer aria-hidden="true" /><strong><CountUp value={report.minutes} /></strong><span>Minutes</span></div>}
       </div>
 
       <article className="panel report-block">

@@ -11,6 +11,8 @@ import type { ExerciseLog } from "./types";
 const TAG = "rozfit-session";
 const ASKED_KEY = "rozfit-session-notify-asked";
 const STARTED_PREFIX = "rozfit-started-";
+/** After this long, a workout was left open rather than trained. */
+const LEFT_OPEN_MS = 6 * 3_600_000;
 
 async function registration(): Promise<ServiceWorkerRegistration | null> {
   if (typeof window === "undefined" || !("serviceWorker" in navigator) || !("Notification" in window)) return null;
@@ -53,9 +55,15 @@ export function workoutStartedAt(date: string): number | null {
   try { const value = Number(window.localStorage.getItem(`${STARTED_PREFIX}${date}`)); return value > 0 ? value : null; } catch { return null; }
 }
 
+/** Whole minutes since the start (at least 1); null when unknown, or after 6 hours (a workout left open). */
+export function minutesSince(startedAt: number | null, now: number): number | null {
+  if (!startedAt || now < startedAt || now - startedAt > LEFT_OPEN_MS) return null;
+  return Math.max(1, Math.round((now - startedAt) / 60_000));
+}
+
 /** "12:40" or "1:05:09" since the start; null when unknown, or after 6 hours (a workout left open). */
 export function elapsedLabel(startedAt: number | null, now: number): string | null {
-  if (!startedAt || now < startedAt || now - startedAt > 6 * 3_600_000) return null;
+  if (!startedAt || now < startedAt || now - startedAt > LEFT_OPEN_MS) return null;
   const total = Math.floor((now - startedAt) / 1000);
   const two = (value: number) => String(value).padStart(2, "0");
   const hours = Math.floor(total / 3600);

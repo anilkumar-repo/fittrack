@@ -14,7 +14,7 @@ export function ListRow({ title, detail, leading, trailing, href, onClick }: { t
       </span>
       {trailing
         ? <span className="ui-row__trailing">{trailing}</span>
-        : tappable && <ChevronRight className="ui-row__chevron" size={18} aria-hidden="true" />}
+        : tappable && <ChevronRight className="ui-row__chevron" aria-hidden="true" />}
     </>
   );
   if (href) return <Link href={href} className="ui-row ui-row--tap">{body}</Link>;

@@ -44,7 +44,7 @@ export function LeavingMotion() {
       if (settings) stage.scrollTop = pageY;
       for (const element of node.querySelectorAll("*")) { const top = scrolled.get(element); if (top) element.scrollTop = top; }
 
-      const options: KeyframeAnimationOptions = { duration: 260, easing: EASE, fill: "forwards" };
+      const options: KeyframeAnimationOptions = { duration: 250, easing: EASE, fill: "forwards" };
       if (settings) node.animate({ transform: list ? "translateX(100%)" : `translateY(${window.innerHeight}px)` }, options);
       else {
         // Only the dimming fades: a see-through sheet would mix its text with the page.

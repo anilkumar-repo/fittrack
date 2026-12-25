@@ -503,7 +503,7 @@ function achievements(ctx: RoziContext): ToolOutcome {
   const next = list.filter((item) => !item.earned).sort((a, b) => b.current / b.target - a.current / a.target).slice(0, 3);
   return {
     result: { earned: earned.map((item) => item.title), next: next.map((item) => ({ title: item.title, description: item.description, current: item.current, target: item.target })) },
-    card: { type: "stat", title: "Badges", value: `${earned.length} of ${list.length}`, detail: next[0] ? `Next: ${next[0].title} (${next[0].current}/${next[0].target})` : "All earned!", link: { href: "/progress?view=overview#badges", label: "See badges" } },
+    card: { type: "stat", title: "Badges", value: `${earned.length} of ${list.length}`, detail: next[0] ? `Next: ${next[0].title} (${next[0].current}/${next[0].target})` : "All earned!", link: { href: "/progress?view=overview&open=badges", label: "See badges" } },
   };
 }
 

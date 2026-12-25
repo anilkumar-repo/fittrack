@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
 import { Check, ChevronRight, RotateCcw, Sparkles } from "lucide-react";
 import { useFitTrack } from "./fit-track-provider";
-import { Rozi } from "./rozi";
 import { adjustmentsOf, applyPlanChange, dismissSuggestion, setAutoApply, undoLastChange } from "@/lib/coach-plan";
 import { autoApplicable, weeklyReview, type CoachSuggestion } from "@/lib/coach-review";
 import { dateLabel } from "@/lib/dates";
@@ -64,13 +63,14 @@ export function CoachReviewCard() {
     );
   }
 
+  const firstWeek = !recordedSessions.some((session) => session.status === "completed");
+
   return (
     <article className="coach-review ui-card ui-card--pad-md" id="coach" aria-labelledby="coach-title">
       <header className="coach-head">
-        <Rozi mood="report-card" size={56} className="coach-rozi" />
         <div>
           <h3 id="coach-title" className="coach-title">Coach review</h3>
-          <p className="coach-sub">Week of {dateLabel(review.week, { month: "short", day: "numeric" })} · {review.done > review.planned ? `${review.done} workouts` : `${review.done} of ${review.planned} workouts`} in 3 weeks{review.averageEffort !== null ? ` · effort ${review.averageEffort}/10` : ""}</p>
+          <p className="coach-sub">{firstWeek ? "Starts after your first workout" : <>Week of {dateLabel(review.week, { month: "short", day: "numeric" })} · {review.done > review.planned ? `${review.done} workouts` : `${review.done} of ${review.planned} workouts`} in 3 weeks{review.averageEffort !== null ? ` · effort ${review.averageEffort}/10` : ""}</>}</p>
         </div>
       </header>
 
@@ -85,7 +85,7 @@ export function CoachReviewCard() {
             </div>
           </li>
         ))}
-      </ul> : <p className="coach-empty">Nothing to change this week — your plan fits how you’re training. Keep going.</p>}
+      </ul> : <p className="coach-empty">{firstWeek ? "Rozi needs a few workouts to learn from. Log your first ones, and ideas for your plan will show up here." : "Nothing to change this week — your plan fits how you’re training. Keep going."}</p>}
 
       {recent.length > 0 && <div className="coach-history">
         <small>Changes in your plan</small>

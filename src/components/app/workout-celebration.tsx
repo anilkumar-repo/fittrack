@@ -7,13 +7,17 @@ import Link from "next/link";
 import Image from "next/image";
 import { Check, Flame } from "lucide-react";
 import { workoutRecap } from "@/lib/insights";
+import { workoutMoment, type WorkoutMoment } from "@/lib/moments";
 import { buildStreakTimeline, weekStrip } from "@/lib/streak";
 import type { RoziMood } from "@/lib/rozi";
 import type { WorkoutSession } from "@/lib/types";
+import { FirstWorkoutMoment, RecordMoment } from "./big-moment";
 import { useFitTrack } from "./fit-track-provider";
 import { WeekCheck } from "./streak-day";
 
 const SEEN_PREFIX = "rozfit-celebrated-";
+/** The date of the last full-screen record on this phone (at most one a week, src/lib/moments.ts). */
+const RECORD_KEY = "rozfit-record-moment";
 const WEEKDAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 
 /**
@@ -22,9 +26,11 @@ const WEEKDAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
  */
 // roziMood stays in the props for callers; the notebook design always shows the pointing Rozi.
 export function WorkoutCelebration({ session, setsDone }: { session: WorkoutSession; setsDone: number; roziMood: RoziMood }) {
-  const { state, recordedSessions, yogaDays } = useFitTrack();
+  const { state, recordedSessions, yogaDays, currentDate, accountLoading, setCelebrating } = useFitTrack();
   const key = `${SEEN_PREFIX}${session.date}`;
-  const [open, setOpen] = useState(false);
+  // First a full-screen moment when there is one, then the notebook. Decided once, when it opens.
+  const [stage, setStage] = useState<WorkoutMoment | "notebook" | "closed" | null>(null);
+  const open = stage === "notebook";
   useScrollLock(open);
   const [shown, setShown] = useState(0);
   const timeline = useMemo(() => buildStreakTimeline(state.profile, recordedSessions, session.date, yogaDays), [state.profile, recordedSessions, session.date, yogaDays]);
@@ -36,10 +42,16 @@ export function WorkoutCelebration({ session, setsDone }: { session: WorkoutSess
   useEffect(() => {
     let seen = true;
     try { seen = window.localStorage.getItem(key) === "1"; } catch { /* show it */ seen = false; }
-    if (seen) return;
-    const timer = window.setTimeout(() => setOpen(true), 400);
-    return () => window.clearTimeout(timer);
-  }, [key]);
+    if (seen || stage === "closed") return;
+    setCelebrating(true);
+    // A signed-in phone waits for the account's workouts, or an old hand would get a "first workout".
+    const timer = stage || accountLoading ? 0 : window.setTimeout(() => {
+      let lastRecordShown: string | null = null;
+      try { lastRecordShown = window.localStorage.getItem(RECORD_KEY); } catch { /* storage blocked: it may show again */ }
+      setStage(workoutMoment({ session, sessions: recordedSessions, bests: recap?.bests ?? [], today: currentDate, now: Date.now(), lastRecordShown }) ?? "notebook");
+    }, 400);
+    return () => { window.clearTimeout(timer); setCelebrating(false); };
+  }, [key, stage, accountLoading, session, recordedSessions, recap, currentDate, setCelebrating]);
 
   // Count the streak up from where it was, so the new workout visibly adds one.
   useEffect(() => {
@@ -55,17 +67,25 @@ export function WorkoutCelebration({ session, setsDone }: { session: WorkoutSess
     return () => { window.clearInterval(tick); window.clearTimeout(start); };
   }, [open, streak]);
 
-  if (!open || typeof document === "undefined") return null;
+  const moves = session.exerciseLogs.filter((log) => log.status === "completed" || log.status === "partial").length;
+  if (!stage || stage === "closed" || typeof document === "undefined") return null;
+  if (stage !== "notebook") {
+    if (stage.kind === "first") return <FirstWorkoutMoment moves={moves} sets={setsDone} onDone={() => setStage("notebook")} />;
+    return <RecordMoment best={stage.best} others={stage.others} onDone={() => {
+      try { window.localStorage.setItem(RECORD_KEY, currentDate); } catch { /* may show again sooner */ }
+      setStage("notebook");
+    }} />;
+  }
   function close() {
     try { window.localStorage.setItem(key, "1"); } catch { /* may show again next time */ }
-    setOpen(false);
+    setStage("closed");
   }
 
-  const title = repaired ? "Streak repaired!" : streak <= 1 ? "A streak is born!" : streak % 10 === 0 ? `${streak} in a row — amazing!` : `${streak} in a row!`;
+  const title = repaired ? "Streak repaired!" : streak <= 1 ? "A streak is born!" : streak % 10 === 0 ? "What a milestone!" : "Another one done!";
   const line = repaired
     ? `Your streak is back. ${timeline.repairsLeft} ${timeline.repairsLeft === 1 ? "repair" : "repairs"} left.`
     : streak <= 1 ? "Show up again on your next training day to help it grow." : "Rozi is proud of you. Keep it going!";
-  const moves = session.exerciseLogs.filter((log) => log.status === "completed" || log.status === "partial").length;
+  const minutes = session.plan.actualMinutes;
   const week = weekStrip(timeline, session.date);
   const records = recap?.records.length ?? 0;
   const checks = ["Workout done", ...(records ? [`New best on ${records} ${records === 1 ? "lift" : "lifts"}`] : []), repaired ? "Streak saved" : streak <= 1 ? "Streak started" : "Streak kept going"];
@@ -79,7 +99,7 @@ export function WorkoutCelebration({ session, setsDone }: { session: WorkoutSess
             <Image src="/rozi/point.webp" width={120} height={120} alt="" loading="eager" className="nb-rozi" />
             <div className="nb-count" aria-live="polite">
               <svg viewBox="0 0 200 110" aria-hidden="true"><ellipse cx="100" cy="55" rx="94" ry="48" pathLength="100" /></svg>
-              <span>{shown} day<br />streak! <Flame aria-hidden="true" /></span>
+              <span>{shown} {shown === 1 ? "workout" : "workouts"}<br />in a row! <Flame aria-hidden="true" /></span>
             </div>
           </div>
           <h2 id="celebrate-title">{title}</h2>
@@ -93,9 +113,9 @@ export function WorkoutCelebration({ session, setsDone }: { session: WorkoutSess
           {week.map((day, index) => <span key={day.date} className="celebrate-day"><small className={day.date === session.date ? "on" : ""}>{WEEKDAY_LETTERS[index]}</small><WeekCheck status={day.status} today={day.date === session.date} /></span>)}
         </div>
         <dl className="celebrate-stats">
-          <div><dd>{moves}</dd><dt>moves</dt></div>
-          <div><dd>{setsDone}</dd><dt>sets</dt></div>
-          <div><dd>{session.plan.durationMinutes}</dd><dt>minutes</dt></div>
+          <div><dd>{moves}</dd><dt>{moves === 1 ? "move" : "moves"}</dt></div>
+          <div><dd>{setsDone}</dd><dt>{setsDone === 1 ? "set" : "sets"}</dt></div>
+          {minutes && <div><dd>{minutes}</dd><dt>{minutes === 1 ? "minute" : "minutes"}</dt></div>}
         </dl>
         {recap && <div className="celebrate-recap">
           <strong>{recap.headline}</strong>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 
 /** Screen heading: optional back button, eyebrow, the h1 title, and a trailing action. */
@@ -8,7 +8,7 @@ export function PageHeader({ eyebrow, title, action, back }: { eyebrow?: string;
     <header className="ui-page-header">
       {back && (
         <Link href={back.href} className="ui-page-header__back" aria-label={back.label ?? "Back"}>
-          <ChevronLeft size={22} aria-hidden="true" />
+          <ArrowLeft aria-hidden="true" />
         </Link>
       )}
       <div className="ui-page-header__text">

@@ -434,6 +434,7 @@ From three reference videos the owner shared (wrists 1.6M, plank 801k, push-ups 
 - Per move: 10 s, two 5 s reps, an arrow that follows the handle (PULL / SLOW RETURN), two ✓ cues and one ✗, sets and reps always visible.
 - **Back, Beginner FINAL (approved 2026-12-22, YouTube Wed 2026-12-23), 42 s:** wide pulldown, seated cable row, machine high row, 2 × 10-12, rest about 1 min. Filed: `Reels/2026-12-23 Back Workout - Beginner.mp4` + cover, YouTube text in I-Y-Posts.
 - **Back, Intermediate FINAL (approved 2026-12-23, YouTube Thu 2026-12-24), 44 s:** barbell row 3 × 8-12, close-grip pulldown 3 × 8-12, straight-arm pulldown 3 × 10-15, rest 1½-2 min. Blue #2f6fd0. The plan scene grows to fit its voice line (`cta`/`end` in DAYS); reps can differ per move. Filed: `Reels/2026-12-24 Back Workout - Intermediate.mp4` + cover, YouTube text in I-Y-Posts. Kept for Advanced/Pro: pull-ups, T-bar row.
+- **Back, Advanced FINAL (approved 2026-12-24, YouTube Fri 2026-12-25), 45 s:** pull-up 4 × 5-8, T-bar row 4 × 8-10, chest-supported dumbbell row 3 × 10-12, rest 2-3 min. Purple #7a3fc4. Sets can differ per move (`sets` in DAYS). Subtitles are a separate synced .srt to upload in YouTube Studio, not burned in. Filed: `Reels/2026-12-25 Back Workout - Advanced.mp4` + cover, YouTube text and .srt in I-Y-Posts. Idea for Pro, not approved: wide-grip pull-up, one-arm cable row.
 
 ## EP 9 "THE WEIGHT WE CARRY" FINAL (approved 2026-12-23, Instagram only, Wed 2026-12-23), 35 s
 - Dark stairs, Flicker the only light. Rozi: "Why are stairs harder than the gym?" Tank's hand, then Tank looks at the stairs too long. Bench, Rozi: "One night, I barely recognised myself." Grey door, "ROZI · 3:07 AM": "So I came here." Rozi: "Tank... were you always this strong?" Tank: "No, little guy." Brown memory "TANK · YEARS AGO": heavier Tank on the same stairs, same pose as Rozi, breathing only. Tank: "I had a reason to change." Card: WHAT MADE TANK CHANGE? End card S1 · E10 / SATURDAY.
@@ -447,3 +448,17 @@ From three reference videos the owner shared (wrists 1.6M, plank 801k, push-ups 
 - Never "6 years ago" for Tank: six years is Rozi's number. The hospital stays gentle: no patient, machines or doctors in the picture.
 - 5 new pictures (T2, T3a/b, C1/C2): prompts and shot list in `~/Downloads/Rozi pics/Ep10 - make these/Ep10 picture prompts.md`.
 - Ep 11 must answer the dad question. Proposed, not yet scripted: he is alive and walks through the gym door with a new card. The end-card day waits for the owner to confirm the two episode days.
+
+## EP 10 "THE PROMISE" FINAL (approved 2026-12-24, Instagram only, Sat 2026-12-26), 35 s
+- Bench, "Previously: Tank revealed he wasn't always strong." Rozi: "Tank... what happened?" Tank takes out the old gym card. BROWN "TANK · YEARS AGO", hospital corridor: MY DAD HAD A HEART ATTACK. / HE WAS JUST 45. (voice: "He was forty-five."). Brown stairs, 128 KG, breathing only. Tank, card in his hands: "I made a promise that day." / "I wasn't going to wait for another warning." Card close-up (GYM CARD, "Dad" handwritten in blue pen); Rozi: "And your dad?"; the hand closes in three steps, no answer. Card: WHERE IS HIS DAD NOW? End card S1 · E11 / WEDNESDAY / ROZI.
+- Tone (owner's review): restrained and personal, never a motivational advertisement. The change began with fear, love and a promise to his father.
+- Canon: Tank's flashbacks stay BROWN (the review said "grey"; grey is Rozi's past only). The card is his dad's, cream with one green stripe and one bent corner.
+- Promised on screen and in the caption: Episode 11 on Wednesday (2026-12-30). It must answer where his dad is.
+- Files: `src/Ep10.tsx`, `scripts/ep10-music.py`, `scripts/ep10-pics.py`, `scripts/ep10-hand-mask.py`, voices `ep10` in `scripts/mac-voices.py`. Named pictures: `~/Downloads/Rozi pics/Ep10 - make these/`.
+
+## RELATABLE REEL "CHRISTMAS DINNER VS YOUR WORKOUT PLAN" FINAL (approved 2026-12-25, Instagram only, Fri 2026-12-25), 22 s
+- Not a story episode: no S1 / E label, no episode end card. Rozi treats Christmas dinner as a progressive-overload workout: THE PLAN (tiny plate), SET 1 (one bite), SET 2 (huge feast), SET 3 (dessert), WORKOUT COMPLETE. Tank, deadpan: "Good. One dinner won't undo your hard work." Card: MERRY CHRISTMAS / Send this to your gym partner / RozFit · Coming Soon.
+- Rules that made it work: never calories, guilt, food restriction or burning off food; Tank stays calm and never laughs; the tiny plate to huge feast jump is the biggest surprise; bells grow with each set and the music stops for Tank.
+- Small movements (bite, surprise, belly pat) are made from still pictures by moving soft-edged areas: `scripts/xmas-anim.py`. Rozi's design never changes.
+- Files: `src/Xmas.tsx`, `scripts/xmas-pics.py`, `scripts/xmas-anim.py`, `scripts/xmas-music.py` ("Deck the Halls", traditional), voices `xmas`. Pictures: `~/Downloads/Rozi pics/Christmas dinner - make these/`.
+- Suggested, not confirmed by the owner: "Missed Christmas Day? Your streak isn't gone" moves to Sun 2026-12-27 in place of the short funny reel.

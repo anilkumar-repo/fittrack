@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { generateWorkout } from "./planner.ts";
 import type { CheckIn, ExerciseLog, Profile, SessionStatus, WorkoutReview, WorkoutSession } from "./types.ts";
-import { canReadWorkoutData, canWriteWorkoutData, createExerciseLog, createInFlightDeduper, normalizeWorkoutSession, persistWorkoutSession, retrieveWorkoutSessions, setEntryProblem, validateWorkoutSession, type WorkoutActor, type WorkoutPersistencePort } from "./workout-tracking.ts";
+import { canReadWorkoutData, canWriteWorkoutData, createExerciseLog, createInFlightDeduper, isReviewAnswered, normalizeWorkoutSession, persistWorkoutSession, retrieveWorkoutSessions, setEntryProblem, validateWorkoutSession, type WorkoutActor, type WorkoutPersistencePort } from "./workout-tracking.ts";
 
 const profile: Profile = {
   id: "client-1", displayName: "Maya", experience: "beginner", sessionsPerWeek: 3,
@@ -164,6 +164,18 @@ test("validates set completion, completed-session review, and bounds", () => {
 
   const valid = completedSession();
   assert.deepEqual(validateWorkoutSession(valid), []);
+});
+
+test("a review counts as answered only when all three ratings were given", () => {
+  const { effort, mood, energyAfter, ...rest } = review;
+  assert.equal(isReviewAnswered(rest), false);
+  assert.equal(isReviewAnswered({ ...rest, effort, mood }), false);
+  assert.equal(isReviewAnswered({ ...rest, effort, mood, energyAfter }), true);
+});
+
+test("the real workout minutes survive a reload", () => {
+  const session = completedSession();
+  assert.equal(normalizeWorkoutSession({ ...session, plan: { ...session.plan, actualMinutes: 27 } })?.plan.actualMinutes, 27);
 });
 
 test("a typo in weight or reps is caught per set, and the save error names the exercise", () => {

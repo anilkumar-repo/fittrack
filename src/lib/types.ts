@@ -209,6 +209,9 @@ export interface WorkoutReview {
   note: string;
 }
 
+/** The after-workout answers while they are being given: the ratings start unanswered. */
+export type ReviewDraft = Partial<Pick<WorkoutReview, "effort" | "mood" | "energyAfter">> & Omit<WorkoutReview, "effort" | "mood" | "energyAfter">;
+
 export interface TrainerClient {
   id: string;
   displayName: string;
@@ -235,6 +238,8 @@ export interface WorkoutPlan {
   title: string;
   description: string;
   durationMinutes: number;
+  /** How long the workout really took, saved with a finished one. Absent when the phone didn't time it. */
+  actualMinutes?: number;
   exercises: ExerciseDefinition[];
   isReturnSession: boolean;
   sessionNumber: number;

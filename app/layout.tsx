@@ -1,6 +1,17 @@
 import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import { ServiceWorkerRegistration } from "@/components/app/service-worker-registration";
 import "./globals.css";
+
+// The app's own fonts (free, SIL Open Font License, texts in ./fonts). Served by us, never from Google.
+const figtree = localFont({ src: "./fonts/figtree-latin.woff2", weight: "300 900", display: "swap", variable: "--font-figtree" });
+// Accented letters in names (ā, ś, ₹). Only downloaded when a page shows one.
+const figtreeExt = localFont({
+  src: "./fonts/figtree-latin-ext.woff2", weight: "300 900", display: "swap", variable: "--font-figtree-ext", preload: false, adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF" }],
+});
+// Handwriting on the workout-done notebook.
+const caveatBrush = localFont({ src: "./fonts/caveat-brush-latin.woff2", weight: "400", display: "swap", variable: "--font-hand", preload: false, adjustFontFallback: false });
 
 export const metadata: Metadata = {
   title: "RozFit · Small steps, every day",
@@ -35,7 +46,7 @@ const THEME_SCRIPT = `try{var t=localStorage.getItem("fittrack-theme");if(t===nu
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={`${figtree.variable} ${figtreeExt.variable} ${caveatBrush.variable}`} suppressHydrationWarning>
       <head>
         {/* Applies the saved theme before the first paint, so the page never flashes the other theme. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />

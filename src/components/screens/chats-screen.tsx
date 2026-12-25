@@ -167,7 +167,7 @@ function NewChatSheet({ onClose }: { onClose: () => void }) {
 export function WorkoutCardView({ card, note, unit, first = card.exercises.length }: { card: WorkoutCard; note?: string; unit: "kg" | "lb"; first?: number }) {
   return (
     <div className="workout-card">
-      <div className="workout-card-head"><Dumbbell aria-hidden="true" /><span><strong>{card.title}</strong><small>{card.totalSets} sets{card.durationMinutes ? ` · ${card.durationMinutes} min` : ""}</small></span></div>
+      <div className="workout-card-head"><Dumbbell aria-hidden="true" /><span><strong>{card.title}</strong><small>{card.totalSets} {card.totalSets === 1 ? "set" : "sets"}{card.durationMinutes ? ` · ${card.durationMinutes} min` : ""}</small></span></div>
       <ul>{card.exercises.slice(0, first).map((exercise, index) => (
         <li key={`${exercise.name}-${index}`}><span>{exercise.name}{card.prs.includes(exercise.name) && <Trophy className="workout-card-pr" aria-label="New personal best" />}</span>
           <small>{exercise.sets} × {exercise.reps || "—"}{exercise.topKg ? ` · ${formatWeight(exercise.topKg, unit)}` : ""}</small></li>
