@@ -3489,8 +3489,9 @@ img[data-motion="breathe"] { --rozi-motion: rozi-breathe 4.6s ease-in-out infini
    round one, or the full card. Tap the ring or the corner button to switch. */
 /* Rest timer (2026-11-19 redesign): a bar docked just above the dock — no dragging. Full: ring + time + exercise,
    −10 / +10 / Skip. Small: a pill with the time. Only transform/opacity animate, so it stays smooth on phones. */
-.rest-bar { position: fixed; z-index: 70; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 8px; width: min(440px, calc(100vw - 24px)); padding: 8px; border: var(--glass-edge); border-radius: var(--radius-xl); background: var(--surface-solid); box-shadow: 0 16px 40px rgba(0, 0, 0, .18); transform: translateX(-50%); touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; animation: rest-rise var(--dur-med) cubic-bezier(.2, .9, .3, 1) both; }
-.rest-bar.small { width: auto; gap: 4px; padding: 5px; border-radius: var(--radius-pill); }
+/* Centred with margins, not translateX(-50%): iPhone applies that shift twice while the timer shrinks, so the pill slid in from the left (2026-12-27). */
+.rest-bar { position: fixed; z-index: 70; right: 0; left: 0; margin-inline: auto; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 8px; width: min(440px, calc(100vw - 24px)); padding: 8px; border: var(--glass-edge); border-radius: var(--radius-xl); background: var(--surface-solid); box-shadow: 0 16px 40px rgba(0, 0, 0, .18); touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; animation: rest-rise var(--dur-med) cubic-bezier(.2, .9, .3, 1) both; }
+.rest-bar.small { width: fit-content; gap: 4px; padding: 5px; border-radius: var(--radius-pill); }
 .rest-bar.finished { box-shadow: 0 0 0 3px var(--tone-ready), 0 16px 40px rgba(0, 0, 0, .18); }
 .rest-bar.finished .rest-ring-value { stroke: var(--tone-ready); }
 .rest-bar-main { display: flex; flex: 1; min-width: 0; align-items: center; gap: 10px; padding: 0 4px 0 0; border: 0; color: var(--ink); background: transparent; font: inherit; text-align: left; cursor: pointer; }
@@ -3510,7 +3511,7 @@ img[data-motion="breathe"] { --rozi-motion: rozi-breathe 4.6s ease-in-out infini
 .rest-bar .rest-bar-skip { color: var(--on-accent); background: var(--button-primary-bg); }
 .rest-bar.small .rest-bar-skip { width: 36px; min-width: 36px; height: 36px; padding: 0; }
 .rest-bar-skip svg { width: var(--icon-md); height: var(--icon-md); --icon-line: var(--icon-line-md); }
-@keyframes rest-rise { from { opacity: 0; transform: translate(-50%, 16px); } }
+@keyframes rest-rise { from { opacity: 0; transform: translateY(16px); } }
 @media (min-width: 701px) { .rest-bar { bottom: 24px; } }
 @media (prefers-reduced-motion: reduce) { .rest-bar { animation: none; } .rest-bar-actions button:active, .rest-bar-skip:active, .rest-bar-main:active { transform: none; } }
 
@@ -4126,7 +4127,7 @@ a.text-button > svg { flex: none; width: var(--icon-sm); height: var(--icon-sm);
    slide-down and fade (auto-close, Skip or Close) instead of vanishing in one frame. */
 @keyframes rest-go { 0% { transform: scale(.7); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
 @keyframes rest-glow { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tone-ready) 60%, transparent), 0 16px 40px color-mix(in srgb, black 18%, transparent); } 100% { box-shadow: 0 0 0 3px var(--tone-ready), 0 16px 40px color-mix(in srgb, black 18%, transparent); } }
-@keyframes rest-leave { to { opacity: 0; transform: translate(-50%, 28px) scale(.96); } }
+@keyframes rest-leave { to { opacity: 0; transform: translateY(28px) scale(.96); } }
 .rest-bar.finished { animation: rest-glow var(--dur-slow) var(--ease) both; }
 .rest-bar.finished .rest-bar-text strong, .rest-bar.small.finished .rest-bar-main > strong { display: inline-block; transform-origin: left center; animation: rest-go var(--dur-slow) cubic-bezier(.2, 1.3, .4, 1) both; }
 /* "rest-out", not "leaving": .leaving is the global closing-sheet class (position: relative, animation: none) and made the bar jump up over Next (2026-12-10). */
@@ -4522,8 +4523,8 @@ a.round-avatar.tour-highlight { border-radius: 50%; }
 ::view-transition-old(rest-bar), ::view-transition-new(rest-bar) { height: 100%; object-fit: fill; }
 .rest-bar.morph-shrink { animation: rest-morph-shrink var(--dur-med) cubic-bezier(.2, .9, .3, 1) both; }
 .rest-bar.morph-grow { animation: rest-morph-grow var(--dur-med) cubic-bezier(.2, .9, .3, 1) both; }
-@keyframes rest-morph-shrink { from { opacity: .4; transform: translateX(-50%) scale(1.35, .9); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
-@keyframes rest-morph-grow { from { opacity: .4; transform: translateX(-50%) scale(.7, .9); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
+@keyframes rest-morph-shrink { from { opacity: .4; transform: scale(1.35, .9); } to { opacity: 1; transform: none; } }
+@keyframes rest-morph-grow { from { opacity: .4; transform: scale(.7, .9); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .rest-bar.morph-shrink, .rest-bar.morph-grow { animation: none; } ::view-transition-group(rest-bar) { animation: none; } }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 /* The picture grows from the list into the guide (grow-picture.ts): the sheet slides up as one layer, the picture
@@ -4710,7 +4711,7 @@ body:has(.train.live) .main-area { background: radial-gradient(300px 250px at 50
 .train.live .logger-step.current { border-color: var(--accent); }
 .logger-step-play { position: absolute; right: -4px; bottom: -3px; display: grid; width: 19px; height: 19px; place-items: center; border: 2px solid var(--surface-solid); border-radius: 50%; color: var(--on-accent); background: var(--accent); }
 .logger .logger-step-play svg { width: 8px; height: 8px; margin-left: 1px; fill: currentColor; }
-.live-title { display: grid; justify-items: center; gap: 1px; margin: 10px 0; text-align: center; }
+.live-title { display: grid; justify-items: center; gap: 1px; margin: 6px 0; text-align: center; }
 .live-title .plain-link { color: var(--ink); font-size: var(--text-xl); font-weight: 800; line-height: 1.2; text-align: center; }
 .live-title small { max-width: 100%; overflow: hidden; color: var(--muted); font-size: var(--text-md); text-overflow: ellipsis; white-space: nowrap; }
 .live-panel { padding: 10px 12px 4px; border: var(--glass-edge); border-radius: var(--radius-lg); background: var(--glass-fill); box-shadow: var(--glass-shadow); }
@@ -4735,10 +4736,10 @@ body:has(.train.live) .main-area { background: radial-gradient(300px 250px at 50
 @media (max-width: 700px) {
   body:has(.train.live) .dock-handle { display: none; }
   body.workout-mode:has(.train.live) .main-area { min-height: var(--page-h); padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
-  body.workout-mode:has(.train.live):has(.rest-bar) .main-area { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
+  body.workout-mode:has(.train.live):has(.rest-bar) .main-area { padding-bottom: calc(68px + env(safe-area-inset-bottom)); transition: none; } /* room at once: the open set scrolls into it */
   body.workout-mode:has(.train.live) .rest-bar { bottom: calc(10px + env(safe-area-inset-bottom)); }
   .train.live { display: flex; flex-direction: column; min-height: calc(var(--page-h) - 14px - env(safe-area-inset-bottom)); }
-  body:has(.rest-bar) .train.live { min-height: calc(var(--page-h) - 86px - env(safe-area-inset-bottom)); }
+  body:has(.rest-bar) .train.live { min-height: calc(var(--page-h) - 68px - env(safe-area-inset-bottom)); }
   .train.live .logger { flex: 1; }
 }
 
@@ -5352,11 +5353,13 @@ html.standalone .top-edge { position: fixed; z-index: 29; top: 0; right: 0; left
 .flow-check { align-items: center; }
 /* During: finished sets fold to one line, and the open set gets big − and + buttons. */
 .live-sets { display: grid; gap: 10px; }
-.set-line { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--radius-md); color: var(--ink); background: color-mix(in srgb, var(--tone-ready) 22%, transparent); font: inherit; font-size: var(--text-base); text-align: left; cursor: pointer; }
+.set-line { display: flex; align-items: center; gap: 12px; width: 100%; min-height: var(--tap); padding: 0 14px; border: 0; border-radius: var(--radius-md); color: var(--ink); background: color-mix(in srgb, var(--tone-ready) 22%, transparent); font: inherit; font-size: var(--text-base); text-align: left; cursor: pointer; }
+.set-line + .set-line { margin-top: -4px; }
 .set-line i { display: grid; flex: none; width: 26px; height: 26px; place-items: center; border-radius: var(--radius-xs); color: var(--page); background: var(--tone-ready); }
 .set-line svg { width: 15px; height: 15px; stroke-width: 3; }
 .set-line span { margin-left: auto; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.set-panel { display: grid; gap: 8px; padding: 8px 14px 14px; border: var(--glass-edge); border-radius: var(--radius-lg); background: var(--glass-fill); box-shadow: var(--glass-shadow); scroll-margin: 12px 0 96px; }
+.set-panel { display: grid; gap: 8px; padding: 8px 14px 14px; border: var(--glass-edge); border-radius: var(--radius-lg); background: var(--glass-fill); box-shadow: var(--glass-shadow); scroll-margin: 12px 0 calc(88px + env(safe-area-inset-bottom)); }
+body:has(.rest-bar) .set-panel { scroll-margin-bottom: calc(142px + env(safe-area-inset-bottom)); }
 .set-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .set-kind, .set-last { min-height: var(--tap); padding: 0; border: 0; color: var(--ink); background: none; font: inherit; cursor: pointer; }
 .set-kind { display: flex; align-items: center; gap: 6px; font-size: var(--text-lg); font-weight: 800; white-space: nowrap; }
@@ -5381,7 +5384,13 @@ html.standalone .top-edge { position: fixed; z-index: 29; top: 0; right: 0; left
 .train.live .exercise-log-list, .train.live .exercise-live { display: flex; flex: 1; flex-direction: column; }
 /* The main button stays in reach when there are many sets. */
 .train.live .live-next { position: sticky; z-index: 6; bottom: calc(14px + env(safe-area-inset-bottom)); }
-body:has(.rest-bar) .train.live .live-next { bottom: calc(86px + env(safe-area-inset-bottom)); }
+body:has(.rest-bar) .train.live .live-next { bottom: calc(68px + env(safe-area-inset-bottom)); }
+/* Sets that don't fit fade out above the main button instead of showing around it and the small timer (2026-12-27). */
+@media (max-width: 700px) {
+  .train.live:has(.live-next):not(:has(.rest-full))::after { content: ""; position: fixed; z-index: 5; right: 0; bottom: 0; left: 0; height: calc(88px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--page) 14px); }
+  body:has(.rest-bar) .train.live:has(.live-next):not(:has(.rest-full))::after { height: calc(142px + env(safe-area-inset-bottom)); }
+}
+.train.live .rest-bar { bottom: calc(10px + env(safe-area-inset-bottom)); }
 /* Rest: a page of its own under the workout's header. "Make it small" brings the sets back. */
 .train.live:has(.rest-full) > .logger { display: none; }
 .rest-full { display: flex; flex: 1; flex-direction: column; gap: 12px; min-height: min(560px, 78dvh); animation: rest-full-in var(--dur-med) var(--ease) both; }
