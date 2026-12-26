@@ -63,16 +63,26 @@ export function RestTimer({ endsAt, totalSeconds, exerciseName, onAdjust, onDism
 
   // Growing and shrinking move smoothly (2026-12-01): the bar morphs into the pill and back where the browser can
   // animate between two layouts (View Transitions), and gets a short scale-and-fade elsewhere.
+  const inWorkout = Boolean(next);
   const [morph, setMorph] = useState<"" | "grow" | "shrink">("");
   function resize(next: boolean) {
     haptic();
     try { window.localStorage.setItem(SIZE_KEY, next ? "small" : "full"); } catch { /* remembered for this visit */ }
+    // Live workout: the page and the pill share no shape to morph, and iPhone drew the pill off-centre while it tried.
+    if (inWorkout) { setSmall(next); return; }
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const doc = document as Document & { startViewTransition?: (update: () => void) => unknown };
     if (!reduced && doc.startViewTransition) { doc.startViewTransition(() => flushSync(() => setSmall(next))); return; }
     setSmall(next);
     if (!reduced) { setMorph(next ? "shrink" : "grow"); window.setTimeout(() => setMorph(""), 320); }
   }
+  // The small timer takes room at the bottom: keep the open set clear of the main button above it
+  // (a frame later, once the page has its new height).
+  useEffect(() => {
+    if (!small || !inWorkout) return;
+    const frame = requestAnimationFrame(() => document.querySelector(".set-panel")?.scrollIntoView({ block: "nearest" }));
+    return () => cancelAnimationFrame(frame);
+  }, [small, inWorkout]);
   const press = (action: () => void) => () => { haptic(); action(); };
 
   const time = finished ? "Go!" : formatCountdown(remaining);

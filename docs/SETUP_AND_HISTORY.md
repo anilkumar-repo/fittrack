@@ -4289,6 +4289,15 @@ Checked the page changes for every bottom tab, sheet open and close, and every C
   **Not checked:** on the phone; the startup "your details" form on screen.
 - Opus did all of this. No helpers were used.
 
+### 2026-12-27 — Workout screen: the small rest timer and the overlap
+Reported by the owner with a screen recording and a screenshot (iPhone, Push B). Opus did all of it. No database change.
+- **Timer slid in from the left** after "Make it small": it was centred with `translateX(-50%)`, and iPhone drew it half its width too far left during the
+  view transition. `.rest-bar` is now centred with margins, and the live workout no longer uses a view transition for it (`rest-timer.tsx`): it fades in at the centre.
+- **Overlap:** with two finished sets, the Finish button covered the reps and "Add set" while the small timer showed. The timer now sits closer under the button
+  (68px instead of 86px), finished sets are slightly slimmer, and what doesn't fit fades out above the button instead of showing around it.
+- **Next set in view:** the open set scrolls clear of the button when the small timer appears (this was skipped during a rest).
+- **Checked:** types, 536 tests, lint, build; 2 to 4 finished sets at 390 and 360 px wide, both themes, computer width, as a guest. Not checked: a real iPhone or Android phone.
+
 ### 2026-12-22 — Before launch, Phase 1: small fixes
 The owner approves each phase before it is built. Phases 2 (remove Feed and Find friends), 3 (simpler pages) and 4 (Google Play)
 are not started. Setup questions, trainer tools and the database stay as they are.
