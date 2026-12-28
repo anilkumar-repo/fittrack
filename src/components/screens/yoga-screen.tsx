@@ -13,9 +13,10 @@ import { SheetGrip } from "@/components/ui/sheet-grip";
 import { useScrollLock } from "@/components/app/use-scroll-lock";
 import { useClosing } from "@/components/app/use-closing";
 import {
-  BREATH_PATTERNS, poseVideo, CHALLENGE_DAYS, challengeFlow, challengeProgress, CAUTION_LABELS, GOAL_LABELS, GROUP_LABELS, YOGA_FLOWS, YOGA_POSES, flowMinutes, posePicture, readPregnant, safeFlow,
-  savePregnant, yogaBody, cleanFlowTitle, decodeFlowSteps, deleteMyFlow, readMyFlows, saveMyFlow, yogaPose, type SavedFlow, type BreathPattern, type YogaFlow, type YogaGroup, type YogaPose,
+  BREATH_PATTERNS, poseVideo, CHALLENGE_DAYS, challengeFlow, challengeProgress, CAUTION_LABELS, GOAL_LABELS, GROUP_LABELS, YOGA_FLOWS, YOGA_POSES, flowMinutes, posePicture, safeFlow,
+  yogaBody, cleanFlowTitle, decodeFlowSteps, deleteMyFlow, readMyFlows, saveMyFlow, yogaPose, type SavedFlow, type BreathPattern, type YogaFlow, type YogaGroup, type YogaPose,
 } from "@/lib/yoga";
+import { healthChange } from "@/lib/care";
 
 const FLOW_ROZI: Record<YogaFlow["goal"], string> = { wake: "/rozi/yoga-tree.webp", desk: "/rozi/yoga-breathe-in.webp", hips: "/rozi/yoga-done.webp", full: "/rozi/yoga-challenge.webp", bed: "/rozi/yoga-bedtime.webp" };
 const TIME_FILTERS = [0, 5, 10, 20] as const;
@@ -28,15 +29,14 @@ const SAFETY_SEEN_KEY = "rozfit-yoga-safety-seen";
  * Pictures follow the person's figure setting (male, or female for female and neutral).
  */
 export function YogaScreen() {
-  const { currentDate, figure, yogaLog } = useFitTrack();
+  const { currentDate, figure, yogaLog, care, setCare } = useFitTrack();
   const body = yogaBody(figure);
   const [minutes, setMinutes] = useState<(typeof TIME_FILTERS)[number]>(0);
   const [group, setGroup] = useState<YogaGroup | "all">("all");
   const [query, setQuery] = useState("");
-  const [pregnantSetting, setPregnant] = useState(false);
   // The pregnancy option is only for women's figures (2026-12-01): hidden, and ignored, when the figure is male.
   const canBePregnant = figure !== "male";
-  const pregnant = canBePregnant && pregnantSetting;
+  const pregnant = care.pregnant === true;
   const [safetySeen, setSafetySeen] = useState(true);
   const [flow, setFlow] = useState<YogaFlow | null>(null);
   const [breath, setBreath] = useState<BreathPattern | null>(null);
@@ -57,18 +57,17 @@ export function YogaScreen() {
       const steps = decodeFlowSteps(custom);
       if (steps) setPreview({ id: "rozi-custom", title: cleanFlowTitle(params.get("title")), goal: "full", level: "beginner", blurb: "A flow Rozi made for you.", steps });
       const found = flowId ? YOGA_FLOWS.find((item) => item.id === flowId) : undefined;
-      if (found) setFlow(safeFlow(found, figure !== "male" && readPregnant()));
+      if (found) setFlow(safeFlow(found, pregnant));
       const pattern = breathId ? BREATH_PATTERNS.find((item) => item.id === breathId) : undefined;
       if (pattern) setBreath(pattern);
       router.replace("/yoga", { scroll: false });
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [params, router, figure]);
+  }, [params, router, pregnant]);
 
   // Device-only settings load after the first paint (the server can't read them).
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      setPregnant(readPregnant());
       try { setSafetySeen(window.localStorage.getItem(SAFETY_SEEN_KEY) === "1"); } catch { setSafetySeen(false); }
       setMyFlows(readMyFlows());
     }, 0);
@@ -191,7 +190,7 @@ export function YogaScreen() {
 
       {canBePregnant && <label className="settings-toggle-row yoga-pregnant">
         <span><strong>I’m pregnant</strong><small>Hides poses that aren’t safe in pregnancy, in flows and the library. Check with your doctor or midwife before starting.</small></span>
-        <button type="button" role="switch" aria-checked={pregnant} aria-label="I’m pregnant" className={`toggle ${pregnant ? "on" : ""}`} onClick={() => { setPregnant(!pregnantSetting); savePregnant(!pregnantSetting); }}><span /></button>
+        <button type="button" role="switch" aria-checked={pregnant} aria-label="I’m pregnant" className={`toggle ${pregnant ? "on" : ""}`} onClick={() => setCare(healthChange(care, { pregnant: !pregnant }))}><span /></button>
       </label>}
 
       {flow && <YogaPlayer flow={flow} body={body} date={currentDate} onClose={() => setFlow(null)} />}

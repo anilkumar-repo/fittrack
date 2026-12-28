@@ -1,5 +1,6 @@
 "use client";
 
+import { useBackClose } from "./use-back-close";
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { BodyFields, bodyDraftValid, draftStats, draftWhy, EMPTY_BODY_DRAFT, WhyFields, whyDraftValid, type BodyDraft } from "./body-form";
@@ -18,6 +19,7 @@ export function ProfileGate() {
   const [draft, setDraft] = useState<BodyDraft>(EMPTY_BODY_DRAFT);
   const [step, setStep] = useState<"body" | "why">("body");
   const [busy, setBusy] = useState(false);
+  useBackClose(() => setStep("body"), state.onboarded && missing && step === "why");
   if (!state.onboarded || !missing) return null;
 
   async function save() {
@@ -40,7 +42,7 @@ export function ProfileGate() {
           <h2 id="gate-title">Quick update for your plan</h2>
           <p>RozFit now tailors workouts to your body. Add your height, weight and age — it takes 20 seconds.</p>
           <BodyFields draft={draft} onChange={setDraft} kgOnly />
-          <button type="button" className="button button-primary full-width" disabled={!bodyDraftValid(draft)} onClick={() => setStep("why")}>Continue <ArrowRight aria-hidden="true" /></button>
+          <button type="button" className="button button-primary full-width" disabled={!bodyDraftValid(draft, "kg")} onClick={() => setStep("why")}>Continue <ArrowRight aria-hidden="true" /></button>
         </> : <>
           <h2 id="gate-title">Why are you training?</h2>
           <p>Pick up to 3. On tough days, Rozi will remind you why you began.</p>

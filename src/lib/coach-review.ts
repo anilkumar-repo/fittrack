@@ -13,6 +13,7 @@ import { findPlateaus } from "./insights.ts";
 import { programWeek } from "./levels.ts";
 import { inLightWeek } from "./program.ts";
 import { getExerciseDefinition } from "./templates.ts";
+import { isTrainingDay } from "./training-days.ts";
 import type { Profile, WorkoutSession } from "./types";
 
 /** Thresholds (also in docs/ROZI_AGENT_ARCHITECTURE.md §13). */
@@ -76,7 +77,7 @@ export function mondayOf(date: string): string {
 function plannedDays(profile: Profile, from: string, to: string): number {
   let count = 0;
   for (let day = from; day < to; day = shiftDate(day, 1)) {
-    if (day >= profile.trainingStartDate && profile.trainingDays.includes(weekdayOf(day))) count += 1;
+    if (isTrainingDay(profile, day)) count += 1;
   }
   return count;
 }
@@ -98,7 +99,7 @@ export function weeklyReview({ profile, sessions, today }: ReviewInput): CoachRe
   // "0 of 0 workouts · effort 5/10" right after a workout. An unfinished today is not counted against anyone.
   const doneToday = completed.some((session) => session.date === today);
   const done = completed.filter((session) => session.date >= since(21) && session.date <= today).length;
-  const planned = plannedDays(profile, since(21), today) + (doneToday && profile.trainingDays.includes(weekdayOf(today)) && today >= profile.trainingStartDate ? 1 : 0);
+  const planned = plannedDays(profile, since(21), today) + (doneToday && isTrainingDay(profile, today) ? 1 : 0);
   const recentEfforts = completed.slice(0, 3).map((session) => session.review?.effort).filter((value): value is number => typeof value === "number");
   const effort = average(recentEfforts);
   const review: CoachReview = { week, suggestions: [], done, planned, averageEffort: effort === null ? null : round1(effort) };

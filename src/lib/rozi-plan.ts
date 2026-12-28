@@ -1,7 +1,10 @@
+import type { Care } from "./care.ts";
+import { atLeastReps, fitsCare, GENTLE_MAX_SETS } from "./care-plan.ts";
 import { exerciseEquipmentIsAvailable, isExerciseAllowedForProfile } from "./exercise-library.ts";
 import { levelOf, levelTitle } from "./levels.ts";
 import type { Routine } from "./pro-tracking";
 import { EXERCISE_LIBRARY } from "./templates.ts";
+import { trackingOf } from "./tracking.ts";
 import type { EquipmentKey, ExerciseDefinition, ExperienceLevel, MovementPattern, Profile } from "./types";
 
 // ---------- Ask Rozi: "plan me a leg workout" ----------
@@ -93,6 +96,8 @@ export interface PlanOptions {
   keep?: string[];
   /** Exercise ids the person doesn't want. */
   without?: string[];
+  /** Age and health rules (care.ts): easier moves, fewer sets, no low reps. */
+  care?: Care;
 }
 
 /**
@@ -107,7 +112,7 @@ export function planWorkout(message: string, profile: Profile, library: Exercise
   const atGym = profile.availableEquipment.some((item) => GYM_ONLY.includes(item));
   const place = options.home && atGym ? { ...profile, availableEquipment: profile.availableEquipment.filter((item) => item === "mat" || item === "chair") } : profile;
   const usable = library.filter((exercise) => exercise.movementPattern && isExerciseAllowedForProfile(exercise, profile)
-    && exerciseEquipmentIsAvailable(exercise, place) && !NOT_TRAINING.test(exercise.name) && !options.without?.includes(exercise.id));
+    && exerciseEquipmentIsAvailable(exercise, place) && !NOT_TRAINING.test(exercise.name) && (!options.care || fitsCare(exercise, options.care)) && !options.without?.includes(exercise.id));
   const score = (exercise: ExerciseDefinition) => fitScore(exercise, level) + (options.keep?.includes(exercise.id) ? 10 : 0) - (options.avoid?.includes(exercise.id) ? 10 : 0);
   const count = Math.min(7, Math.max(3, Math.round(minutes / 8)));
   const picked: ExerciseDefinition[] = [];
@@ -121,7 +126,7 @@ export function planWorkout(message: string, profile: Profile, library: Exercise
     }
   }
   if (!picked.length) return null;
-  const [mainSets, otherSets] = SETS[level];
+  const [mainSets, otherSets] = options.care?.mode === "gentle" ? [GENTLE_MAX_SETS, GENTLE_MAX_SETS] : SETS[level];
   const reps = goalReps(profile.goal, level);
   const plain = /^\d{1,2}(–\d{1,2})?$/;
   const routine: Routine = {
@@ -131,7 +136,7 @@ export function planWorkout(message: string, profile: Profile, library: Exercise
       exerciseId: exercise.id,
       sets: exercise.category === "core" || exercise.category === "conditioning" ? Math.min(3, otherSets) : index < 2 ? mainSets : otherSets,
       // Timed or one-side moves keep their own wording ("20–30 sec", "8 each side").
-      reps: plain.test(exercise.reps) ? reps : exercise.reps,
+      reps: plain.test(exercise.reps) ? reps : options.care?.minor && trackingOf(exercise).unit === "reps" ? atLeastReps(exercise.reps) : exercise.reps,
     })),
     updatedAt: "",
   };

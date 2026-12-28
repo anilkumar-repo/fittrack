@@ -1,6 +1,5 @@
 "use client";
 
-import { ACTIVITY_OPTIONS } from "@/lib/onboarding";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Droplets, Undo2 } from "lucide-react";
 import { BOTTLE_ML, GLASS_ML, waterMood, waterTargetMl, type WaterMood } from "@/lib/wellness";
@@ -27,7 +26,7 @@ const LINES: Record<WaterMood, string> = {
 
 /** Home: today's water as a glass orb that fills with waves. Target from body weight (+ workout days); Rozi reacts to your pace. */
 export function WaterCard() {
-  const { state, isDemo, browserClient, currentDate, setNotice } = useFitTrack();
+  const { state, care, isDemo, browserClient, currentDate, setNotice } = useFitTrack();
   const [logs, setLogs] = useState<WaterLog[]>([]);
   const [loaded, setLoaded] = useState(false);
 
@@ -40,7 +39,7 @@ export function WaterCard() {
 
   const latestWeight = [...state.bodyWeightEntries].sort((a, b) => a.measuredOn.localeCompare(b.measuredOn)).at(-1)?.weightKg ?? null;
   const workoutDay = state.profile.trainingDays.includes(weekdayOf(currentDate)) || sessionForDate(state, currentDate)?.status === "completed";
-  const target = waterTargetMl(latestWeight, workoutDay, ACTIVITY_OPTIONS.find((option) => option.id === state.profile.dailyActivity)?.waterMl ?? 0);
+  const target = waterTargetMl(latestWeight, workoutDay, state.profile.dailyActivity);
   const total = logs.reduce((sum, log) => sum + log.ml, 0);
   const mood = waterMood(total, target, hourIn(state.profile.timeZone));
   const share = Math.min(1, total / target);
@@ -94,6 +93,7 @@ export function WaterCard() {
           <span className="water-tag"><Droplets aria-hidden="true" /> Water today</span>
           <strong>{loaded ? `${Number((total / 1000).toFixed(2))} / ${Number((target / 1000).toFixed(1))} L` : "…"}</strong>
           <small>{LINES[mood]}</small>
+          {care.condition && <small>Your doctor may give you a different amount.</small>}
         </div>
         <Rozi mood={mood === "great" ? "cheer" : "water"} size={72} className="water-rozi" />
       </div>

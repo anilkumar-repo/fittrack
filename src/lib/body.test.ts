@@ -50,6 +50,11 @@ test("water: target from weight, pace by the hour, reminders only when behind an
   assert.equal(waterTargetMl(60, false), 2100);
   assert.equal(waterTargetMl(60, true), 2600);
   assert.equal(waterTargetMl(null, false), 2200);
+  // At most 3 L on a normal day and 3.5 L in all; the daily-activity answer counts the same for the card and the reminders.
+  assert.equal(waterTargetMl(120, false), 3000);
+  assert.equal(waterTargetMl(120, true, "active"), 3500);
+  assert.equal(waterTargetMl(60, true, "active"), 3100);
+  assert.equal(waterTargetMl(60, false, "unknown"), 2100);
   assert.equal(expectedByNow(2600, 8), 0);
   assert.equal(expectedByNow(2600, 21), 2600);
   assert.equal(waterMood(1500, 2600, 14), "on-track");
@@ -77,4 +82,15 @@ test("age: exact with a full date of birth, birthdays included", () => {
   assert.equal(ageFrom({ birthYear: 1996, birthDate: "1996-12-03" }, "2026-12-02"), 29);
   assert.equal(ageFrom({ birthYear: 1996 }, "2026-12-02"), 30);
   assert.equal(ageFrom({}, "2026-12-02"), null);
+});
+
+test("people who use pounds read pounds: healthy range, pace and weigh-in tips", () => {
+  const stats = { heightCm: 170, weightKg: 85, age: 32 };
+  assert.match(bodyPlan(stats, "lb").detail, /119–157 lb/);
+  assert.doesNotMatch(bodyPlan(stats, "lb").detail, /\bkg\b/);
+  assert.match(bodyPlan(stats).detail, /54–71 kg/);
+  for (const goal of ["fatloss", "muscle", "general"] as const) for (const [before, now] of [[80, 81], [80, 79], [62, 62], [null, 90]] as const) {
+    const tips = weighInTips(before, now, 30, goal, 170, "lb").join(" ");
+    assert.doesNotMatch(tips, /\bkg\b|kilo/, tips);
+  }
 });

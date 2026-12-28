@@ -117,8 +117,8 @@ export function ProgressScreen() {
   const historySessions = [...recordedSessions].sort((a, b) => b.date.localeCompare(a.date));
   const lastDone = historySessions.find((session) => session.status === "completed");
   const progressRange = createProgressDateRange(currentDate, 28);
-  const progressTimeline = buildProgressTimeline(state.profile, recordedSessions, currentDate, 28);
-  const consistency = calculateConsistency(state.profile, recordedSessions, currentDate, 28);
+  const progressTimeline = buildProgressTimeline(state.profile, recordedSessions, currentDate, 28, yogaDays);
+  const consistency = calculateConsistency(state.profile, recordedSessions, currentDate, 28, yogaDays);
   const exerciseProgress = buildExercisePerformance(recordedSessions);
   // The moves with the most logged workouts come first; the order never moves when you pick one.
   const pickable = [...exerciseProgress].sort((a, b) => b.records.length - a.records.length);
@@ -133,16 +133,18 @@ export function ProgressScreen() {
   const weightTrend = bodyWeightTrend(state.bodyWeightEntries);
   const recentWeightTrend = weightTrend.slice(-8);
   const recentSessions = recordedSessions.filter((session) => progressRange && session.date >= progressRange.startDate && session.date <= progressRange.endDate);
-  const completedRecentSessions = recentSessions.filter((session) => session.status === "completed").length;
+  const yogaOnly = state.profile.trainingStyle === "yoga";
+  const doneWord = (count: number) => yogaOnly ? (count === 1 ? "yoga day" : "yoga days") : count === 1 ? "workout" : "workouts";
+  const completedRecentSessions = yogaOnly ? progressTimeline.filter((day) => day.status === "completed").length : recentSessions.filter((session) => session.status === "completed").length;
   // Yoga (Phase 3): shown once someone does yoga or chose Yoga / Both; strength-only people see nothing new.
   const showYoga = yogaLog.length > 0 || (state.profile.trainingStyle ?? "strength") !== "strength";
   const yoga = useMemo(() => yogaStats(yogaLog, currentDate), [yogaLog, currentDate]);
   const achievements = [
-    ...(state.profile.trainingStyle === "yoga" ? [] : calculateAchievements(recordedSessions, state.profile.sessionsPerWeek, personalRecords.length)),
+    ...(yogaOnly ? [] : calculateAchievements(recordedSessions, state.profile.sessionsPerWeek, personalRecords.length)),
     ...(showYoga ? yogaAchievements(yogaLog, challengeProgress(yogaLog, currentDate).done) : []),
   ];
   // The week's story (Phase 5): the same summary as "Your week with Rozi", told in one line.
-  const week = useMemo(() => weeklyReport(state.profile, recordedSessions, weekDates(currentDate)[0], currentDate), [state.profile, recordedSessions, currentDate]);
+  const week = useMemo(() => weeklyReport(state.profile, recordedSessions, weekDates(currentDate)[0], currentDate, yogaDays), [state.profile, recordedSessions, currentDate, yogaDays]);
   const plateaus = useMemo(() => findPlateaus(recordedSessions, state.profile, currentDate), [recordedSessions, state.profile, currentDate]);
   // Badges: earned first, then the closest to earning.
   const earnedBadges = achievements.filter((item) => item.earned);
@@ -196,20 +198,20 @@ export function ProgressScreen() {
           <Rozi mood="report-card" size={104} priority className="progress-week-rozi" />
           <p className="today-tag">This week</p>
           <h2>{week.rozi}</h2>
-          <p className="today-meta">{week.completed} of {state.profile.sessionsPerWeek} {state.profile.sessionsPerWeek === 1 ? "workout" : "workouts"} · {week.sets} {week.sets === 1 ? "set" : "sets"}{week.newRecords.length ? ` · ${week.newRecords.length} new ${week.newRecords.length === 1 ? "record" : "records"}` : ""}</p>
+          <p className="today-meta">{week.completed} of {state.profile.sessionsPerWeek} {doneWord(state.profile.sessionsPerWeek)}{yogaOnly && !week.sets ? "" : ` · ${week.sets} ${week.sets === 1 ? "set" : "sets"}`}{week.newRecords.length ? ` · ${week.newRecords.length} new ${week.newRecords.length === 1 ? "record" : "records"}` : ""}</p>
           <div className="progress-days" role="img" aria-label={doneDays.length ? `Trained on ${doneDays.join(", ")}` : "No training days yet this week"}>
             {thisWeek.map((day, index) => <span key={day.date}>{"MTWTFSS"[index]}<b className={day.done ? "on" : ""}>{day.done ? <Check aria-hidden="true" /> : Number(day.date.slice(-2))}</b></span>)}
           </div>
           <Link href="/report" className="wide-link">Your week with Rozi<ChevronRight aria-hidden="true" /></Link>
         </article>
         {/* R14: what to change in your plan, from your logged weeks. */}
-        <CoachReviewCard />
+        {!yogaOnly && <CoachReviewCard />}
         {/* Tiles (Phase 4, 2026-12-25): the answer on the page, everything behind it in a panel from the bottom. */}
         <div className="progress-tiles">
           <button type="button" className="panel progress-tile wide" onClick={() => setTapped("weeks")}>
             <small>{PANELS.weeks}</small>
             <strong>{consistency?.percent === null || consistency?.percent === undefined ? "Just getting started" : `${consistency.percent}% on plan`}</strong>
-            <span>{completedRecentSessions} {completedRecentSessions === 1 ? "workout" : "workouts"} · {personalRecords.length} personal {personalRecords.length === 1 ? "record" : "records"}</span>
+            <span>{completedRecentSessions} {doneWord(completedRecentSessions)} · {personalRecords.length} personal {personalRecords.length === 1 ? "record" : "records"}</span>
             <span className="tile-dots" aria-hidden="true">{progressTimeline.map((day) => <i key={day.date} className={day.status === "completed" ? "on" : ""} />)}</span>
           </button>
           <button type="button" className="panel progress-tile" onClick={() => setTapped("level")}>
@@ -334,11 +336,11 @@ export function ProgressScreen() {
         {panel === "weeks" && <>
         <div className="stat-row">
           <article className="panel stat"><span className="stat-ico"><Target aria-hidden="true" /></span><strong>{consistency?.percent === null || consistency?.percent === undefined ? "—" : <><CountUp value={consistency.percent} />%</>}</strong><small>Consistency</small><em>{consistency?.completedScheduledDays ?? 0} of {consistency?.scheduledDays ?? 0} planned days · 4 weeks</em></article>
-          <article className="panel stat"><span className="stat-ico"><CalendarCheck aria-hidden="true" /></span><strong><CountUp value={completedRecentSessions} /></strong><small>Workouts</small><em>Finished in the last 4 weeks</em></article>
+          <article className="panel stat"><span className="stat-ico"><CalendarCheck aria-hidden="true" /></span><strong><CountUp value={completedRecentSessions} /></strong><small>{yogaOnly ? "Yoga days" : "Workouts"}</small><em>Finished in the last 4 weeks</em></article>
           <article className="panel stat"><span className="stat-ico"><Trophy aria-hidden="true" /></span><strong><CountUp value={personalRecords.length} /></strong><small>Personal records</small><em>Heaviest logged set per exercise</em></article>
         </div>
         <article className="panel">
-          <div className="panel-title"><h3>Last 4 weeks</h3><span className="panel-count">Tap a marked day to review it</span></div>
+          <div className="panel-title"><h3>Last 4 weeks</h3>{!yogaOnly && <span className="panel-count">Tap a marked day to review it</span>}</div>
           <div className="activity-grid" role="list">
             {["M", "T", "W", "T", "F", "S", "S"].map((day, index) => <span key={`${day}-${index}`} className="activity-head" aria-hidden="true">{day}</span>)}
             {Array.from({ length: progressTimeline.length ? (weekdayOf(progressTimeline[0].date) + 6) % 7 : 0 }, (_, index) => <span key={`blank-${index}`} />)}

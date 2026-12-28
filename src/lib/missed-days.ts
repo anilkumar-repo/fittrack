@@ -1,7 +1,8 @@
-import { shiftDate, weekdayOf } from "./dates.ts";
+import { shiftDate } from "./dates.ts";
 import { PAUSE_REASONS, REPAIR_WINDOW_DAYS } from "./streak.ts";
+import { isTrainingDay, type DayPlan } from "./training-days.ts";
 import { createExerciseLog } from "./workout-tracking.ts";
-import type { MissedReason, MissedReasonEntry, Profile, WorkoutPlan, WorkoutSession } from "./types";
+import type { MissedReason, MissedReasonEntry, WorkoutPlan, WorkoutSession } from "./types";
 
 export const MISSED_REASONS: Array<{ id: MissedReason; label: string }> = [
   { id: "busy", label: "Busy with work or family" },
@@ -25,13 +26,12 @@ export const MISSED_DAY_LOOKBACK = 7;
  * Oldest first. Today never counts: there is still time to train.
  */
 /** A training day with a finished yoga flow (`yogaDays`) isn't "missed": the person did something. */
-export function unexplainedMissedDays(profile: Pick<Profile, "trainingDays" | "trainingStartDate">, sessions: WorkoutSession[], today: string, yogaDays: string[] = []): string[] {
+export function unexplainedMissedDays(profile: DayPlan, sessions: WorkoutSession[], today: string, yogaDays: string[] = []): string[] {
   const handled = new Set([...sessions.filter((session) => !session.sampleData && session.status !== "planned").map((session) => session.date), ...yogaDays]);
   const days: string[] = [];
   for (let back = MISSED_DAY_LOOKBACK; back >= 1; back--) {
     const date = shiftDate(today, -back);
-    if (date < profile.trainingStartDate) continue;
-    if (!profile.trainingDays.includes(weekdayOf(date))) continue;
+    if (!isTrainingDay(profile, date)) continue;
     if (!handled.has(date)) days.push(date);
   }
   return days;

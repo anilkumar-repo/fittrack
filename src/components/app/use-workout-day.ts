@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
+import { careOf } from "@/lib/care";
 import { workoutPlanMatchesProfile } from "@/lib/exercise-library";
 import { plannedDeadliftIsPaused, generateWorkout, preserveManualExerciseChoices, withPlannedDaysBefore } from "@/lib/planner";
 import { quickVersion } from "@/lib/buddies";
@@ -33,7 +34,7 @@ export function useWorkoutDay(date: string, checkIn: CheckIn | undefined, checkI
   const extra = extraDay && date === currentDate;
   const generatedPlan = useMemo(() => {
     const weekday = weekdayOf(date);
-    const profile = extra && !state.profile.trainingDays.includes(weekday) ? { ...state.profile, trainingDays: [...state.profile.trainingDays, weekday] } : state.profile;
+    const profile = extra && !state.profile.trainingDays.includes(weekday) ? { ...planningProfile, trainingDays: [...planningProfile.trainingDays, weekday] } : planningProfile;
     const input = { date, profile, sessions: recordedSessions, checkIn: session?.checkIn ?? checkIn, trainerRuleSettings, trainerRuleRevision: state.trainerRuleRevision ?? 1 };
     const generated = generateWorkout({ ...input, sessions: withPlannedDaysBefore(input, currentDate) });
     const kept = generated && session?.status === "planned"
@@ -41,9 +42,9 @@ export function useWorkoutDay(date: string, checkIn: CheckIn | undefined, checkI
       : generated;
     // "Quick 20-min version" (Train together catch-up) stays quick when the plan is rebuilt, e.g. after the check-in.
     return kept && session?.plan.quick ? quickVersion(kept) : kept;
-  }, [date, currentDate, extra, state.profile, recordedSessions, session, checkIn, trainerRuleSettings, state.trainerRuleRevision, planningProfile]);
-  // A routine you built yourself is never swapped for the generated plan.
-  const ownRoutine = session?.plan.focus === "Your routine";
+  }, [date, currentDate, extra, state.profile.trainingDays, recordedSessions, session, checkIn, trainerRuleSettings, state.trainerRuleRevision, planningProfile]);
+  // A routine you built yourself is never swapped for the generated plan, unless a doctor hasn't said yes yet (care.ts).
+  const ownRoutine = session?.plan.focus === "Your routine" && careOf(planningProfile, date).mode !== "wait";
   // A plan saved before its day (looking ahead, or a day earlier) is out of date once the rotation moved on: a different
   // workout is due now. Swapped exercises carry over to the new plan (preserveManualExerciseChoices).
   const sameWorkout = !generatedPlan || session?.plan.focus === generatedPlan.focus;
@@ -54,7 +55,7 @@ export function useWorkoutDay(date: string, checkIn: CheckIn | undefined, checkI
   useEffect(() => {
     if (!ready || !generatedPlan || date < currentDate) return;
     if (session?.status === "planned") {
-      if (session.plan.focus === "Your routine" || (session.plan.focus === generatedPlan.focus && !deadliftPaused && workoutPlanMatchesProfile(session.plan, planningProfile))) return;
+      if (ownRoutine || (session.plan.focus === generatedPlan.focus && !deadliftPaused && workoutPlanMatchesProfile(session.plan, planningProfile))) return;
       const adapted = { ...session, plan: generatedPlan };
       const planKey = JSON.stringify(generatedPlan.exercises.map((exercise) => [exercise.id, exercise.sets, exercise.reps]));
       const equipmentKey = state.profile.availableEquipment.slice().sort().join(",");
@@ -70,7 +71,7 @@ export function useWorkoutDay(date: string, checkIn: CheckIn | undefined, checkI
       exerciseLogs: [],
     };
     void dedupePlannedWorkout(`${state.profile.id}:${date}`, () => upsertSession(planned));
-  }, [ready, generatedPlan, deadliftPaused, session, date, currentDate, state.mode, state.profile, planningProfile, upsertSession]);
+  }, [ready, generatedPlan, ownRoutine, deadliftPaused, session, date, currentDate, state.mode, state.profile, planningProfile, upsertSession]);
 
   return { session, generatedPlan, plan };
 }

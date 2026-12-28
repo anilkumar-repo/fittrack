@@ -36,8 +36,8 @@ export function draftWhy(draft: BodyDraft): string {
   return [draft.whyChips.join(", "), text].filter(Boolean).join(" — ").slice(0, 200);
 }
 
-export function bodyDraftValid(draft: BodyDraft): boolean {
-  return validBodyStats(draftStats(draft));
+export function bodyDraftValid(draft: BodyDraft, weightIn?: "kg" | "lb"): boolean {
+  return validBodyStats(draftStats(draft, weightIn));
 }
 
 export function whyDraftValid(draft: BodyDraft): boolean {
@@ -51,8 +51,9 @@ export type DraftUpdate = (update: (draft: BodyDraft) => BodyDraft) => void;
 export function BodyFields({ draft, onChange, kgOnly = false }: { draft: BodyDraft; onChange: DraftUpdate; kgOnly?: boolean }) {
   const kg = kgOnly || draft.unit === "metric";
   const set = (patch: Partial<BodyDraft>) => onChange((current) => ({ ...current, ...patch }));
-  const stats = draftStats(draft);
-  const plan = validBodyStats(stats) ? bodyPlan(stats) : null;
+  const unit = kg ? "kg" : "lb";
+  const stats = draftStats(draft, unit);
+  const plan = validBodyStats(stats) ? bodyPlan(stats, unit) : null;
   const ageNumber = Number(draft.age);
   return (
     <div className="body-form">

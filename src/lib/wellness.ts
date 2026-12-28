@@ -6,17 +6,20 @@
  * day, and only speaks up when you're clearly behind — at most every 3 hours, never at night.
  */
 
+import { ACTIVITY_OPTIONS } from "./onboarding.ts";
+
 export const GLASS_ML = 250;
 export const BOTTLE_ML = 500;
 export const WATER_DAY = { startHour: 8, endHour: 21 } as const;
 
 /**
- * Daily water target in ml: 35 ml per kg (clamped 1.8–4 L), plus 500 ml on a workout day, plus `activeMl` for an
- * active day job (0 / 250 / 500 from the "How active is your typical day?" answer). Rounded to 50 ml.
+ * Daily water target in ml: 35 ml per kg (1.8 to 3 L), plus 500 ml on a workout day, plus 0 / 250 / 500 ml for the
+ * "How active is your typical day?" answer. Never more than 3.5 L in all (2026-12-28). Rounded to 50 ml.
  */
-export function waterTargetMl(weightKg: number | null, workoutDay: boolean, activeMl = 0): number {
-  const base = weightKg ? Math.min(4000, Math.max(1800, weightKg * 35)) : 2200;
-  return Math.round((base + (workoutDay ? 500 : 0) + Math.max(0, Math.min(500, activeMl))) / 50) * 50;
+export function waterTargetMl(weightKg: number | null, workoutDay: boolean, typicalDay?: string | null): number {
+  const base = weightKg ? Math.min(3000, Math.max(1800, weightKg * 35)) : 2200;
+  const active = ACTIVITY_OPTIONS.find((option) => option.id === typicalDay)?.waterMl ?? 0;
+  return Math.round(Math.min(3500, base + (workoutDay ? 500 : 0) + active) / 50) * 50;
 }
 
 /** How much should be in by this hour (straight line from 8:00 to 21:00). */

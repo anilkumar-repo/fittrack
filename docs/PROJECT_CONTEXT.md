@@ -30,7 +30,7 @@ FitTrack is a mobile-first workout planner for a beginner/restarting trainee. It
 - First run shows the welcome steps (`src/components/app/welcome.tsx`): name, training days, session length, equipment. `FitTrackState.onboarded` records that they are done. For an account, a saved `profiles` row means onboarded; a brand-new account's profile row is written when the steps finish, not at sign-in.
 - Sign-in is at `/sign-in`, in the top bar while signed out, on the first welcome step, and in Settings. Settings also holds trainer linking by invite code, the trainer's invite-code card, data download (`src/lib/account-data.ts`), and deleting workout history. The trainer role itself is still set once by an administrator in `app_metadata`.
 - Workout logger (`src/components/app/exercise-log-card.tsx`, `rest-timer.tsx`, helpers in `src/lib/logging.ts`): each exercise shows last time's reps and load, a rest countdown starts when a set is ticked, phones show one exercise at a time, and a saved session can be reopened with "Edit entries". Weights are always stored in kilograms; kg/lb is a per-device display choice (`fittrack-weight-unit` in local storage). Planner advice text still quotes kilograms.
-- Installable app: `app/manifest.ts`, icons in `public/icons/`, and `public/sw.js` (registered in production builds only) cache the app's own pages and files. It does not cache account data: a signed-in person who opens the app with no connection sees this device's local data until the connection returns. Unsynced sessions retry automatically when the browser reports it is back online.
+- Installable app: `app/manifest.ts`, icons in `public/icons/`, and `public/sw.js` (registered in production builds only) cache the app's own pages and files. Every tab is saved on the first visit; a page that is not saved shows `public/offline.html`. It does not cache account data: a signed-in person who opens the app with no connection sees this device's local data until the connection returns. Unsynced sessions retry automatically when the browser reports it is back online.
 - `stateRef` in the provider must be updated in the same place as every `setState` call. Page components save from their own effects, which run before the provider's effects; a stale ref there once overwrote the saved profile with the placeholder state.
 - `.github/workflows/ci.yml` runs test, typecheck, lint, and build on pushes to `main` and on pull requests.
 - The interface is styled in `app/globals.css`; preserve its mobile-first layout and test narrow widths when changing primary logging flows.
@@ -43,6 +43,10 @@ FitTrack is a mobile-first workout planner for a beginner/restarting trainee. It
 | Built-in exercise and workout templates, cues, defaults, library instructions | `src/lib/templates.ts` |
 | Exercise search, filters, restriction checks, equipment alternatives | `src/lib/exercise-library.ts` |
 | Deterministic daily workout generation and selection reasons | `src/lib/planner.ts` |
+| Age and health rules (gentle plan, under 18, pregnancy, "ask your doctor"); answers stay on the phone | `src/lib/care.ts`, `src/lib/care-plan.ts`, `src/components/app/health-questions.tsx` |
+| Error reports from phones (no personal data) | `src/lib/error-report.ts`, `instrumentation-client.ts`, `app/api/errors/route.ts` |
+| When Rozi AI must not answer (gentle plan, pregnancy, health condition) | `src/lib/rozi-care.ts` |
+| Rozi's fixed answers without AI | `src/lib/rozi-chat.ts` (what was asked), `src/lib/rozi-tips.ts` (general tips, Hindi/Telugu) |
 | Trainer rule defaults, bounds, normalization, and sensitivity checks | `src/lib/trainer-rules.ts` |
 | Logging validation, normalization, duplicate-safe persistence workflow | `src/lib/workout-tracking.ts` |
 | Progress windows, consistency, performance, records, recovery summaries | `src/lib/progress.ts` |
@@ -65,7 +69,7 @@ FitTrack is a mobile-first workout planner for a beginner/restarting trainee. It
 
 - `Profile`: account identity, schedule, training start date, timezone, experience, confirmed equipment, and the trainer role flag used by the UI.
 - `WorkoutPlan`: dated prescribed session, selected exercises, reasons, source template IDs, phase, template/rule versions, and a snapshot of trainer settings/revision. A generated day's plan is persisted and reused instead of being silently regenerated after refresh.
-- `WorkoutSession`: a plan plus status, optional pre-workout check-in, exercise logs, post-workout review, and completion timestamp.
+- `WorkoutSession`: a plan plus status, optional pre-workout check-in, exercise logs, post-workout review (empty after "Skip and save"), and completion timestamp.
 - `ExerciseLog`: planned set/repetition targets and actual set outcomes, completion status, substitution name, form quality, and notes.
 - `CheckIn` and `WorkoutReview`: readiness/recovery/pain and post-workout effort/energy/discomfort feedback.
 - `TrainerRuleSettings` and `TrainerRuleAudit`: bounded future-plan overrides and an immutable record of the previous/new settings and actor.

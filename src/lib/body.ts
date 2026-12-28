@@ -1,4 +1,5 @@
 import type { BodyWeightEntry, ExperienceLevel, Profile, TrainingGoal } from "./types";
+import { formatWeight, kgToDisplay, type WeightUnit } from "./logging.ts";
 
 /**
  * Body stats from Get started: BMI, the healthy weight range for the person's height, and what that means
@@ -73,7 +74,12 @@ function muscleGainPerMonth(sex?: BodySex): number {
   return sex === "male" ? 0.75 : sex === "female" ? 0.4 : 0.55;
 }
 
-export function bodyPlan(stats: BodyStats): BodyPlan {
+function rangeText(range: { minKg: number; maxKg: number }, unit: WeightUnit): string {
+  const show = (kg: number) => (unit === "lb" ? Math.round(kgToDisplay(kg, unit)) : kg);
+  return `${show(range.minKg)}–${show(range.maxKg)} ${unit}`;
+}
+
+export function bodyPlan(stats: BodyStats, unit: WeightUnit = "kg"): BodyPlan {
   const value = bmi(stats.heightCm, stats.weightKg);
   const band = bmiBand(value);
   const range = healthyRange(stats.heightCm);
@@ -93,7 +99,7 @@ export function bodyPlan(stats: BodyStats): BodyPlan {
     return {
       bmi: value, band, range, direction: "lose", amountKg, weeks, youth,
       headline: "Small steps, week by week",
-      detail: `A healthy range for your height is about ${range.minKg}–${range.maxKg} kg. There’s no rush: about ${(stats.weightKg * 0.005).toFixed(1)} kg a week is a safe pace, and strength training protects your muscle on the way.`,
+      detail: `A healthy range for your height is about ${rangeText(range, unit)}. There’s no rush: about ${kgToDisplay(stats.weightKg * 0.005, unit).toFixed(1)} ${unit} a week is a safe pace, and strength training protects your muscle on the way.`,
       recommendedGoal: "fatloss",
       recommendedLevel: "beginner",
     };
@@ -104,7 +110,7 @@ export function bodyPlan(stats: BodyStats): BodyPlan {
     return {
       bmi: value, band, range, direction: "gain", amountKg, weeks: Math.ceil(months * 4.35), youth,
       headline: "Build up slowly, as muscle",
-      detail: `A healthy range for your height is about ${range.minKg}–${range.maxKg} kg. Around half a kilo a month is a steady pace for muscle. Eat a little more than you burn, with protein at every meal.`,
+      detail: `A healthy range for your height is about ${rangeText(range, unit)}. Around ${unit === "lb" ? "a pound" : "half a kilo"} a month is a steady pace for muscle. Eat a little more than you burn, with protein at every meal.`,
       recommendedGoal: "muscle",
       recommendedLevel: "beginner",
     };
@@ -112,7 +118,7 @@ export function bodyPlan(stats: BodyStats): BodyPlan {
   return {
     bmi: value, band, range, direction: "maintain", amountKg: 0, weeks: 0, youth,
     headline: "You’re in the healthy range",
-    detail: `A healthy range for your height is about ${range.minKg}–${range.maxKg} kg. Keep your weight and change your shape: build muscle and lose a little fat at the same time.`,
+    detail: `A healthy range for your height is about ${rangeText(range, unit)}. Keep your weight and change your shape: build muscle and lose a little fat at the same time.`,
     recommendedGoal: "tone",
     recommendedLevel: "beginner",
   };
@@ -141,7 +147,7 @@ export function weighInDue(entries: BodyWeightEntry[], today: string): boolean {
 }
 
 /** Tips after a weigh-in, comparing with the previous weight and the person's goal. */
-export function weighInTips(previousKg: number | null, latestKg: number, days: number, goal: TrainingGoal, heightCm?: number): string[] {
+export function weighInTips(previousKg: number | null, latestKg: number, days: number, goal: TrainingGoal, heightCm?: number, unit: WeightUnit = "kg"): string[] {
   const tips: string[] = [];
   const range = heightCm ? healthyRange(heightCm) : null;
   if (previousKg === null) return ["First weight saved. Next check-in in a month — weigh in the morning, before breakfast, for fair comparisons."];
@@ -150,7 +156,7 @@ export function weighInTips(previousKg: number | null, latestKg: number, days: n
   const pace = Math.abs(perWeek) / latestKg;
   const wantsLoss = goal === "fatloss" || (range !== null && latestKg > range.maxKg);
   const wantsGain = goal === "muscle" || (range !== null && latestKg < range.minKg);
-  tips.push(`${change === 0 ? "No change" : `${change > 0 ? "+" : ""}${change} kg`} since last time (${days} days).`);
+  tips.push(`${change === 0 ? "No change" : `${change > 0 ? "+" : ""}${formatWeight(change, unit)}`} since last time (${days} days).`);
   if (wantsLoss) {
     if (change >= 0) tips.push("No loss yet. Keep 3–4 workouts a week, add 2,000 steps a day, and trim one snack or sugary drink.");
     else if (pace > 0.01) tips.push("You’re losing fast (over 1% a week). Eat a bit more protein and don’t skip strength days, so the loss is fat, not muscle.");
@@ -163,6 +169,6 @@ export function weighInTips(previousKg: number | null, latestKg: number, days: n
     if (Math.abs(change) <= 1) tips.push("Weight is steady — perfect for getting stronger and more toned.");
     else tips.push(change > 0 ? "Up a little. Watch portion sizes and keep moving on rest days." : "Down a little. Make sure you eat enough to recover from training.");
   }
-  if (range && latestKg >= range.minKg && latestKg <= range.maxKg) tips.push(`You’re within your healthy range (${range.minKg}–${range.maxKg} kg).`);
+  if (range && latestKg >= range.minKg && latestKg <= range.maxKg) tips.push(`You’re within your healthy range (${rangeText(range, unit)}).`);
   return tips;
 }

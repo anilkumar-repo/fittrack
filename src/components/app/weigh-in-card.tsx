@@ -49,7 +49,7 @@ export function WeighInCard() {
       if (state.mode === "supabase" && browserClient) entry = await saveCloudBodyWeightEntry(browserClient, state.profile.id, entry);
       const latest = getState();
       updateState({ ...latest, bodyWeightEntries: upsertBodyWeightEntry(latest.bodyWeightEntries, entry) });
-      const next = weighInTips(previous?.weightKg ?? null, entry.weightKg, previous ? daysBetween(currentDate, previous.measuredOn) : 0, goalOf(state.profile), state.profile.heightCm);
+      const next = weighInTips(previous?.weightKg ?? null, entry.weightKg, previous ? daysBetween(currentDate, previous.measuredOn) : 0, goalOf(state.profile), state.profile.heightCm, weightUnit);
       setTips(next);
       try { window.localStorage.setItem(TIPS_KEY, JSON.stringify({ date: currentDate, tips: next })); } catch { /* shown until the page closes */ }
     } catch (cause) {

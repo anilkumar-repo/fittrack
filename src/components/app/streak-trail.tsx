@@ -82,7 +82,7 @@ export function StreakTrail({ weeks, statusOf, today, flag, flagLabel, selected,
         return <g key={cell.date}>{cls.endsWith("is-done") && <path d={d} className="trail-seg is-glow" />}<path d={d} className={cls} /></g>;
       })}
       {flagCell && <g transform={`translate(${flagCell.x} ${flagCell.y})`} className="trail-flag" aria-hidden="true">
-        <path d="M0-12V-50" className="trail-flag-pole" /><path d="M1-50h24l-6 8 6 8H1z" fill="url(#trail-done)" /><text x="13" y="-38.5">{flagLabel}</text>
+        <g transform="translate(0 3) scale(1.25)"><path d="M0-12V-50" className="trail-flag-pole" /><path d="M1-50h24l-6 8 6 8H1z" fill="url(#trail-done)" /><text x="13" y="-38.5">{flagLabel}</text></g>
       </g>}
       {cells.map((cell) => {
         const status = statusOf(cell.date);
@@ -96,7 +96,7 @@ export function StreakTrail({ weeks, statusOf, today, flag, flagLabel, selected,
             <Stone status={status} isToday={isToday} />
             {isToday && status !== "done"
               ? <text y="4.5" className="stone-today-num">{Number(cell.date.slice(8))}</text>
-              : <text y={big ? 30 : 24} className={`stone-date ${big ? "is-strong" : ""}`}>{Number(cell.date.slice(8))}</text>}
+              : <text y={!big ? 24 : selected === cell.date ? 36 : 30} className={`stone-date ${big ? "is-strong" : ""}`}>{Number(cell.date.slice(8))}</text>}
           </g>
         );
       })}

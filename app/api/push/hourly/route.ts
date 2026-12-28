@@ -155,7 +155,7 @@ export async function POST(request: Request) {
       const finished = lastFinishedAt.get(user) ?? 0;
       const nudge = waterNudge({
         loggedMl: waterOf.get(`${user}:${localDate}`) ?? 0,
-        targetMl: waterTargetMl(latest?.kg ?? null, workoutDay),
+        targetMl: waterTargetMl(latest?.kg ?? null, workoutDay, profile.daily_activity as string | null),
         hour,
         lastSentAt: sub.last_water_at ? Date.parse(String(sub.last_water_at)) : null,
         now: now.getTime(),

@@ -1,5 +1,6 @@
 "use client";
 
+import { useBackClose } from "./use-back-close";
 import { useScrollLock } from "./use-scroll-lock";
 import { useState } from "react";
 import { createPortal } from "react-dom";
@@ -20,9 +21,10 @@ const REASON_ICONS: Record<MissedReason, LucideIcon> = { busy: Briefcase, unwell
  * has an honest answer the trainer can see. Oldest missed day first.
  * Since 2026-12-24 it first asks whether the day was missed at all: "I did it, forgot to log" opens that day's workout
  * for logging, once every waiting day is answered.
+ * Since 2026-12-28 several waiting days are one question with one reason; "I trained on some of them" asks day by day.
  */
 export function MissedDayPrompt({ dates }: { dates: string[] }) {
-  const { state, currentDate, recordedSessions, trainerRuleSettings, recordMissedDays, upsertSession } = useFitTrack();
+  const { state, currentDate, planningProfile, recordedSessions, trainerRuleSettings, recordMissedDays, upsertSession } = useFitTrack();
   const router = useRouter();
   useScrollLock();
   /** The day the person said they really missed; until then the two choices show. */
@@ -32,15 +34,17 @@ export function MissedDayPrompt({ dates }: { dates: string[] }) {
   const [reason, setReason] = useState<MissedReason | null>(null);
   const [note, setNote] = useState("");
   const [applyAll, setApplyAll] = useState(false);
+  const [dayByDay, setDayByDay] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const date = dates[0];
   const more = dates.length - 1;
   const asking = missed !== date;
+  const together = more > 0 && !dayByDay;
   const dayName = dateLabel(date, { weekday: "long", month: "short", day: "numeric" });
 
   const planFor = (day: string) => sessionForDate(state, day)?.plan
-    ?? generateWorkout({ date: day, profile: state.profile, sessions: recordedSessions, trainerRuleSettings, trainerRuleRevision: state.trainerRuleRevision ?? 1 });
+    ?? generateWorkout({ date: day, profile: planningProfile, sessions: recordedSessions, trainerRuleSettings, trainerRuleRevision: state.trainerRuleRevision ?? 1 });
 
   function logIt() {
     const plan = planFor(date);
@@ -52,6 +56,15 @@ export function MissedDayPrompt({ dates }: { dates: string[] }) {
     void upsertSession(lateLogSession(date, plan, sessionForDate(state, date)?.id ?? (state.mode === "demo" ? `demo-${date}` : crypto.randomUUID())));
     if (!more) router.push(todayHref(first, currentDate));
   }
+
+  function back() {
+    setError("");
+    if (asking) { setDayByDay(false); return; }
+    setMissed(null);
+    setApplyAll(false);
+  }
+  // The first question has to be answered, so Back only undoes a step inside it.
+  useBackClose(back, !saving && (!asking || (dayByDay && more > 0)));
 
   async function save() {
     if (!reason) { setError("Choose a reason."); return; }
@@ -82,20 +95,24 @@ export function MissedDayPrompt({ dates }: { dates: string[] }) {
         <header className="missed-head">
           <Rozi mood="care" size={72} priority />
           <div>
-            {dates.length > 1 && <span className="missed-step">Day 1 of {dates.length} to explain</span>}
-            <h2 id="missed-title">{asking ? `No workout logged for ${dayName}` : `You missed ${dayName}`}</h2>
-            <p id="missed-help">{asking ? "Did you miss it, or train and forget to log it?" : "What happened? Your trainer sees this and can adjust your plan. No judgement."}</p>
+            {more > 0 && dayByDay && <span className="missed-step">Day 1 of {dates.length} to explain</span>}
+            <h2 id="missed-title">{together ? asking ? `No workouts logged on ${dates.length} days` : `You missed ${dates.length} workouts` : asking ? `No workout logged for ${dayName}` : `You missed ${dayName}`}</h2>
+            <p id="missed-help">{asking ? together ? `${dates.map((day) => dateLabel(day, { weekday: "short", day: "numeric" })).join(", ")}. Did you miss them, or train and forget to log?` : "Did you miss it, or train and forget to log it?" : "What happened? Your trainer sees this and can adjust your plan. No judgement."}</p>
           </div>
         </header>
         {error && <p className="missed-error" role="alert">{error}</p>}
         {asking ? <>
-          <button type="button" className="button button-primary" onClick={logIt}>I did it, forgot to log</button>
-          <button type="button" className="button button-subtle" onClick={() => { setMissed(date); setError(""); }}>I missed it</button>
+          {together
+            ? <button type="button" className="button button-primary" onClick={() => { setMissed(date); setApplyAll(true); setError(""); }}>I missed them all</button>
+            : <button type="button" className="button button-primary" onClick={logIt}>I did it, forgot to log</button>}
+          {together
+            ? <button type="button" className="button button-subtle" onClick={() => setDayByDay(true)}>I trained on some of them</button>
+            : <button type="button" className="button button-subtle" onClick={() => { setMissed(date); setError(""); }}>I missed it</button>}
         </> : <>
           <MissedReasonPicker reason={reason} note={note} onReason={(value) => { setReason(value); setError(""); }} onNote={setNote} />
-          {more > 0 && <label className="missed-all"><input type="checkbox" checked={applyAll} onChange={(event) => setApplyAll(event.target.checked)} /> Same reason for all {dates.length} missed days</label>}
+          {more > 0 && dayByDay && <label className="missed-all"><input type="checkbox" checked={applyAll} onChange={(event) => setApplyAll(event.target.checked)} /> Same reason for all {dates.length} missed days</label>}
           <button type="button" className="button button-primary" disabled={saving || !reason} onClick={save}>{saving ? "Saving…" : more > 0 && !applyAll ? "Save and next" : "Save reason"}</button>
-          <button type="button" className="text-button" disabled={saving} onClick={() => { setMissed(null); setError(""); }}>Back</button>
+          <button type="button" className="text-button" disabled={saving} onClick={back}>Back</button>
         </>}
       </section>
     </div>,

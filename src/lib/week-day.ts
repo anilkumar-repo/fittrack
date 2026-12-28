@@ -1,5 +1,6 @@
 import type { Profile, WorkoutSession } from "./types.ts";
 import { weekdayOf } from "./dates.ts";
+import { trainingDaysOn } from "./training-days.ts";
 
 export interface WeekDay {
   mark: "done" | "planned" | "missed" | "rest";
@@ -11,9 +12,9 @@ export interface WeekDay {
 }
 
 /** One day of Home's "This week" (2026-12-28): what was done, or what was planned, that day. */
-export function weekDay(profile: Pick<Profile, "trainingDays" | "trainingStyle" | "yogaDays">, status: WorkoutSession["status"] | undefined, yogaDone: boolean, date: string, today: string): WeekDay {
+export function weekDay(profile: Pick<Profile, "trainingDays" | "pastTrainingDays" | "trainingStyle" | "yogaDays">, status: WorkoutSession["status"] | undefined, yogaDone: boolean, date: string, today: string): WeekDay {
   const weekday = weekdayOf(date);
-  const training = profile.trainingDays.includes(weekday);
+  const training = trainingDaysOn(profile, date).includes(weekday);
   const yogaOnly = profile.trainingStyle === "yoga"; // their training days are their yoga days
   const workoutDone = status === "completed";
   if (workoutDone || yogaDone) {

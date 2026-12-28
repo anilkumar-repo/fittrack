@@ -1,5 +1,5 @@
 import { getExerciseDefinition } from "./templates.ts";
-import type { ExerciseDefinition, ExerciseTracking, TrackingUnit } from "./types.ts";
+import type { EquipmentKey, ExerciseDefinition, ExerciseTracking, TrackingUnit, WorkoutSession } from "./types.ts";
 
 /**
  * Time and distance tracking (R5). A set's number (actualReps / plannedReps) means reps, seconds, minutes or rounds
@@ -36,6 +36,19 @@ export function formatAmounts(values: number[], unit: TrackingUnit): string {
 /** Reps and holds can carry a weight (a weighted plank, a farmer carry); minutes and rounds of cardio don't. */
 export function usesLoad(tracking: ExerciseTracking): boolean {
   return tracking.unit === "reps" || tracking.unit === "seconds";
+}
+
+/** Things you lean on, hang from or stand on: a move that needs only these is done with your own body weight. */
+const SUPPORT: EquipmentKey[] = ["mat", "chair", "bench", "step", "pullup_bar", "rack", "back_extension"];
+
+/** Moves done with body weight show no weight box until the person asks for one, or has used a weight on them before. */
+export function isBodyweight(exercise: Pick<ExerciseDefinition, "id" | "requiredEquipment">): boolean {
+  return (exercise.requiredEquipment ?? getExerciseDefinition(exercise.id)?.requiredEquipment ?? []).every((item) => SUPPORT.includes(item));
+}
+
+/** Whether a finished or typed set of this exercise ever had a weight. */
+export function everLoaded(exerciseId: string, sessions: WorkoutSession[]): boolean {
+  return sessions.some((session) => session.exerciseLogs.some((log) => log.exerciseId === exerciseId && log.sets.some((set) => (set.loadKg ?? 0) > 0)));
 }
 
 /** Only rep sets count for lifting maths: estimated 1RM, volume (kg × reps), rep totals and load records. */

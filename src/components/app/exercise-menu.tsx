@@ -1,5 +1,6 @@
 "use client";
 
+import { useBackClose } from "./use-back-close";
 import { MoreHorizontal } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -10,6 +11,7 @@ export function ExerciseMenu({ name, items }: { name: string; items: ExerciseMen
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  useBackClose(() => setOpen(false), open);
 
   useEffect(() => {
     if (!open) return;

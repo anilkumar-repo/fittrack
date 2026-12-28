@@ -13,36 +13,44 @@ export function WheelPicker<T extends string | number>({ items, value, onChange,
   items: T[]; value: T; onChange: (value: T) => void; format?: (value: T) => string; label: string; width?: number;
 }) {
   const list = useRef<HTMLDivElement>(null);
-  const settle = useRef(0);
   const lastRow = useRef<number | null>(null);
+  /** The row a tap or arrow key is scrolling to: the rows it passes on the way are not the answer. */
+  const target = useRef<number | null>(null);
   const index = Math.max(0, items.indexOf(value));
 
-  // Start on the current value.
+  // Start on the current value, and return to it when the rows change (28 days in February, 31 in January).
   useEffect(() => {
     if (list.current) list.current.scrollTop = index * ROW;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on first show; scrolling owns it after
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- not on every value; scrolling owns it between
+  }, [items.length]);
 
   function onScroll() {
     const element = list.current;
     if (!element) return;
     paint(element);
     // A light tick as each row passes the middle band.
-    const row = Math.round(element.scrollTop / ROW);
+    const row = Math.min(items.length - 1, Math.max(0, Math.round(element.scrollTop / ROW)));
     if (lastRow.current !== null && lastRow.current !== row) haptic();
     lastRow.current = row;
-    window.clearTimeout(settle.current);
-    settle.current = window.setTimeout(() => {
-      const next = Math.min(items.length - 1, Math.max(0, Math.round(element.scrollTop / ROW)));
-      if (items[next] !== value) onChange(items[next]);
-    }, 90);
+    if (target.current !== null) {
+      if (target.current === row) target.current = null;
+      return;
+    }
+    // Saved as each row passes, not once the wheel rests: Continue can be tapped while it still moves.
+    if (items[row] !== value) onChange(items[row]);
   }
+
+  function goTo(row: number) {
+    target.current = row === lastRow.current ? null : row;
+    onChange(items[row]);
+    list.current?.scrollTo({ top: row * ROW, behavior: "smooth" });
+  }
+  const takeOver = () => { target.current = null; };
 
   function step(delta: number) {
     const next = Math.min(items.length - 1, Math.max(0, index + delta));
     haptic();
-    onChange(items[next]);
-    list.current?.scrollTo({ top: next * ROW, behavior: "smooth" });
+    goTo(next);
   }
 
   useEffect(() => { if (list.current) paint(list.current); }, []);
@@ -58,6 +66,8 @@ export function WheelPicker<T extends string | number>({ items, value, onChange,
         aria-label={label}
         aria-activedescendant={`${label}-${index}`}
         onScroll={onScroll}
+        onPointerDown={takeOver}
+        onWheel={takeOver}
         onKeyDown={(event) => {
           if (event.key === "ArrowDown") { event.preventDefault(); step(1); }
           if (event.key === "ArrowUp") { event.preventDefault(); step(-1); }
@@ -65,7 +75,7 @@ export function WheelPicker<T extends string | number>({ items, value, onChange,
       >
         <div style={{ height: ROW * 2 }} aria-hidden="true" />
         {items.map((item, i) => (
-          <div key={String(item)} id={`${label}-${i}`} role="option" aria-selected={i === index} className="wheel-row" onClick={() => { onChange(item); list.current?.scrollTo({ top: i * ROW, behavior: "smooth" }); }}>{format(item)}</div>
+          <div key={String(item)} id={`${label}-${i}`} role="option" aria-selected={i === index} className="wheel-row" onClick={() => goTo(i)}>{format(item)}</div>
         ))}
         <div style={{ height: ROW * 2 }} aria-hidden="true" />
       </div>

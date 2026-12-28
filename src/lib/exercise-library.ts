@@ -1,6 +1,7 @@
 import { EQUIPMENT_OPTIONS, EXERCISE_LIBRARY, getExerciseDefinition } from "./templates.ts";
 import { musclesFor, TARGET_MUSCLE_LABELS, VARIATION_GROUPS } from "./exercise-taxonomy.ts";
 import { coachKeyOf } from "./coach-key.ts";
+import { planMatchesCare } from "./care.ts";
 import type { EquipmentKey, ExerciseDefinition, ExerciseDifficulty, MovementPattern, Profile, TargetMuscle, WorkoutPlan } from "./types.ts";
 
 export const MOVEMENT_PATTERN_LABELS: Record<MovementPattern, string> = {
@@ -105,7 +106,11 @@ export function workoutPlanMatchesProfile(plan: WorkoutPlan, profile: Profile): 
   if (planGoal !== profileGoal) return false;
   // R14: built before (or without) the coach changes the person has now → plan it again.
   if ((plan.coachKey ?? "") !== coachKeyOf(profile)) return false;
-  return plan.exercises.every((exercise) => isExerciseAllowedForProfile(exercise, profile) && exerciseEquipmentIsAvailable(exercise, profile));
+  // Built before a birthday, or before the gentle plan or a health switch changed → plan it again.
+  if (!planMatchesCare(plan, profile)) return false;
+  // The gentle plan uses a chair without asking for it in the equipment list (care-plan.ts).
+  return plan.exercises.every((exercise) => isExerciseAllowedForProfile(exercise, profile)
+    && (exerciseEquipmentIsAvailable(exercise, profile) || (exercise.id === "sit_to_stand" && Boolean(plan.careKey))));
 }
 
 export function getExerciseLibraryFilterOptions(
@@ -145,7 +150,7 @@ export function filterExerciseLibrary(
   profile: Profile,
   filters: ExerciseLibraryFilters = {},
 ): ExerciseDefinition[] {
-  const query = normalize(filters.query ?? "");
+  const query = correctSearch(filters.query ?? "");
   const muscleGroup = filters.muscleGroup ?? "";
   const pattern = filters.movementPattern ?? "";
   const equipment = filters.equipment ?? "";
@@ -180,48 +185,120 @@ export function filterExerciseLibrary(
 const SEARCH_ALIASES: Record<string, string[]> = {
   abs: ["abs", "core", "abdominals", "obliques"], core: ["core", "abs", "abdominals", "obliques"],
   quads: ["quadriceps"], hams: ["hamstrings"], delts: ["shoulders"], pecs: ["chest"], bis: ["biceps"], tris: ["triceps"], butt: ["glutes"],
-  back: ["back", "lats"], legs: ["legs", "quadriceps", "hamstrings", "glutes", "calves"], arms: ["biceps", "triceps", "forearms"],
+  stomach: ["core", "abs", "abdominals", "obliques"], belly: ["core", "abs", "abdominals", "obliques"], tummy: ["core", "abs", "abdominals", "obliques"],
+  bum: ["glutes"], calf: ["calf", "calves"], calves: ["calf", "calves"], back: ["back", "lats"], legs: ["legs", "quadriceps", "hamstrings", "glutes", "calves"], arms: ["biceps", "triceps", "forearms"],
 };
+
+/** Cutting the "s" would make these match inside other words ("lat" in "lateral raise", "ab" in "cable"). */
+const KEEP_S = new Set(["abs", "lats", "traps"]);
+
+/** One spelling for a word: "squats" and "squat", "presses" and "press", "flies" and "fly". */
+function singular(word: string): string {
+  if (KEEP_S.has(word) || !/[^s]s$/.test(word) || (word.length < 4 && word !== "ups")) return word;
+  if (/(ch|sh|ss|x)es$/.test(word)) return word.slice(0, -2);
+  return /[^aeiou]ies$/.test(word) ? `${word.slice(0, -3)}y` : word.slice(0, -1);
+}
+const splitWords = (value: string) => normalize(value).replace(/['’]/g, "").split(/[\s\-‐-―/]+/).filter(Boolean);
+/** Text as search compares it: no accents, dashes as spaces, no plurals. */
+const fold = (value: string) => splitWords(value).map(singular).join(" ");
+const joined = (value: string) => value.replaceAll(" ", "");
+
+interface SearchText { name: string; aliases: string[]; mainMuscle: string; strong: string; withPattern: string; text: string }
+const searchTexts = new WeakMap<ExerciseDefinition, SearchText>();
+/** Kept per exercise: every key press compares the whole library several times. */
+function searchText(exercise: ExerciseDefinition): SearchText {
+  const known = searchTexts.get(exercise);
+  if (known) return known;
+  const strong = fold([exercise.name, exercise.equipment, exercise.category, ...exercise.targetMuscles].join(" "));
+  const withPattern = fold([strong, exercise.movementPattern ? MOVEMENT_PATTERN_LABELS[exercise.movementPattern] : ""].join(" "));
+  const made = {
+    name: fold(exercise.name), aliases: (exercise.aliases ?? []).map(fold), mainMuscle: fold(exercise.targetMuscles[0] ?? ""), strong, withPattern,
+    text: fold([withPattern, ...exercise.instructions, ...exercise.cues, ...exercise.cautionNotes].join(" ")),
+  };
+  searchTexts.set(exercise, made);
+  return made;
+}
 
 /**
  * How well an exercise matches a search, best first: 0 the name or a whole other name it goes by ("OHP", "military
  * press"), 1 its main muscle or part of another name ("walk" in "farmers walk"), 2 another muscle it works,
  * its equipment or category, 3 its movement type, 4 only its how-to text. null = no match. Every word of a longer
- * search must match.
+ * search must match. Plurals, dashes and joined words ("pushups") count as the same word.
  */
 export function exerciseSearchRank(exercise: ExerciseDefinition, rawQuery: string): number | null {
-  const query = normalize(rawQuery);
-  if (!query) return 0;
-  const words = query.split(/\s+/).filter(Boolean);
-  const termsFor = (word: string) => SEARCH_ALIASES[word] ?? [word];
-  const has = (text: string, word: string) => termsFor(word).some((term) => text.includes(term));
-  const all = (text: string) => words.every((word) => has(text, word));
-  const name = normalize(exercise.name);
+  const typed = splitWords(rawQuery);
+  if (!typed.length) return 0;
+  const query = typed.map(singular).join(" ");
+  const words = typed.map((word) => (SEARCH_ALIASES[word] ?? [word]).map(fold));
+  const all = (text: string) => words.every((terms) => terms.some((term) => text.includes(term)));
+  const { name, aliases, mainMuscle, strong, withPattern, text } = searchText(exercise);
   if (name.includes(query) || all(name)) return 0;
-  const aliases = (exercise.aliases ?? []).map(normalize);
+  // "pushup", "benchpress": the same letters without the space (short searches would match across words by chance).
+  const compact = joined(query);
+  if (compact.length >= 5 && joined(name).includes(compact)) return 0;
   // A whole other name, or a longer one inside the search ("military press form"); a one-word name ("walk") must be the
   // whole search, so "farmers walk" doesn't also find the comfortable walk.
-  if (aliases.some((alias) => alias === query || (alias.includes(" ") && ` ${query} `.includes(` ${alias} `)))) return 0;
-  const muscles = exercise.targetMuscles.map(normalize);
-  if (muscles[0] && all(muscles[0])) return 1;
+  if (aliases.some((alias) => alias === query || joined(alias) === compact || (alias.includes(" ") && ` ${query} `.includes(` ${alias} `)))) return 0;
+  if (mainMuscle && all(mainMuscle)) return 1;
   if (aliases.some((alias) => alias.includes(query) || all(alias))) return 1;
-  const strong = normalize([exercise.name, exercise.equipment, exercise.category, ...exercise.targetMuscles].join(" "));
   if (all(strong)) return 2;
-  const withPattern = normalize([strong, exercise.movementPattern ? MOVEMENT_PATTERN_LABELS[exercise.movementPattern] : ""].join(" "));
   if (all(withPattern)) return 3;
-  const text = normalize([withPattern, ...exercise.instructions, ...exercise.cues, ...exercise.cautionNotes].join(" "));
   return all(text) ? 4 : null;
+}
+
+/** Letters to change, add, drop or swap with their neighbour to get from one word to the other. */
+function typoDistance(a: string, b: string): number {
+  const rows = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i ? (j ? 0 : i) : j)));
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    rows[i][j] = Math.min(rows[i - 1][j] + 1, rows[i][j - 1] + 1, rows[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) rows[i][j] = Math.min(rows[i][j], rows[i - 2][j - 2] + 1);
+  }
+  return rows[a.length][b.length];
+}
+
+/** Double letters count once, so "dumbel" is as close as "dumbell". */
+const single = (word: string) => word.replace(/(.)\1/g, "$1");
+
+/** Every word in the names, muscles and equipment, with how many exercises use it. */
+let searchWords: Map<string, number> | null = null;
+
+/**
+ * The search with small typos put right ("dumbell" → "dumbbell"). Only words the library doesn't know are changed, so
+ * a real word is never swapped for another. For search boxes only: Rozi treats a name match as certain, so she never guesses.
+ */
+export function correctSearch(rawQuery: string): string {
+  return splitWords(rawQuery).map((word) => {
+    if (word.length < 4 || SEARCH_ALIASES[word] || EXERCISE_LIBRARY.some((exercise) => exerciseSearchRank(exercise, word) !== null)) return word;
+    if (!searchWords) {
+      searchWords = new Map(Object.keys(SEARCH_ALIASES).map((known) => [known, 1]));
+      for (const exercise of EXERCISE_LIBRARY) {
+        const { strong, aliases } = searchText(exercise);
+        for (const known of new Set([strong, ...aliases].join(" ").split(/[^a-z]+/))) if (known.length > 2) searchWords.set(known, (searchWords.get(known) ?? 0) + 1);
+      }
+    }
+    const wrong = single(singular(word));
+    const allowed = wrong.length >= 8 ? 2 : 1;
+    let best = { word, distance: allowed + 1, uses: 0 };
+    for (const [known, uses] of searchWords) {
+      const letters = single(known);
+      if (letters[0] !== wrong[0] || Math.abs(letters.length - wrong.length) > allowed) continue;
+      const distance = typoDistance(wrong, letters);
+      if (distance < best.distance || (distance === best.distance && distance <= allowed && uses > best.uses)) best = { word: known, distance, uses };
+    }
+    return best.word;
+  }).join(" ");
 }
 
 /** The exercise whose name, or one of whose other names, is exactly what was typed ("walk", "OHP"), if any. */
 export function exactExerciseMatch(exercises: ExerciseDefinition[], rawQuery: string): ExerciseDefinition | undefined {
-  const query = normalize(rawQuery);
+  const query = fold(rawQuery);
   if (!query) return undefined;
-  return exercises.find((exercise) => normalize(exercise.name) === query) ?? exercises.find((exercise) => (exercise.aliases ?? []).some((alias) => normalize(alias) === query));
+  return exercises.find((exercise) => searchText(exercise).name === query) ?? exercises.find((exercise) => searchText(exercise).aliases.includes(query));
 }
 
 /** Search results in order: best matches (name or main muscle) first, then the rest; A–Z within each. */
-export function rankSearchResults(exercises: ExerciseDefinition[], query: string): Array<{ exercise: ExerciseDefinition; best: boolean }> {
+export function rankSearchResults(exercises: ExerciseDefinition[], rawQuery: string): Array<{ exercise: ExerciseDefinition; best: boolean }> {
+  const query = correctSearch(rawQuery);
   return exercises
     .map((exercise) => ({ exercise, rank: exerciseSearchRank(exercise, query) ?? 5 }))
     .sort((a, b) => a.rank - b.rank || a.exercise.name.localeCompare(b.exercise.name))

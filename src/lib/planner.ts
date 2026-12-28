@@ -1,3 +1,5 @@
+import { careOf, LYING_MOVES } from "./care.ts";
+import { applyCare } from "./care-plan.ts";
 import { adjustPlan, inOwnLightWeek } from "./coach-plan.ts";
 import { EXERCISE_LIBRARY, FOCUS_SUBTITLES, GOAL_CYCLES, getExerciseDefinition, getOptionalDeadliftExercise, getRecoveryExercises, getTemplateExercises, RULE_VERSION, TEMPLATE_VERSION, type TemplateFocus } from "./templates.ts";
 import { goalOf, goalTitle, inLightWeek, isRecoveryWeek, recoveryWeekSets, setCap, stageLabel } from "./program.ts";
@@ -9,6 +11,7 @@ import { regionsForExercises } from "./figure.ts";
 import { DEADLIFT_CHECKLIST, deadliftPace } from "./deadlifts.ts";
 import { FOCUS_OPTIONS, focusRegions } from "./onboarding.ts";
 import { AUTO_PICK_BEGINNER_ONLY, NOT_AUTO_PICKED } from "./library-additions.ts";
+import { trainingDaysOn } from "./training-days.ts";
 
 export interface PlanInput {
   date: string;
@@ -350,10 +353,25 @@ function nextDay(date: string): string {
   return next.toISOString().slice(0, 10);
 }
 
-export function generateWorkout({ date, profile, sessions, checkIn, trainerRuleSettings, trainerRuleRevision = 1 }: PlanInput): WorkoutPlan | null {
+/** The workout for a training day: the program's plan, then eased for age and health (care.ts). Null on a rest day. */
+export function generateWorkout(input: PlanInput): WorkoutPlan | null {
+  const plan = buildWorkout(input);
+  if (!plan) return null;
+  const care = careOf(input.profile, input.date);
+  const settings = normalizeTrainerRuleSettings(input.trainerRuleSettings ?? DEFAULT_TRAINER_RULE_SETTINGS);
+  if (care.mode !== "wait" || plan.sessionType === "recovery") {
+    const prior = input.sessions.filter((session) => session.date < input.date);
+    return applyCare(plan, profileWithTrainerEquipment(input.profile, settings), (exercise) => progressionFor(exercise, prior, settings));
+  }
+  const { goal, weekNumber, recoveryWeek, level, sessionNumber } = plan;
+  const easy = recoveryPlan(input.date, [], plan.phase, ["Easy sessions are chosen for now, so today is light movement only."], false, settings, input.trainerRuleRevision ?? 1);
+  return adjustPlan({ ...easy, sessionNumber, level, ...(goal ? { goal, weekNumber, stage: "Gentle", recoveryWeek } : {}), careKey: care.key }, input.profile);
+}
+
+function buildWorkout({ date, profile, sessions, checkIn, trainerRuleSettings, trainerRuleRevision = 1 }: PlanInput): WorkoutPlan | null {
   const settings = normalizeTrainerRuleSettings(trainerRuleSettings ?? DEFAULT_TRAINER_RULE_SETTINGS);
   profile = profileWithTrainerEquipment(profile, settings);
-  if (!isValidDate(date) || !profile.trainingDays.includes(new Date(`${date}T12:00:00Z`).getUTCDay())) return null;
+  if (!isValidDate(date) || !trainingDaysOn(profile, date).includes(new Date(`${date}T12:00:00Z`).getUTCDay())) return null;
   const prior = sessions.filter((session) => session.date < date).sort((a, b) => a.date.localeCompare(b.date));
   const completed = prior.filter((session) => session.status === "completed");
   const trainingAttempts = prior.filter((session) => session.status === "completed" || session.status === "in_progress");
@@ -382,7 +400,8 @@ export function generateWorkout({ date, profile, sessions, checkIn, trainerRuleS
   const feedback = recoveryDecision(date, checkIn, prior, profile.sessionsPerWeek, settings);
   if (feedback.recover) {
     const plan = recoveryPlan(date, trainingAttempts, phase, feedback.reasons, checkIn?.pain === true, settings, trainerRuleRevision);
-    return program ? { ...plan, goal, weekNumber: week, stage, recoveryWeek, level } : { ...plan, level };
+    // With the coach's mark (adjustPlan), or a saved recovery day would never match and be planned again and again.
+    return adjustPlan(program ? { ...plan, goal, weekNumber: week, stage, recoveryWeek, level } : { ...plan, level }, profile);
   }
 
   // The planner never produces "Your routine" (that comes from routinePlan); it only needs a template focus here.
@@ -431,7 +450,7 @@ export function generateWorkout({ date, profile, sessions, checkIn, trainerRuleS
   const selectedPatterns = new Set<string>();
   const generationReasons = [
     program
-      ? `Selected ${baseFocus} for the "${goalTitle(goal)}" goal, week ${week} of 52${stage ? ` (${stage})` : ""}; workouts rotate in order and missed days are not added to today.`
+      ? `Selected ${baseFocus} for the "${goalTitle(goal)}" goal; workouts rotate in order and missed days are not added to today.`
       : `Selected ${baseFocus} from the approved ${profile.sessionsPerWeek}-day schedule using completed-session rotation; missed days are not added to today.`,
     `Trainer rules revision ${trainerRuleRevision} is snapshotted with this plan; pain always triggers recovery and deadlifts stay locked until they are unlocked separately.`,
     phase === "foundation_2"
@@ -618,7 +637,7 @@ export function preserveManualExerciseChoices(adaptedPlan: WorkoutPlan, savedPla
     const choice = choices.find((exercise) => exercise.substitutedFor === generated.id || exercise.substitutedFor === generated.substitutedFor);
     if (!choice) return generated;
     const selected = getExerciseDefinition(choice.id);
-    if (!selected || !isExerciseAllowedForProfile(selected, profile) || !exerciseEquipmentIsAvailable(selected, profile)) {
+    if (!selected || !isExerciseAllowedForProfile(selected, profile) || !exerciseEquipmentIsAvailable(selected, profile) || (profile.care?.pregnant && LYING_MOVES.has(selected.id))) {
       appliedReasons.push(`${choice.name} was not kept because its equipment or trainer restriction no longer permits it.`);
       return generated;
     }

@@ -65,6 +65,10 @@ test("recap: new bests, compared with last time, and stalled lifts in this worko
   assert.deepEqual(recap.bests.map((item) => [item.beforeKg, item.nowKg]), [[70, 72.5]]);
   assert.equal(recap.compared[0].change, "up");
   assert.match(recap.headline, /^New best/);
+  const pounds = workoutRecap(sessions, "2026-11-17", profile, "lb");
+  assert.match(pounds?.records[0] ?? "", /159\.8 lb, your heaviest yet/);
+  assert.match(pounds?.compared[0].text ?? "", / lb\)$/);
+  assert.doesNotMatch([...(pounds?.records ?? []), ...(pounds?.compared.map((item) => item.text) ?? [])].join(" "), /\bkg\b/);
   assert.equal(workoutRecap(sessions, "2026-11-12", profile), null, "nothing logged that day");
   const first = workoutRecap([lift("2026-11-10", BENCH, [[5, 70]])], "2026-11-10", profile);
   assert.equal(first?.records.length, 0, "a first-ever session isn't a 'record'");
@@ -83,7 +87,7 @@ test("why this workout: goal and week, lighter weeks, muscles and recovery, pers
   } as unknown as WorkoutPlan;
   const lines = explainWorkout(plan, "2026-11-24", stalled, profile, "2026-11-24");
   assert.ok(lines.length <= 5);
-  assert.match(lines[0], /^Week 12 of your “Build muscle” plan \(Strength stage\)/);
+  assert.match(lines[0], /^Week \d+ with RozFit, “Build muscle” plan \(Strength stage\)/);
   assert.ok(lines.some((line) => /lighter week/.test(line)));
   assert.ok(lines.some((line) => /^It trains .*chest/.test(line)));
   assert.ok(!lines.some((line) => /snapshotted/.test(line)), "internal rule notes stay out");

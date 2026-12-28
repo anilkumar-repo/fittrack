@@ -1,5 +1,5 @@
+import { existsSync, readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
 import test from "node:test";
 import { createDemoState } from "./demo-data.ts";
 import { generateWorkout } from "./planner.ts";
@@ -123,4 +123,14 @@ test("with the streak already on screen, a finished day doesn't repeat it", () =
 
 test("the harder the workout, the more tired Rozi looks", () => {
   assert.deepEqual([1, 3, 5, 7, 10].map(effortMood), ["energy-5", "energy-4", "energy-3", "energy-2", "energy-1"]);
+});
+
+test("the pictures kept for offline use exist and are the current ones", () => {
+  const paths = [...readFileSync("public/sw.js", "utf8").matchAll(/"(\/(?:rozi|icons)\/[^"]+\.webp)"/g)].map((match) => match[1]);
+  assert.ok(paths.length > 20);
+  for (const path of paths) {
+    assert.ok(existsSync(`public${path}`), path);
+    const mood = path.match(/^\/rozi\/(?:v2\/)?([^/]+)\.webp$/)?.[1];
+    if (mood) assert.equal(path, roziPicture(mood), "an old drawing is on the offline list");
+  }
 });

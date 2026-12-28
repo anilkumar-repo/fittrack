@@ -1,5 +1,6 @@
 "use client";
 
+import { useBackClose } from "./use-back-close";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight } from "lucide-react";
@@ -46,12 +47,14 @@ export function TourGuide({ blocked }: { blocked: boolean }) {
     return () => links.forEach((link) => link.classList.remove("tour-highlight"));
   }, [current]);
 
-  if (step === null || !current || blocked || typeof document === "undefined") return null;
-
   function close() {
     try { window.localStorage.setItem(TOUR_KEY, "1"); } catch { /* the tour may show again next time */ }
     setStep(null);
   }
+  useBackClose(close, step !== null && !blocked);
+
+  if (step === null || !current || blocked || typeof document === "undefined") return null;
+
   const last = step === STEPS.length - 1;
 
   return createPortal(

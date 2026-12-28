@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
+import { reportError } from "@/lib/error-report";
 
 export default function AppError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error(error);
+    reportError(error, true);
     // After a new version goes live, an app that was already open can ask for code files of the old version that no
     // longer exist. That is not a real error: load the page fresh once (at most once a minute, so it can never loop).
     const text = error instanceof Error ? `${error.name} ${error.message}` : String(error);
