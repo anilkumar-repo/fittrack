@@ -28,7 +28,7 @@ const CONV = "11111111-2222-4333-8444-555555555555";
 function data(): OwnTrainingData {
   const demo = createDemoState();
   return {
-    profile: { ...demo.profile, id: SECRETS.userId, displayName: SECRETS.displayName, username: SECRETS.username, bio: SECRETS.bio, birthYear: 1990, timeZone: "Asia/Kolkata" },
+    profile: { ...demo.profile, id: SECRETS.userId, displayName: SECRETS.displayName, ...{ username: SECRETS.username, bio: SECRETS.bio }, birthYear: 1990, timeZone: "Asia/Kolkata" },
     sessions: demo.sessions, bodyWeightEntries: demo.bodyWeightEntries, trainerRuleSettings: undefined, trainerRuleRevision: 1,
   };
 }

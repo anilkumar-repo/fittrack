@@ -7,9 +7,9 @@ import { Avatar } from "@/components/app/avatar";
 import { useFitTrack } from "@/components/app/fit-track-provider";
 import { MessageButton } from "@/components/app/message-button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { BIO_LIMIT, normalizeUsername, relationAction, suggestUsername, usernameProblem, type Relation } from "@/lib/discover";
+import { relationAction, type Relation } from "@/lib/discover";
 import {
-  cancelFriendRequest, loadFriendRequests, loadPersonProfile, respondFriendRequest, sendFriendRequest, setPublicProfile, usernameAvailable,
+  cancelFriendRequest, loadFriendRequests, loadPersonProfile, respondFriendRequest, sendFriendRequest,
   type FriendRequests, type Person, type PersonProfile,
 } from "@/lib/discover-repository";
 
@@ -48,7 +48,7 @@ function PersonRow({ person, onChange, extra }: { person: Person; onChange: (nex
     <li className="person-row">
       <Link href={`/people/${person.id}`} className="person-link">
         <Avatar value={person.avatar} name={person.name} size={44} />
-        <span><strong>{person.name}</strong><small>{[person.username ? `@${person.username}` : "", person.mutual ? `${person.mutual} mutual ${person.mutual === 1 ? "friend" : "friends"}` : ""].filter(Boolean).join(" · ") || " "}</small></span>
+        <span><strong>{person.name}</strong><small>{person.mutual ? `${person.mutual} mutual ${person.mutual === 1 ? "friend" : "friends"}` : " "}</small></span>
       </Link>
       {extra ?? (action === "none"
         ? <span className="person-state"><Check aria-hidden="true" /> {label}</span>
@@ -92,7 +92,7 @@ export function FriendRequestsCard({ onAccepted }: { onAccepted: () => void }) {
   </>;
 }
 
-/** Someone's profile: name, picture, @username and bio; for friends (and you) streaks and this month. */
+/** Someone's profile: name and picture; for friends (and you) streaks and this month. */
 export function PersonScreen({ userId }: { userId: string }) {
   const { state, isDemo, browserClient } = useFitTrack();
   const [profile, setProfile] = useState<PersonProfile | null | undefined>(undefined);
@@ -118,12 +118,9 @@ export function PersonScreen({ userId }: { userId: string }) {
       <article className="panel person-card">
         <Avatar value={profile.avatar} name={profile.name} size={88} />
         <h2>{profile.name}</h2>
-        {profile.username && <p className="person-handle">@{profile.username}</p>}
-        {profile.bio && <p className="person-bio">{profile.bio}</p>}
         <p className="person-meta">{profile.friends} {profile.friends === 1 ? "friend" : "friends"}{!mine && profile.mutual ? ` · ${profile.mutual} mutual` : ""}</p>
         <div className="person-actions">
-          {mine ? <Link href="/settings?section=public" className="button button-subtle small">Edit profile</Link>
-            : action === "none" ? <span className="person-state"><Check aria-hidden="true" /> {label}</span>
+          {mine ? null : action === "none" ? <span className="person-state"><Check aria-hidden="true" /> {label}</span>
             : <button type="button" className={`button small ${action === "cancel" ? "button-subtle" : "button-primary"}`} disabled={busy === profile.id}
               onClick={async () => { const next = await act(profile); if (next) setProfile({ ...profile, relation: next }); }}>{action === "add" && <UserPlus aria-hidden="true" />}{label}</button>}
           {profile.relation === "friend" && <MessageButton userId={profile.id} />}
@@ -136,69 +133,5 @@ export function PersonScreen({ userId }: { userId: string }) {
         <div><strong>{profile.stats.week}/{profile.stats.weekGoal}</strong><small>this week</small></div>
       </div> : !mine && profile.relation !== "friend" && <p className="card-note person-locked">Become friends to see {profile.name.split(" ")[0]}’s streak and workouts.</p>}
     </section>
-  );
-}
-
-/** Settings: @username and bio. People can no longer be searched (2026-12-22); anyone still findable from before gets the switch to turn it off. */
-export function PublicProfileCard() {
-  const { state, getState, updateState, isDemo, browserClient, setNotice } = useFitTrack();
-  const profile = state.profile;
-  const [editing, setEditing] = useState(false);
-  const [username, setUsername] = useState(profile.username ?? "");
-  const [bio, setBio] = useState(profile.bio ?? "");
-  const [taken, setTaken] = useState(false);
-  const [busy, setBusy] = useState(false);
-
-  // Is the typed username free? (checked after a short pause)
-  useEffect(() => {
-    const name = normalizeUsername(username);
-    if (!browserClient || !editing || !name || usernameProblem(name) || name === profile.username) { const timer = window.setTimeout(() => setTaken(false), 0); return () => window.clearTimeout(timer); }
-    const timer = window.setTimeout(() => void usernameAvailable(browserClient, name).then((free) => setTaken(!free)).catch(() => undefined), 350);
-    return () => window.clearTimeout(timer);
-  }, [username, browserClient, editing, profile.username]);
-
-  if (isDemo || !browserClient) return null;
-
-  async function save(next: { username: string; bio: string; findable: boolean }) {
-    if (!browserClient || busy) return;
-    setBusy(true);
-    try {
-      const saved = await setPublicProfile(browserClient, next);
-      const current = getState();
-      updateState({ ...current, profile: { ...current.profile, ...(saved.username ? { username: saved.username } : { username: undefined }), bio: saved.bio, findable: saved.findable } });
-      setNotice("Profile saved.");
-      setEditing(false);
-    } catch (cause) { setNotice(cause instanceof Error ? cause.message : "That didn’t save."); }
-    finally { setBusy(false); }
-  }
-
-  const problem = usernameProblem(username) ?? (taken ? "That username is taken." : null);
-  return (
-    <article className="panel public-profile">
-      <div className="panel-title"><h3>Your profile</h3><Link href={`/people/${profile.id}`} className="text-button">View</Link></div>
-      {editing ? <form className="public-profile-form" onSubmit={(event) => { event.preventDefault(); if (!problem) void save({ username, bio, findable: profile.findable === true }); }}>
-        <label className="field-label">Username
-          <span className="username-input"><span aria-hidden="true">@</span><input type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={21} value={username} placeholder={suggestUsername(profile.displayName) || "yourname"} onChange={(event) => setUsername(normalizeUsername(event.target.value))} /></span>
-          {problem ? <small className="form-error">{problem}</small> : <small className="field-hint">Friends see it on your profile. Letters, numbers, dots and underscores.</small>}
-        </label>
-        <label className="field-label">Bio <small className="field-hint">{bio.trim().length}/{BIO_LIMIT}</small>
-          <textarea rows={2} maxLength={BIO_LIMIT} value={bio} placeholder="e.g. Lifting 3× a week, training for my first 5k" onChange={(event) => setBio(event.target.value)} />
-        </label>
-        <div className="account-card-actions">
-          <button className="button button-primary small" disabled={busy || Boolean(problem)}>{busy ? "Saving…" : "Save"}</button>
-          <button type="button" className="text-button" onClick={() => { setEditing(false); setUsername(profile.username ?? ""); setBio(profile.bio ?? ""); }}>Cancel</button>
-        </div>
-      </form> : <button type="button" className="public-profile-view" onClick={() => { setUsername(profile.username ?? suggestUsername(profile.displayName)); setBio(profile.bio ?? ""); setEditing(true); }}>
-        <strong>{profile.username ? `@${profile.username}` : "Choose a @username"}</strong>
-        <span>{profile.bio || "Add a short bio"}</span>
-        <small>Edit</small>
-      </button>}
-
-      {profile.findable === true && <div className="settings-toggle-row">
-        <span><strong>Let people find me</strong><small>Search is gone from the app. Turn this off to hide your name everywhere.</small></span>
-        <button type="button" role="switch" aria-checked={true} aria-label="Let people find me" className="toggle on" disabled={busy}
-          onClick={() => void save({ username: profile.username ?? "", bio: profile.bio ?? "", findable: false })}><span /></button>
-      </div>}
-    </article>
   );
 }
