@@ -4290,6 +4290,20 @@ Checked the page changes for every bottom tab, sheet open and close, and every C
   **Not checked:** on the phone; the startup "your details" form on screen.
 - Opus did all of this. No helpers were used.
 
+### 2026-12-28 — Zoom is locked again
+The owner tried phase 4's pinch zoom on a phone: double-tapping zoomed too, and they want the app locked as before. **Decision: no zoom in the app; don't add it again without asking.**
+The three parts are back as they were: the viewport limits and the installed app's blocker in `app/layout.tsx`, and `touch-action: pan-y` in five places of `globals.css`.
+- **Checked:** 580 tests, types, lint, build; in a phone-size Chrome, as a browser tab and as the installed app: pinch and double tap do nothing on five pages and in a pop-up, one finger still scrolls.
+  **Not checked:** a real phone. Safari in a browser tab lets people pinch whatever a site asks; the installed app blocks it. Not live until the next push.
+- Opus did this. No helpers were used.
+
+### 2026-12-28 — Error reports on the live site: the file address
+The owner pushed phases 1–4 (live code = commit `9975e45`). The check on the live site found that errors no page caught were never sent: Vercel serves the app's files from
+`/_next/static/immutable/chunks/`, a local build from `/_next/static/chunks/`, and `buildReport` knew only the second. It now takes both (`lib/error-report.ts`, one new test). **Not live until the next push.**
+- **Checked on the live site:** Home, Train, Workouts, Yoga, Progress, Settings and Privacy open without errors as a guest; the live server wrote one labelled test report into `app_error_reports`
+  (id 1, `chunks/rozfit-test.js`; the name and email sent with it were dropped); with only this fix swapped into the live files in a test browser, a pretend crash made one clean report. 580 tests, types, lint, build.
+- **Not checked:** the fixed version live; signed in; a real phone. Opus did all of this. No helpers were used.
+
 ### 2026-12-28 — User-test fixes, phase 4: error reports, zoom, readable labels, water, Rozi AI and health
 The owner approved the list with choice 16A. Same setup questions, trainer tools unchanged.
 - **Error reports:** when the app breaks, the phone sends one short report to `app/api/errors`: page pattern (never whose), kind of error, React's error number, up to three places in RozFit's own
@@ -4300,7 +4314,7 @@ The owner approved the list with choice 16A. Same setup questions, trainer tools
   300 different errors a day at most, rows deleted after 30 days every night (`pg_cron`). If the database can't be reached, the cleaned report goes to the server's log (`[app-error]`).
   A trial run that was undone came first: same error twice = one row with count 2, signed-out and signed-in people can't read, add or call, too-long text refused, stopped at 300, the nightly job removed a 31-day-old row and kept a 30-day-old one.
   Read the reports in the Supabase dashboard, table `app_error_reports`. Phones send nothing until the new app code is live.
-- **Zoom:** two fingers zoom everywhere (viewport limits and the installed app's blocker removed; `pan-y` became `pan-y pinch-zoom`). Double-tap zoom stays off. `useKeyboardFit` ignores a zoomed screen.
+- **Zoom (undone the same day, see above):** two fingers zoom everywhere (viewport limits and the installed app's blocker removed; `pan-y` became `pan-y pinch-zoom`). Double-tap zoom stays off. `useKeyboardFit` ignores a zoomed screen.
 - **Labels:** dark words on the BMI label and "Your phone" on Install (contrast 7 or more, was 1.8 to 2.3). 10 and 11 px text outside setup is 12 px; dates and the flag on the streak trail are drawn larger because it is scaled down.
   Buttons: measured on 22 pages, in a workout, its menu, the swap list and the questions after it. Nearly all already answer to about 44 px, − and + included; only "Skip and save" (38 px) was made taller.
 - **Water:** 1.8 to 3 L by weight, 3.5 L at most with a workout and an active day (`waterTargetMl`, which now takes the daily-activity answer). The hourly reminder uses the same number as the card; it ignored

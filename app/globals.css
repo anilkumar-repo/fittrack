@@ -885,7 +885,7 @@ a.profile-mini { color: inherit; }
 
 /* Line charts on the progress page. */
 .line-chart { max-width: 520px; margin: 8px 0 14px; }
-.line-chart svg { display: block; width: 100%; height: auto; touch-action: pan-y pinch-zoom; }
+.line-chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
 .line-chart-readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-bottom: 2px; }
 .line-chart-readout .line-chart-range { margin-left: auto; }
 .line-chart-readout strong { color: var(--ink); font: 800 18px var(--font-app); font-variant-numeric: tabular-nums; }
@@ -1380,7 +1380,7 @@ img.muscle-picture { display: block; width: auto; max-width: 100%; height: 100%;
 /* ---------- Exercise guide: turnable anatomy figure ---------- */
 .guide-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 16px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--tint-blue, var(--surface-2)); }
 .turn { display: grid; justify-items: center; gap: 8px; }
-.turn-stage { display: block; width: 100%; max-width: 220px; height: 340px; padding: 0; border: 0; background: transparent; cursor: grab; perspective: 900px; touch-action: pan-y pinch-zoom; -webkit-tap-highlight-color: transparent; }
+.turn-stage { display: block; width: 100%; max-width: 220px; height: 340px; padding: 0; border: 0; background: transparent; cursor: grab; perspective: 900px; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
 .turn-stage:active { cursor: grabbing; }
 .turn-body { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
 .turn-body.dragging { transition: none; }
@@ -2450,7 +2450,7 @@ html.scroll-locked body { position: fixed; left: 0; right: 0; width: 100%; }
   .modal, .exercise-modal, .history-detail-modal, .avatar-sheet, .install-hint {
     width: 100% !important; max-width: none !important; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain;
     border-radius: 30px 30px 0 0 !important; padding-bottom: calc(20px + env(safe-area-inset-bottom)) !important;
-    animation: lg-sheet-up var(--dur-slow) cubic-bezier(.2, .9, .3, 1) both; touch-action: pan-y pinch-zoom;
+    animation: lg-sheet-up var(--dur-slow) cubic-bezier(.2, .9, .3, 1) both; touch-action: pan-y;
   }
   .avatar-sheet-backdrop { align-items: flex-end !important; padding: 0 !important; }
   .sheet-grip { position: sticky; top: -12px; z-index: 3; display: block; width: 100%; height: 22px; margin: -14px 0 -6px; cursor: grab; }
@@ -2869,7 +2869,7 @@ html:not(.scroll-locked), html:not(.scroll-locked) body { overflow-x: clip; }
 .picker-sheet .library-chips { min-height: var(--tap); }
 /* The picker's list is the part that scrolls. The shared rounded-list style clips overflow (overflow: clip) and is
    more specific than .picker-list, so the list could never scroll — this wins over it. */
-.library-list.grouped.picker-list { min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y pinch-zoom; }
+.library-list.grouped.picker-list { min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
 @media (max-width: 700px) { html.scrolled .library-list.grouped.picker-list .letter-head { top: 0; } }
 .picker-empty { margin: 4px 4px 0; color: var(--muted); font-size: var(--text-base); }
 :root[data-theme="dark"] .exercise-visual { background: var(--surface-2) !important; border-color: var(--line) !important; }
@@ -3936,7 +3936,7 @@ a.round-avatar { display: inline-grid; place-items: center; min-width: var(--tap
 /* Tab bars slide like the dock (DockScrub): press lifts the lens, dragging moves it with the finger, letting go
    picks the tab under it. pan-y keeps the page scrolling up and down; the sideways swipe belongs to the bar. */
 /* Only rows that fit (data-fits, set by GlassGlider): a wider row, like the Recovery muscles, must keep scrolling sideways. */
-.segmented[data-fits="yes"], .library-chips[data-fits="yes"] { touch-action: pan-y pinch-zoom; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.segmented[data-fits="yes"], .library-chips[data-fits="yes"] { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .segmented > .glider, .library-chips > .glider { transition-property: translate, width, height, opacity, scale, box-shadow; }
 .scrub-pressing > .glider { scale: 1.04 1.06; }
 .scrub-dragging > .glider { scale: 1.1 1.12; transition: width var(--dur-med) ease, height var(--dur-med) ease, opacity var(--dur-med) ease, scale var(--dur-med) ease, box-shadow var(--dur-med) ease; }

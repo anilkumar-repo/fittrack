@@ -15,7 +15,7 @@ export function useKeyboardFit(onFit: () => void) {
     const root = document.documentElement;
     let height = 0;
     const fit = () => {
-      // Zoomed in with two fingers: the visible part shrinks too, but no keyboard opened.
+      // Some browsers let people zoom anyway: the visible part shrinks too, but no keyboard opened.
       if (view.scale > 1.01) return;
       // Small phones use CSS zoom (globals.css), and screen pixels must be turned into the page's own.
       const zoom = Number(getComputedStyle(root).getPropertyValue("zoom")) || 1;
