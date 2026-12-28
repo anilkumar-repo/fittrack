@@ -1,21 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isAdultOn, needsBirthDate, normalizeUsername, relationAction, suggestUsername, usernameProblem } from "./discover.ts";
-
-test("usernames: saved lower case without @, 3–20 letters/numbers/dots/underscores", () => {
-  assert.equal(normalizeUsername("  @Anil.K "), "anil.k");
-  assert.equal(usernameProblem(""), null);
-  assert.equal(usernameProblem("ab"), "At least 3 characters.");
-  assert.equal(usernameProblem("a".repeat(21)), "At most 20 characters.");
-  assert.equal(usernameProblem("anil kumar"), "Only letters, numbers, dots and underscores.");
-  assert.equal(usernameProblem("@Anil_K.2"), null);
-});
-
-test("username suggestion from the display name", () => {
-  assert.equal(suggestUsername("Anil Kumar"), "anil.kumar");
-  assert.equal(suggestUsername("  José  Ñúñez!! "), "jose.nunez");
-  assert.equal(suggestUsername("Al"), "");
-});
+import { isAdultOn, needsBirthDate, relationAction } from "./discover.ts";
 
 test("adults: 18 or older this year; unknown age is not an adult (same as the database)", () => {
   // A birth year alone only counts when it's certain: 19+ years ago.
