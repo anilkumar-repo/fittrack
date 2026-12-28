@@ -17,6 +17,13 @@ test("a report never carries text from the error, the address or the phone's ful
   assert.doesNotMatch(JSON.stringify(report), /anil|mail|82|knee|pregnan|SECRET|secret|Pixel|https?:/i);
 });
 
+test("the place in the code is found in a local build and on the live site", () => {
+  for (const folder of ["chunks", "immutable/chunks"]) {
+    const report = buildReport(broken("x", `TypeError: x\n    at x (https://rozfit.test/_next/static/${folder}/0ab.js:1:2)`), "/", ANDROID);
+    assert.deepEqual(report?.code, ["chunks/0ab.js:1:2"], folder);
+  }
+});
+
 test("the server keeps only listed values, whatever is sent", () => {
   const clean = cleanReport({ page: "/people/anil", error: "Anil", react: "418", code: ["anil", "chunks/a.js:1:2", "chunks/../anil.js:1:2", 5], version: "x", system: "Anil's phone", browser: "Chrome 143", user: "anil", note: "hi" });
   assert.deepEqual(clean, { page: "other", error: "other", react: 0, code: ["chunks/a.js:1:2"], version: "other", system: "other", browser: "Chrome 143" });

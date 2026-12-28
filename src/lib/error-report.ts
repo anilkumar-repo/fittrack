@@ -50,7 +50,8 @@ const NOISE = /abort|failed to fetch|load failed|networkerror|network (request|c
 export function buildReport(error: unknown, path: string, agent: string): ErrorReport | null {
   const { name = "", message = "", stack = "" } = (error && typeof error === "object" ? error : {}) as Partial<Record<"name" | "message" | "stack", unknown>>;
   if (NOISE.test(`${name} ${message}`)) return null;
-  const code = [...String(stack).matchAll(/\/_next\/static\/(chunks\/[\w.~-]+\.js)(?:\?[^\s:)]*)?:(\d+):(\d+)/g)].map(([, file, line, column]) => `${file}:${line}:${column}`);
+  // Vercel serves the files from /_next/static/immutable/chunks, a local build from /_next/static/chunks.
+  const code = [...String(stack).matchAll(/\/_next\/static\/(?:immutable\/)?(chunks\/[\w.~-]+\.js)(?:\?[^\s:)]*)?:(\d+):(\d+)/g)].map(([, file, line, column]) => `${file}:${line}:${column}`);
   return cleanReport({ page: pageOf(path), error: name, react: Number(String(message).match(/^Minified React error #(\d{1,4});/)?.[1] ?? 0), code, version: APP_VERSION, ...deviceOf(agent) });
 }
 
