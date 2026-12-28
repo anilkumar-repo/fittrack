@@ -23,8 +23,9 @@ import { BuddyHomeCard } from "@/components/app/buddy-home-card";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
-
-const DAY_INITIALS = ["S", "M", "T", "W", "T", "F", "S"];
+import { BarbellIcon } from "@/components/ui/dock-icons";
+import { LotusIcon } from "@/components/ui/lotus-icon";
+import { weekDay } from "@/lib/week-day";
 
 function greetingFor(hour: number): string {
   return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
@@ -142,16 +143,16 @@ export function OverviewScreen() {
         </div>
         <div className="week-strip">
           {week.map((date) => {
-            const session = sessionForDate(state, date);
-            const scheduled = state.profile.trainingDays.includes(weekdayOf(date));
-            const done = session?.status === "completed" || yogaDays.includes(date);
-            const mark = done ? "done" : scheduled ? (date < currentDate ? "missed" : "planned") : "rest";
-            const description = done ? "completed" : scheduled ? (date < currentDate ? "no session recorded" : "training day") : "rest day";
+            const day = weekDay(state.profile, sessionForDate(state, date)?.status, yogaDays.includes(date), date, currentDate);
             return (
-              <button key={date} type="button" className={`day-pill ${mark} ${date === currentDate ? "today" : ""}`} onClick={() => openDay(date)} aria-label={`${dateLabel(date)}, ${description}`} aria-current={date === currentDate ? "date" : undefined}>
-                <small>{DAY_INITIALS[weekdayOf(date)]}</small>
+              <button key={date} type="button" className={`day-pill ${day.mark} ${date === currentDate ? "today" : ""}`} onClick={() => openDay(date)} aria-label={`${dateLabel(date)}, ${day.description}`} aria-current={date === currentDate ? "date" : undefined}>
+                <small>{dateLabel(date, { weekday: "short" })}</small>
                 <strong>{Number(date.slice(-2))}</strong>
-                <span className="day-mark">{done && <Check aria-hidden="true" />}</span>
+                <span className="day-mark">
+                  {day.activity === "workout" && <BarbellIcon aria-hidden="true" />}
+                  {day.activity === "yoga" && <LotusIcon aria-hidden="true" />}
+                  {day.count > 1 && <b>{day.count}</b>}
+                </span>
               </button>
             );
           })}
