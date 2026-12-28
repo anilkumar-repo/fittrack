@@ -4290,19 +4290,27 @@ Checked the page changes for every bottom tab, sheet open and close, and every C
   **Not checked:** on the phone; the startup "your details" form on screen.
 - Opus did all of this. No helpers were used.
 
+### 2026-12-28 — "Username and bio" removed, the old people search closed
+The owner asked if the page was still needed; it was a leftover from "Find friends" (removed 2026-12-22). "Yes, remove it all." Opus did all of it.
+- **App:** Settings has no "Username and bio" page (an old link opens the Settings list). The @username and bio no longer show on profiles and in friend requests, and your own profile has no "Edit profile" button. The code behind them is gone. A trainer's "About you" is separate and stays.
+- **Database:** `20261228190000_close_people_search.sql`, **applied 2026-12-28** (recorded as `20261228111109`). Before it, any signed-in account could still call the search, 9 of 11 accounts were findable, and new adults started findable. Now nobody is or can become findable, and `search_people`, `suggested_people`, `username_available` and `set_public_profile` can't be called by anon or signed-in accounts.
+- **Unchanged:** friend codes and links, requests between people with a shared friend, friends' profiles, chats. Saved usernames (2) and bios (1) stay in the table; `person_profile` still returns them to friends, but the app doesn't show them.
+- **Checked:** a trial run first, rolled back (9 → 0 findable, nothing else in the profiles changed, can't be turned back on by a direct edit, search denied, friend code / request / accept / friend profile work); the live access afterwards; 578 tests (2 username tests removed), types, lint, build; five signed-in screens at phone size with a pretend account.
+- **Not live until the next push:** until then the old page still shows, and saving on it fails. **Not checked:** a real phone, a real signed-in account.
+
 ### 2026-12-28 — Zoom is locked again
 The owner tried phase 4's pinch zoom on a phone: double-tapping zoomed too, and they want the app locked as before. **Decision: no zoom in the app; don't add it again without asking.**
 The three parts are back as they were: the viewport limits and the installed app's blocker in `app/layout.tsx`, and `touch-action: pan-y` in five places of `globals.css`.
 - **Checked:** 580 tests, types, lint, build; in a phone-size Chrome, as a browser tab and as the installed app: pinch and double tap do nothing on five pages and in a pop-up, one finger still scrolls.
-  **Not checked:** a real phone. Safari in a browser tab lets people pinch whatever a site asks; the installed app blocks it. Not live until the next push.
+  **Not checked:** a real phone. Safari in a browser tab lets people pinch whatever a site asks; the installed app blocks it. **Live since 2026-12-28 (commit `3631b02`)**, checked on the live site on five pages.
 - Opus did this. No helpers were used.
 
 ### 2026-12-28 — Error reports on the live site: the file address
 The owner pushed phases 1–4 (live code = commit `9975e45`). The check on the live site found that errors no page caught were never sent: Vercel serves the app's files from
-`/_next/static/immutable/chunks/`, a local build from `/_next/static/chunks/`, and `buildReport` knew only the second. It now takes both (`lib/error-report.ts`, one new test). **Not live until the next push.**
+`/_next/static/immutable/chunks/`, a local build from `/_next/static/chunks/`, and `buildReport` knew only the second. It now takes both (`lib/error-report.ts`, one new test). **Live since 2026-12-28 (commit `3631b02`):** a pretend crash in the live app arrived in the table as row 2, with no private text. Rows 1 and 2 are tests.
 - **Checked on the live site:** Home, Train, Workouts, Yoga, Progress, Settings and Privacy open without errors as a guest; the live server wrote one labelled test report into `app_error_reports`
   (id 1, `chunks/rozfit-test.js`; the name and email sent with it were dropped); with only this fix swapped into the live files in a test browser, a pretend crash made one clean report. 580 tests, types, lint, build.
-- **Not checked:** the fixed version live; signed in; a real phone. Opus did all of this. No helpers were used.
+- **Not checked:** signed in; a real phone. Opus did all of this. No helpers were used.
 
 ### 2026-12-28 — User-test fixes, phase 4: error reports, zoom, readable labels, water, Rozi AI and health
 The owner approved the list with choice 16A. Same setup questions, trainer tools unchanged.
@@ -4325,7 +4333,7 @@ The owner approved the list with choice 16A. Same setup questions, trainer tools
 - **Legal:** the privacy text covers error reports and the above. What to enter in Google Play's form: [PLAY_DATA_SAFETY.md](PLAY_DATA_SAFETY.md). Still hidden until the owner's name, country and email are in.
 - **Checked:** types, 579 tests (8 new), lint, build; in a phone-size Chrome, dark and light: four kinds of crash with private text planted in them, the whole-app crash page, pinch on pages, chat and a sheet,
   every main page at 390 and 360 px, the BMI and Install labels, water for 130 kg and 60 kg, Rozi with a pretend signed-in account (database and AI answered by the test).
-  **Not checked:** a report from the live app into the table, the hourly reminder live, a real phone, the real Rozi AI.
+  **Not checked:** the hourly reminder live, a real phone, the real Rozi AI.
 - Opus did all of this; a small reader fetched Google's help page.
 
 ### 2026-12-28 — User-test fixes, phase 3: gentle plan, under 18, bodyweight moves, Rozi's basic answers

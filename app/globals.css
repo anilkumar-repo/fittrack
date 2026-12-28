@@ -3399,8 +3399,6 @@ img[data-motion="breathe"] { --rozi-motion: rozi-breathe 4.6s ease-in-out infini
 .person-back svg { width: var(--icon-md); height: var(--icon-md); --icon-line: var(--icon-line-md); }
 .person-card { display: grid; justify-items: center; gap: 6px; text-align: center; }
 .person-card h2 { margin: 6px 0 0; }
-.person-handle { margin: 0; color: var(--accent-ink, var(--accent)); font-weight: 800; }
-.person-bio { margin: 2px 0; max-width: 420px; overflow-wrap: anywhere; }
 .person-meta { margin: 0 0 6px; color: var(--muted); font-size: var(--text-md); }
 .person-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .person-stats > div { display: grid; justify-items: center; gap: 2px; padding: 14px 8px; border-radius: var(--radius-lg); background: var(--glass-fill, var(--surface)); box-shadow: var(--glass-shadow); text-align: center; }
@@ -3408,15 +3406,6 @@ img[data-motion="breathe"] { --rozi-motion: rozi-breathe 4.6s ease-in-out infini
 .person-stats strong svg { width: var(--icon-md); height: var(--icon-md); --icon-line: var(--icon-line-md); color: var(--accent); }
 .person-stats small { color: var(--muted); font-size: var(--text-sm); }
 .person-locked { text-align: center; }
-.public-profile { display: grid; gap: 12px; }
-.public-profile .panel-title { margin-bottom: 0; }
-.public-profile-view { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-md); color: var(--ink); background: var(--surface-solid); font: inherit; text-align: left; cursor: pointer; }
-.public-profile-view span { color: var(--ink-2); font-size: var(--text-base); overflow-wrap: anywhere; }
-.public-profile-view small { color: var(--accent-ink, var(--accent)); font-weight: 800; }
-.public-profile-form { display: grid; gap: 10px; }
-.username-input { display: flex; align-items: center; gap: 2px; padding-left: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-solid); }
-.username-input span { color: var(--muted); font-weight: 800; }
-.username-input input { flex: 1; min-width: 0; border: 0 !important; background: transparent !important; box-shadow: none !important; }
 .profile-checklist { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--surface-2); }
 .profile-checklist-head { display: flex; justify-content: space-between; }
 .profile-checklist-head span { color: var(--muted); font-weight: 800; }

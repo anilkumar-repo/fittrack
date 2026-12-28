@@ -10,13 +10,12 @@ function fail(error: { code?: string; message: string }): never {
 }
 
 const RELATIONS = new Set(["self", "friend", "requested", "incoming", "none"]);
-export interface Person { id: string; name: string; avatar?: string; username?: string; relation: Relation; mutual: number; requestId?: string }
+export interface Person { id: string; name: string; avatar?: string; relation: Relation; mutual: number; requestId?: string }
 
 export function toPerson(row: Row): Person {
   return {
     id: String(row.id), name: String(row.name ?? "Someone"), relation: (RELATIONS.has(String(row.relation)) ? row.relation : "none") as Relation, mutual: Number(row.mutual ?? 0),
     ...(typeof row.avatar === "string" && row.avatar ? { avatar: row.avatar } : {}),
-    ...(typeof row.username === "string" && row.username ? { username: row.username } : {}),
     ...(typeof row.request_id === "string" ? { requestId: row.request_id } : {}),
   };
 }
@@ -26,16 +25,6 @@ async function call<T>(client: SupabaseClient, name: string, args: Record<string
   if (error) fail(error);
   return data as T;
 }
-
-export interface PublicProfile { username: string | null; bio: string; findable: boolean; adult: boolean }
-
-/** Saves your @username, bio and "Let people find me" (the database turns findable off for under-18s). */
-export async function setPublicProfile(client: SupabaseClient, input: { username: string; bio: string; findable: boolean }): Promise<PublicProfile> {
-  const row = await call<Row>(client, "set_public_profile", { p_username: input.username, p_bio: input.bio, p_findable: input.findable });
-  return { username: typeof row.username === "string" ? row.username : null, bio: String(row.bio ?? ""), findable: row.findable === true, adult: row.adult === true };
-}
-
-export const usernameAvailable = (client: SupabaseClient, username: string) => call<boolean>(client, "username_available", { p_username: username });
 
 export async function sendFriendRequest(client: SupabaseClient, userId: string): Promise<"requested" | "friends" | "already-friends"> {
   const result = await call<string>(client, "send_friend_request", { p_user: userId });
@@ -55,7 +44,6 @@ export async function loadFriendRequests(client: SupabaseClient): Promise<Friend
 }
 
 export interface PersonProfile extends Person {
-  bio: string;
   friends: number;
   /** Only for friends (and you). */
   stats?: { streak: number; best: number; week: number; weekGoal: number; month: number };
@@ -67,7 +55,7 @@ export async function loadPersonProfile(client: SupabaseClient, userId: string):
   if (!row) return null;
   const stats = row.stats as Row | null | undefined;
   return {
-    ...toPerson(row), bio: String(row.bio ?? ""), friends: Number(row.friends ?? 0),
+    ...toPerson(row), friends: Number(row.friends ?? 0),
     ...(stats ? { stats: { streak: Number(stats.streak ?? 0), best: Number(stats.best ?? 0), week: Number(stats.week ?? 0), weekGoal: Number(stats.week_goal ?? 3), month: Number(stats.month ?? 0) } } : {}),
   };
 }

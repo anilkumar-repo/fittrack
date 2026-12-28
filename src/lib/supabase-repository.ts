@@ -118,9 +118,6 @@ function mapProfile(row: DbRow, id: string, trainerRole: boolean, deadliftEnable
     ...(typeof row.light_week_start === "string" && row.light_week_start ? { lightWeekStart: row.light_week_start } : {}),
     // R14 coach review: read defensively (unknown or out-of-range parts are dropped).
     ...(row.plan_adjustments && typeof row.plan_adjustments === "object" && Object.keys(row.plan_adjustments as object).length ? { planAdjustments: parsePlanAdjustments(row.plan_adjustments) } : {}),
-    ...(typeof row.username === "string" && row.username ? { username: row.username } : {}),
-    ...(typeof row.bio === "string" && row.bio ? { bio: row.bio } : {}),
-    ...(typeof row.findable === "boolean" ? { findable: row.findable } : {}),
   };
 }
 

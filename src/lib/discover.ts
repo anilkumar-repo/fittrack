@@ -1,30 +1,5 @@
-// ---------- Discover + profiles (Phase 7 step C) ----------
-
-export const BIO_LIMIT = 160;
-
 /** How two people relate, as the database reports it. */
 export type Relation = "self" | "friend" | "requested" | "incoming" | "none";
-
-/** A username as it's saved: lower case, no "@" or spaces. */
-export function normalizeUsername(value: string): string {
-  return value.trim().replace(/^@+/, "").toLowerCase();
-}
-
-/** Why a username can't be used (null when it's fine). 3–20 letters, numbers, dots or underscores. */
-export function usernameProblem(value: string): string | null {
-  const name = normalizeUsername(value);
-  if (!name) return null; // no username is allowed
-  if (name.length < 3) return "At least 3 characters.";
-  if (name.length > 20) return "At most 20 characters.";
-  if (!/^[a-z0-9_.]+$/.test(name)) return "Only letters, numbers, dots and underscores.";
-  return null;
-}
-
-/** A starting suggestion from the display name: "Anil Kumar" → "anil.kumar". */
-export function suggestUsername(displayName: string): string {
-  const base = displayName.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.+|\.+$/g, "").slice(0, 20);
-  return base.length >= 3 ? base : "";
-}
 
 /** A valid YYYY-MM-DD date of birth, or null. */
 export function validBirthDate(value: string | undefined | null): string | null {
