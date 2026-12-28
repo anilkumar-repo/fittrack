@@ -4289,6 +4289,22 @@ Checked the page changes for every bottom tab, sheet open and close, and every C
   **Not checked:** on the phone; the startup "your details" form on screen.
 - Opus did all of this. No helpers were used.
 
+### 2026-12-28 — Home's "This week": activity badges (design A)
+The owner sent a reference picture and picked sample A of two. Opus did it. No database change.
+- **Pills:** Mon/Tue names, the date, and a 30 px badge. Workout = dumbbell, yoga = lotus. Done = solid green; a small "2" when a workout and yoga
+  were both done. Planned = dashed coral. Missed = dashed grey. Rest = a dot. Today is a solid coral pill (the green outline is gone).
+- **New:** planned yoga days show for "both" and yoga-only people. A past yoga day with nothing recorded shows as missed here; the streak and the
+  missed-workout reminder still ignore it, as before.
+- **Code:** the rules for a day are in `src/lib/week-day.ts` (3 tests); `overview-screen.tsx` draws it. Tapping a day and "N of M done" are unchanged.
+- **Checked:** types, 539 tests, lint, build; 390 and 320 px wide, dark and light, as a guest with a made-up week. Not checked: a real phone, signed in.
+
+### 2026-12-28 — The × no longer sits on the first card of a sheet
+Reported by the owner with three screenshots (Last 4 weeks, Workout history, Missed workouts). Opus did it. No database change.
+- **Cause:** the shared sheet's × was placed to sit inside a yoga pose picture; sheets with a title have no picture, so it hung over the first card.
+- **Fix (`app/globals.css`):** on every `.yoga-sheet` without a picture, the × lines up with the title and keeps clear of what is below. Long titles stop before it.
+  The yoga pose sheet keeps its × on the picture.
+- **Checked:** types, 536 tests, lint, build; the five Progress sheets at 390 and 360 px wide as a guest. Not checked: a real phone.
+
 ### 2026-12-27 — Workout screen: the small rest timer and the overlap
 Reported by the owner with a screen recording and a screenshot (iPhone, Push B). Opus did all of it. No database change.
 - **Timer slid in from the left** after "Make it small": it was centred with `translateX(-50%)`, and iPhone drew it half its width too far left during the
