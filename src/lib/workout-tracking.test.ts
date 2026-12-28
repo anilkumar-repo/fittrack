@@ -154,16 +154,17 @@ test("an incomplete workout saves as in progress and keeps completed-set details
   assert.equal(retrieved[0].exerciseLogs[0].substitutionName, "Cable row");
 });
 
-test("validates set completion, completed-session review, and bounds", () => {
+test("validates set completion and bounds; a finished workout may have no review (Skip and save)", () => {
   const invalid = completedSession();
-  invalid.review = undefined;
   invalid.exerciseLogs[0].sets[0] = { ...invalid.exerciseLogs[0].sets[0], actualReps: 0 };
   const errors = validateWorkoutSession(invalid);
   assert.ok(errors.some((error) => error.includes("reps must be")));
-  assert.ok(errors.some((error) => error.includes("post-workout review")));
 
   const valid = completedSession();
   assert.deepEqual(validateWorkoutSession(valid), []);
+  assert.deepEqual(validateWorkoutSession({ ...valid, review: undefined }), []);
+  assert.equal(normalizeWorkoutSession({ ...valid, review: undefined })?.review, undefined, "no answers are made up");
+  assert.equal(normalizeWorkoutSession({ ...valid, review: null } as unknown as WorkoutSession)?.review, undefined, "nor when the account sends null");
 });
 
 test("a review counts as answered only when all three ratings were given", () => {

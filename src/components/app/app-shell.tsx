@@ -11,6 +11,7 @@ import { DockScrub } from "./dock-scrub";
 import { ProfileGate } from "./profile-gate";
 import { Avatar } from "./avatar";
 import { unexplainedMissedDays } from "@/lib/missed-days";
+import { clearSetupDraft } from "@/lib/setup-draft";
 import { AlertCircle, ArrowLeft, Check, ChevronUp, CloudOff, House, Menu, MessageCircle, UserRound, Users, X, type LucideIcon } from "lucide-react";
 import { noticeDuration, noticeIsProblem } from "@/lib/notice";
 import { usePathname, useRouter } from "next/navigation";
@@ -222,17 +223,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // After setup: "First workout: Today" opens Train once, and "Allow notifications" is finished once signed in.
   useEffect(() => {
     if (!ready || !state.onboarded) return;
+    clearSetupDraft();
     try {
       if (window.localStorage.getItem(START_TODAY_KEY) === "1") {
         window.localStorage.removeItem(START_TODAY_KEY);
-        router.push(state.profile.trainingDays.includes(weekdayOf(currentDate)) ? "/today" : "/today?extra=1");
+        router.push(state.profile.trainingStyle === "yoga" ? "/yoga" : state.profile.trainingDays.includes(weekdayOf(currentDate)) ? "/today" : "/today?extra=1");
       }
       if (!isDemo && browserClient && window.localStorage.getItem(WANT_PUSH_KEY) === "1" && "Notification" in window && Notification.permission === "granted") {
         window.localStorage.removeItem(WANT_PUSH_KEY);
         void enablePush(browserClient, state.profile.timeZone).then(() => setNotice("Reminders are on. Rozi will check in.")).catch(() => undefined);
       }
     } catch { /* storage blocked: nothing to do */ }
-  }, [ready, state.onboarded, isDemo, browserClient, currentDate, state.profile.trainingDays, state.profile.timeZone, router, setNotice]);
+  }, [ready, state.onboarded, isDemo, browserClient, currentDate, state.profile.trainingDays, state.profile.trainingStyle, state.profile.timeZone, router, setNotice]);
 
   // Signed in on a phone that already allows notifications: make sure they're about this account
   // (another account may have signed in here before and still own this phone's reminders).

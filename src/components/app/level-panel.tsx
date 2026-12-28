@@ -1,7 +1,8 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { levelProgress, levelTitle, programWeek } from "@/lib/levels";
+import { levelProgress, levelTitle } from "@/lib/levels";
+import { weeksWithRozfit } from "@/lib/program";
 import { useFitTrack } from "./fit-track-provider";
 import { LevelSteps } from "./level-change";
 
@@ -16,10 +17,10 @@ const LEVEL_EFFECT = {
 export function LevelPanel() {
   const { state, recordedSessions, currentDate } = useFitTrack();
   const progress = levelProgress(state.profile, recordedSessions, currentDate);
-  const week = programWeek(state.profile, currentDate);
+  const week = weeksWithRozfit(state.profile.trainingStartDate, currentDate);
   return (
     <article className="panel level-panel" id="level">
-      <div className="panel-title"><h3>Your level</h3><span className="panel-count">Program week {week} of 52</span></div>
+      <div className="panel-title"><h3>Your level</h3><span className="panel-count">Week {week} with RozFit</span></div>
       <LevelSteps level={progress.level} />
       <p className="level-effect"><strong>{levelTitle(progress.level)}:</strong> {LEVEL_EFFECT[progress.level]}</p>
       {progress.next ? <>
@@ -31,7 +32,7 @@ export function LevelPanel() {
           <strong>{item.needed === 1 ? (item.met ? "Yes" : "Not yet") : `${item.done} / ${item.needed}`}</strong>
         </li>)}</ul>
         <small className="level-note">You move up by yourself when all four are done. Six weeks without a workout moves you down one level so the comeback is gentle.</small>
-      </> : <p className="level-next">You’re at the top level. RozFit keeps your plan moving through the 52-week program.</p>}
+      </> : <p className="level-next">You’re at the top level. RozFit keeps your plan moving through its stages.</p>}
     </article>
   );
 }

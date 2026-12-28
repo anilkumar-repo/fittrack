@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>You’re offline · RozFit</title>
+<!-- Shown by public/sw.js when a page isn't saved on the phone. It must not need any other file except care.webp. -->
+<style>
+  :root { color-scheme: light dark; --page: #f3f2ee; --ink: #17211f; --muted: #56635f; --button: #17211f; --button-ink: #fff; --line: rgba(23, 33, 31, .22); }
+  @media (prefers-color-scheme: dark) { :root { --page: #0b0f12; --ink: #f2f5f4; --muted: #a9b4b0; --button: #f2f5f4; --button-ink: #0b0f12; --line: rgba(255, 255, 255, .28); } }
+  :root[data-theme="light"] { color-scheme: light; --page: #f3f2ee; --ink: #17211f; --muted: #56635f; --button: #17211f; --button-ink: #fff; --line: rgba(23, 33, 31, .22); }
+  :root[data-theme="dark"] { color-scheme: dark; --page: #0b0f12; --ink: #f2f5f4; --muted: #a9b4b0; --button: #f2f5f4; --button-ink: #0b0f12; --line: rgba(255, 255, 255, .28); }
+  body { display: grid; min-height: 100dvh; place-items: center; margin: 0; padding: 24px; box-sizing: border-box; background: var(--page); color: var(--ink); font: 17px/1.5 system-ui, sans-serif; text-align: center; }
+  main { display: grid; gap: 12px; max-width: 340px; justify-items: center; }
+  h1 { margin: 0; font-size: 26px; line-height: 1.2; }
+  p { margin: 0 0 8px; color: var(--muted); }
+  a, button { display: grid; width: 100%; min-height: 52px; place-items: center; box-sizing: border-box; border-radius: 999px; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+  button { border: 0; background: var(--button); color: var(--button-ink); }
+  a { border: 1px solid var(--line); color: var(--ink); }
+</style>
+</head>
+<body>
+<main>
+  <img src="/rozi/care.webp" alt="" width="160" height="160">
+  <h1>You’re offline</h1>
+  <p>This page isn’t saved on your phone yet. It opens when the internet is back. Today, Workouts and your logged sets still work.</p>
+  <button type="button" id="retry">Try again</button>
+  <a href="/">Go to Today</a>
+</main>
+<script>
+  // The same rule as THEME_SCRIPT in app/layout.tsx: dark unless the person chose light, or auto on a light phone.
+  try { var t = localStorage.getItem("fittrack-theme"); document.documentElement.dataset.theme = t === null || t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light"; } catch (error) { /* follows the phone */ }
+  document.getElementById("retry").onclick = function () { location.reload(); };
+  window.addEventListener("online", function () { location.reload(); });
+</script>
+</body>
+</html>

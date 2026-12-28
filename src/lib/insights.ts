@@ -7,7 +7,9 @@
 import { shiftDate } from "./dates.ts";
 import { variationsOf } from "./exercise-variations.ts";
 import { exerciseHistory, type ExerciseDay } from "./pro-tracking.ts";
-import { goalTitle } from "./program.ts";
+import { formatWeight, kgToDisplay, type WeightUnit } from "./logging.ts";
+import { careOf } from "./care.ts";
+import { goalTitle, weeksWithRozfit } from "./program.ts";
 import { exerciseGroups, GROUP_LABELS, muscleRecovery } from "./recovery.ts";
 import { getExerciseDefinition } from "./templates.ts";
 import type { Profile, WorkoutPlan, WorkoutSession } from "./types.ts";
@@ -68,6 +70,7 @@ function plateauFor(exerciseId: string, clean: WorkoutSession[], profile: Profil
   const variation = option ? { id: option.exercise.id, name: option.exercise.name, differences: option.differences.slice(0, 2) } : null;
   const advice = variation
     ? `${name} hasn't gone up in ${weeksStalled} weeks. Try ${variation.name} for ${PLATEAU_RULES.variationWeeks} weeks${variation.differences[0] ? ` (${variation.differences[0]})` : ""}, then go back to ${name}.`
+    : careOf(profile, today).key ? `${name} hasn't gone up in ${weeksStalled} weeks, and that is fine. Keep the reps smooth and comfortable.`
     : `${name} hasn't gone up in ${weeksStalled} weeks. For ${PLATEAU_RULES.variationWeeks} weeks, change the reps (heavier for 6, or lighter for 12), then go back to your usual sets.`;
   return { exerciseId, name, bestKg: best.oneRepMax, bestOn: best.date, recentBestKg, sessionsSince: recent.length, weeksStalled, variation, advice };
 }
@@ -103,7 +106,7 @@ export interface WorkoutRecap {
 }
 
 /** What a saved workout achieved, from logged sets only. Null when nothing was logged that day. */
-export function workoutRecap(sessions: WorkoutSession[], date: string, profile: Profile): WorkoutRecap | null {
+export function workoutRecap(sessions: WorkoutSession[], date: string, profile: Profile, unit: WeightUnit = "kg"): WorkoutRecap | null {
   const real = sessions.filter((session) => !session.sampleData);
   const session = real.find((item) => item.date === date);
   if (!session || (session.status !== "completed" && session.status !== "in_progress")) return null;
@@ -125,14 +128,14 @@ export function workoutRecap(sessions: WorkoutSession[], date: string, profile: 
     const name = nameOf(log.exerciseId, real);
     const heaviestBefore = Math.max(0, ...earlier.map((day) => day.best?.loadKg ?? 0));
     if (today.best && earlier.length && today.best.loadKg > heaviestBefore) {
-      records.push(`${name}: ${today.best.loadKg} kg, your heaviest yet`);
+      records.push(`${name}: ${formatWeight(today.best.loadKg, unit)}, your heaviest yet`);
       if (heaviestBefore > 0) bests.push({ name, beforeKg: heaviestBefore, nowKg: today.best.loadKg });
     }
     const last = earlier[0];
     if (today.oneRepMax !== null && last?.oneRepMax) {
       const change = today.oneRepMax > last.oneRepMax ? "up" : today.oneRepMax < last.oneRepMax ? "down" : "same";
       const words = change === "up" ? "stronger than last time" : change === "down" ? "a little under last time (normal day to day)" : "the same as last time";
-      compared.push({ name, change, text: `${name}: ${words} (est. 1-rep max ${last.oneRepMax} → ${today.oneRepMax} kg)` });
+      compared.push({ name, change, text: `${name}: ${words} (est. 1-rep max ${kgToDisplay(last.oneRepMax, unit)} → ${formatWeight(today.oneRepMax, unit)})` });
     }
   }
   bests.sort((a, b) => b.nowKg / b.beforeKg - a.nowKg / a.beforeKg);
@@ -150,15 +153,15 @@ export function workoutRecap(sessions: WorkoutSession[], date: string, profile: 
 // ---------- "Why this workout" in plain words ----------
 
 /** Planner reasons that are about the person (check-ins, soreness, focus, trainer), not internal rule notes. */
-const PERSONAL_REASON = /^(Your check-in|Your last session|Soreness has been|Low energy|High soreness|Recent training frequency|Today’s very low|Your focus is|Your trainer)/;
+const PERSONAL_REASON = /^(Your check-in|Your last session|Soreness has been|Low energy|High soreness|Recent training frequency|Today’s very low|Your focus is|Your trainer|Gentle plan|Sets of 8|Easy sessions)/;
 
 /** Up to five short sentences on why this is `date`'s workout, from the plan's own fields and the person's logs. */
 export function explainWorkout(plan: WorkoutPlan, date: string, sessions: WorkoutSession[], profile: Profile, today: string): string[] {
   const lines: string[] = [];
-  if (plan.goal && plan.weekNumber) lines.push(`Week ${plan.weekNumber} of your “${goalTitle(plan.goal)}” plan${plan.stage ? ` (${plan.stage} stage)` : ""}: ${plan.title} is next in the rotation.`);
+  if (plan.goal && plan.weekNumber) lines.push(`Week ${weeksWithRozfit(profile.trainingStartDate, date)} with RozFit, “${goalTitle(plan.goal)}” plan${plan.stage ? ` (${plan.stage} stage)` : ""}: ${plan.title} is next in the rotation.`);
   else lines.push(`${plan.title} is next in your ${profile.sessionsPerWeek}-day rotation.`);
 
-  if (plan.sessionType === "recovery") lines.push("Today is a recovery session: your check-in or recent training asked for an easier day.");
+  if (plan.sessionType === "recovery" && !plan.careKey?.includes("easy")) lines.push("Today is a recovery session: your check-in or recent training asked for an easier day.");
   else if (plan.isReturnSession) lines.push("You've been away for 2 weeks or more, so this is a lighter comeback session.");
   if (plan.recoveryWeek) lines.push("This is a lighter week: every 4th week is easier so your body can catch up.");
   if (plan.lightWeek) lines.push("Your trainer made this week lighter.");

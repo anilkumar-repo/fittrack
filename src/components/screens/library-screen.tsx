@@ -16,7 +16,7 @@ import { useFitTrack } from "@/components/app/fit-track-provider";
 import { DEFAULT_CHECK_IN, useWorkoutDay } from "@/components/app/use-workout-day";
 import { Rozi } from "@/components/app/rozi";
 import { AlphabetIndex, firstLetter, letterAnchorId } from "@/components/app/alphabet-index";
-import { BODY_AREAS, type BodyArea, exerciseEquipmentIsAvailable, filterExerciseLibrary, getExerciseLibraryFilterOptions, rankSearchResults } from "@/lib/exercise-library";
+import { BODY_AREAS, type BodyArea, correctSearch, exerciseEquipmentIsAvailable, filterExerciseLibrary, getExerciseLibraryFilterOptions, rankSearchResults } from "@/lib/exercise-library";
 import type { RoziMood } from "@/lib/rozi";
 import { EXERCISE_LIBRARY } from "@/lib/templates";
 import type { ExerciseDefinition } from "@/lib/types";
@@ -67,7 +67,7 @@ export function LibraryScreen() {
   // A–Z order, so the side letter strip can jump straight to a letter. Searching: best matches first instead.
   const searching = librarySearch.trim().length > 0;
   // Locked deadlifts are left out of the list, so a search for them says why and what is left (2026-12-24).
-  const lockedSearch = /deadlift|\brdls?\b|romanian/i.test(librarySearch) && (!planningProfile.deadliftEnabled || planningProfile.deadliftLightOnly === true);
+  const lockedSearch = /deadlift|\brdls?\b|romanian/i.test(correctSearch(librarySearch)) && (!planningProfile.deadliftEnabled || planningProfile.deadliftLightOnly === true);
   const ranked = searching
     ? rankSearchResults(libraryResults, librarySearch)
     : [...libraryResults].sort((a, b) => a.name.localeCompare(b.name)).map((exercise) => ({ exercise, best: true }));
@@ -82,7 +82,7 @@ export function LibraryScreen() {
 
   return (
     <>
-      <section className="library">
+      <section className={`library ${searching ? "is-searching" : ""}`}>
         <GooeySearch value={librarySearch} onChange={setLibrarySearch} placeholder="Exercises, muscles, equipment" label="Search exercises, muscles, or equipment" collapsedLabel="Search exercises"
           trailing={librarySearch ? <button type="button" className="gooey-clear" onClick={() => setLibrarySearch("")} aria-label="Clear search"><X aria-hidden="true" /></button> : null} />
         <div className="area-cards" role="group" aria-label="Body area">{BODY_AREAS.map((area) => {

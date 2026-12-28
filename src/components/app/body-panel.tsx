@@ -14,7 +14,7 @@ export function BodyPanel() {
   const { state, currentDate, weightUnit } = useFitTrack();
   const stats = profileBodyStats(state.profile, state.bodyWeightEntries, currentDate);
   if (!stats) return null;
-  const plan = bodyPlan(stats);
+  const plan = bodyPlan(stats, weightUnit);
   const sorted = [...state.bodyWeightEntries].sort((a, b) => a.measuredOn.localeCompare(b.measuredOn));
   const first = sorted[0];
   const change = first && sorted.length > 1 ? Math.round((stats.weightKg - first.weightKg) * 10) / 10 : null;

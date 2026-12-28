@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { isReviewer, legalReady } from "@/lib/app-info";
+import { signInProblem } from "@/lib/sign-in-errors";
 import { useFitTrack } from "./fit-track-provider";
 
 const RESEND_SECONDS = 60;
@@ -38,8 +39,7 @@ export function SignInForm({ beforeSignIn, intro }: { beforeSignIn?: () => void;
     const { error: sendError } = await browserClient.auth.signInWithOtp({ email: address, options: { emailRedirectTo: redirectTo, shouldCreateUser: true } });
     setBusy(false);
     if (sendError) {
-      // "Error sending magic link email": the email service refused us, so nothing the person types can help.
-      setError(/error sending/i.test(sendError.message) ? "We can’t send emails right now. It’s a problem on our side, so please try again later." : sendError.message);
+      setError(signInProblem(sendError, Boolean(beforeSignIn)));
       return;
     }
     beforeSignIn?.();
@@ -60,7 +60,7 @@ export function SignInForm({ beforeSignIn, intro }: { beforeSignIn?: () => void;
     const { error: verifyError } = await browserClient.auth.verifyOtp({ email: sentTo, token, type: "email" });
     setBusy(false);
     // On success the account loads and this screen is replaced, so there is nothing more to do here.
-    if (verifyError) setError(/expired|invalid/i.test(verifyError.message) ? "That code didn’t work or has expired. Check it, or send a new one." : verifyError.message);
+    if (verifyError) setError(signInProblem(verifyError, Boolean(beforeSignIn)));
   }
 
   /** Google's app reviewers only (REVIEWER_EMAIL). */

@@ -6,7 +6,7 @@ import { LineChart } from "@/components/app/line-chart";
 import { dateLabel, shortDate } from "@/lib/dates";
 import { CHECKIN_EVERY_DAYS, REACH_LEVELS, checkinDue, mergeFlex, nextCheckin, reachChange, reachLabel, readLocalFlex, saveLocalFlex, type FlexEntry, type Reach } from "@/lib/flexibility";
 import { loadFlexibility, saveFlexibility } from "@/lib/flexibility-repository";
-import { deviceYogaFor, readPregnant } from "@/lib/yoga";
+import { deviceYogaFor } from "@/lib/yoga";
 import { useFitTrack } from "./fit-track-provider";
 
 /**
@@ -14,23 +14,22 @@ import { useFitTrack } from "./fit-track-provider";
  * small trend. Signed in, answers go to the account (owner-only); before that, they stay on this phone.
  */
 export function FlexibilityCard() {
-  const { isDemo, browserClient, currentDate, state, setNotice, figure } = useFitTrack();
+  const { isDemo, browserClient, currentDate, state, setNotice, care } = useFitTrack();
+  const pregnant = care.pregnant === true;
   const signedIn = !isDemo && Boolean(browserClient);
   const [entries, setEntries] = useState<FlexEntry[] | null>(null);
-  const [pregnant, setPregnant] = useState(false);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     const timer = window.setTimeout(() => {
-      setPregnant(figure !== "male" && readPregnant());
       const local = signedIn && !deviceYogaFor(state.profile.id) ? [] : readLocalFlex();
       if (!signedIn || !browserClient) { setEntries(local); return; }
       void loadFlexibility(browserClient).then((remote) => { if (!cancelled) setEntries(mergeFlex(local, remote)); });
     }, 0);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [signedIn, browserClient, state.profile.id, figure]);
+  }, [signedIn, browserClient, state.profile.id]);
 
   if (!entries) return null;
   const due = checkinDue(entries, currentDate) || asking;

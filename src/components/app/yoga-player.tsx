@@ -1,6 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- static pose and Rozi pictures, sized by CSS */
+import { useBackClose } from "./use-back-close";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronLeft, Pause, Play, SkipForward, X } from "lucide-react";
@@ -62,6 +63,7 @@ export function YogaPlayer({ flow, body, date, onClose }: { flow: YogaFlow; body
   const { recordYoga } = useFitTrack();
   const [closing, close] = useClosing(onClose);
   useScrollLock();
+  useBackClose(() => close(finished), !closing);
   useWakeLock();
 
   // The next pose's moving picture loads during this one (Phase 4).
@@ -190,6 +192,7 @@ export function BreathingPlayer({ pattern, onClose }: { pattern: BreathPattern; 
   const left = phase.seconds - into;
   const [closing, close] = useClosing(onClose);
   useScrollLock();
+  useBackClose(() => close(), !closing);
   useWakeLock();
 
 

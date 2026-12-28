@@ -15,13 +15,14 @@ import { GROUP_LABELS, MUSCLE_GROUPS, weeklyReport } from "@/lib/recovery";
 
 /** "Your week with Rozi": a Monday–Sunday summary from saved workouts only, with older weeks a tap away. */
 export function ReportScreen() {
-  const { state, recordedSessions, currentDate, weightUnit } = useFitTrack();
+  const { state, recordedSessions, currentDate, weightUnit, yogaDays } = useFitTrack();
+  const yogaOnly = state.profile.trainingStyle === "yoga";
   const router = useRouter();
   const params = useSearchParams();
   const thisMonday = weekDates(currentDate)[0];
   const asked = params.get("week");
   const weekStart = isIsoDate(asked) ? weekDates(asked)[0] : thisMonday;
-  const report = useMemo(() => weeklyReport(state.profile, recordedSessions, weekStart, currentDate), [state.profile, recordedSessions, weekStart, currentDate]);
+  const report = useMemo(() => weeklyReport(state.profile, recordedSessions, weekStart, currentDate, yogaDays), [state.profile, recordedSessions, weekStart, currentDate, yogaDays]);
   const maxSets = Math.max(1, ...Object.values(report.groupSets));
   const label = `${dateLabel(report.weekStart, { day: "numeric", month: "short" })} – ${dateLabel(report.weekEnd, { day: "numeric", month: "short" })}`;
   const go = (start: string) => router.push(start === thisMonday ? "/report" : `/report?week=${start}`);
@@ -39,7 +40,7 @@ export function ReportScreen() {
       </article>
 
       <div className={`report-stats ${report.minutes === null ? "three" : ""}`}>
-        <div className="panel"><Flame aria-hidden="true" /><strong><CountUp value={report.completed} /><small>/{report.planned}</small></strong><span>Workouts</span></div>
+        <div className="panel"><Flame aria-hidden="true" /><strong><CountUp value={report.completed} /><small>/{report.planned}</small></strong><span>{yogaOnly ? "Yoga days" : "Workouts"}</span></div>
         <div className="panel"><Repeat aria-hidden="true" /><strong><CountUp value={report.sets} /></strong><span>Sets</span></div>
         <div className="panel"><Dumbbell aria-hidden="true" /><strong>{report.volumeKg ? formatWeight(report.volumeKg, weightUnit) : "—"}</strong><span>Lifted</span></div>
         {report.minutes !== null && <div className="panel"><Timer aria-hidden="true" /><strong><CountUp value={report.minutes} /></strong><span>Minutes</span></div>}
@@ -73,7 +74,7 @@ export function ReportScreen() {
 
       <article className="panel report-block report-next">
         <h3>Next week</h3>
-        <p>{report.nextWeekDays} workouts planned. {report.discomfortDays ? "Go gently where it felt uncomfortable — Rozi lightens the plan after a sore check-in." : "Reps go up first, then a small weight step."}</p>
+        <p>{report.nextWeekDays} {yogaOnly ? "yoga day" : "workout"}{report.nextWeekDays === 1 ? "" : "s"} planned. {yogaOnly ? "Pick a flow that suits how you feel." : report.discomfortDays ? "Go gently where it felt uncomfortable — Rozi lightens the plan after a sore check-in." : "Reps go up first, then a small weight step."}</p>
         <Link href="/recovery" className="text-button">Check your recovery map <ChevronRight aria-hidden="true" /></Link>
       </article>
     </section>

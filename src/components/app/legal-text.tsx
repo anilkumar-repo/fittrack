@@ -18,10 +18,12 @@ export function PrivacyText() {
       <h2>What RozFit keeps</h2>
       <ul>
         <li><strong>Without an account:</strong> your answers, plan and workouts stay on your device.</li>
-        <li><strong>With an account:</strong> your email, name, date of birth, height, weight, goals, plan, workouts, check-ins (including soreness and pain), water, yoga, routines, and anything you send to friends, with photos you add.</li>
+        <li><strong>With an account:</strong> your email, name, date of birth, sex and your “why” if you gave them, height, weight, goals, plan, workouts, check-ins (including soreness and pain), water, yoga, routines, and anything you send to friends, with photos you add.</li>
         <li><strong>Reminders:</strong> if you turn them on, an address for this device so messages can reach it.</li>
+        <li><strong>If the app breaks:</strong> a short error report, with or without an account. It has the page, the kind of error, where in RozFit’s code it happened, the app version, your phone and browser type, and the time. It never has your name, email, weight, workouts, notes, chats or health answers.</li>
       </ul>
       <p>Some of this is about your health. It is used to build and adjust your plan and to show your progress. RozFit has no adverts and does not sell your data.</p>
+      <p>If you tell RozFit that you are pregnant or have a health condition, that answer stays on your phone. It is not sent to us, your trainer or Rozi AI, and a new phone won’t remember it. Your saved workouts can show that a plan was easier, but not why. While such an answer or the gentle plan is on, Rozi answers questions about training on your phone, not with Rozi AI.</p>
       <h2>Who can see it</h2>
       <ul>
         <li><strong>You.</strong> Your date of birth is not shown to other users.</li>
@@ -39,6 +41,7 @@ export function PrivacyText() {
       </ul>
       <h2>How long, and your choices</h2>
       <ul>
+        <li>Error reports are deleted after 30 days. They are not linked to you, so they can’t be looked up or removed for one person.</li>
         <li>Saved chats with Rozi AI are removed after 180 days. You can delete them sooner.</li>
         <li>Download your data or delete your history in Settings, Your data.</li>
         <li>Delete your account in Settings, Account, or at <a href="/delete-account">the delete-account page</a>. Your data and pictures are deleted with it.</li>

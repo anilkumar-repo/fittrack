@@ -1,4 +1,6 @@
+import { weekdayOf } from "./dates.ts";
 import { isLifting, trackingOf } from "./tracking.ts";
+import { doneDates, trainingDaysOn } from "./training-days.ts";
 import type { BodyWeightEntry, ExerciseLog, Profile, WorkoutSession } from "./types.ts";
 
 export type RecordedSessionStatus = "completed" | "partial" | "skipped" | "planned" | "in_progress";
@@ -109,22 +111,24 @@ export function buildProgressTimeline(
   sessions: WorkoutSession[],
   endDate: string,
   days = 28,
+  yogaDates: string[] = [],
 ): ProgressTimelineDay[] {
   const range = createProgressDateRange(endDate, days);
   if (!range) return [];
   const byDate = new Map(sessions.map((session) => [session.date, session]));
-  const trainingDays = new Set(profile.trainingDays);
+  const done = doneDates(profile, sessions, yogaDates);
   const programStart = isIsoDate(profile.trainingStartDate) ? profile.trainingStartDate : range.startDate;
   const timeline: ProgressTimelineDay[] = [];
   for (let offset = 0; offset < days; offset += 1) {
     const date = shiftIsoDate(range.startDate, offset);
-    const isScheduledTrainingDay = trainingDays.has(new Date(`${date}T12:00:00Z`).getUTCDay());
+    const isScheduledTrainingDay = trainingDaysOn(profile, date).includes(weekdayOf(date));
     const session = byDate.get(date);
     timeline.push({
       date,
       isScheduledTrainingDay,
-      status: session ? recordedSessionStatus(session) : date < programStart ? "not_started" : isScheduledTrainingDay ? "no_record" : "rest_day",
-      ...(session ? { session } : {}),
+      status: done.has(date) ? "completed" : session ? recordedSessionStatus(session) : date < programStart ? "not_started" : isScheduledTrainingDay ? "no_record" : "rest_day",
+      // A yoga day has no workout to open: the unused plan for it stays out.
+      ...(session && !(done.has(date) && session.status !== "completed") ? { session } : {}),
     });
   }
   return timeline;
@@ -135,20 +139,17 @@ export function calculateConsistency(
   sessions: WorkoutSession[],
   endDate: string,
   days = 28,
+  yogaDates: string[] = [],
 ): ConsistencySummary | null {
   const range = createProgressDateRange(endDate, days);
   if (!range) return null;
-  const trainingDays = new Set(profile.trainingDays);
   const scheduledDates = new Set<string>();
   const programStart = isIsoDate(profile.trainingStartDate) ? profile.trainingStartDate : range.startDate;
   for (let offset = 0; offset < days; offset += 1) {
     const date = shiftIsoDate(range.startDate, offset);
-    if (date >= programStart && trainingDays.has(new Date(`${date}T12:00:00Z`).getUTCDay())) scheduledDates.add(date);
+    if (date >= programStart && trainingDaysOn(profile, date).includes(weekdayOf(date))) scheduledDates.add(date);
   }
-  const completedDates = new Set(sessions
-    .filter((session) => session.status === "completed" && withinRange(session.date, range) && scheduledDates.has(session.date))
-    .map((session) => session.date));
-  const completedScheduledDays = completedDates.size;
+  const completedScheduledDays = [...doneDates(profile, sessions, yogaDates)].filter((date) => scheduledDates.has(date)).length;
   return {
     ...range,
     scheduledDays: scheduledDates.size,
@@ -261,7 +262,8 @@ export function validateBodyWeightEntry(measuredOn: string, weightKg: number, to
   if (!isIsoDate(measuredOn)) errors.push("Enter a valid measurement date.");
   else if (isIsoDate(today) && measuredOn > today) errors.push("A measurement date cannot be in the future.");
   if (!Number.isFinite(weightKg) || weightKg < 20 || weightKg > 500) errors.push("Weight must be between 20 and 500 kg.");
-  else if (Math.round(weightKg * 100) !== weightKg * 100) errors.push("Weight can use at most two decimal places.");
+  // Not "!==": 71.4 * 100 is 7140.000000000001.
+  else if (Math.abs(Math.round(weightKg * 100) - weightKg * 100) > 1e-6) errors.push("Weight can use at most two decimal places.");
   return errors;
 }
 

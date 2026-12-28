@@ -92,6 +92,7 @@ runs in **demo mode** (everything saved on that browser only).
 | Authentication → Settings | Leaked password protection | Recommended: on (security advisor warns while off) |
 | Database → Extensions | `pg_cron`, `pg_net` (in `extensions` schema), `supabase_vault` | Installed by migrations |
 | Database → Cron | Job `rozfit-hourly-push`, schedule `2 * * * *` | Created by Phase 12 |
+| Database → Cron | Job `rozfit-clean-error-reports`, schedule `20 3 * * *` (deletes error reports older than 30 days) | Created 2026-12-28 |
 
 ### 3.1 Applied migrations (in `supabase/migrations/`, oldest first)
 
@@ -352,7 +353,7 @@ Shown once after sign-up (7 cards with Rozi, highlighting each menu button). Set
 - The Vercel setting `NEXT_PUBLIC_SITE_URL` still says the old address. Change it to `https://rozfit-a.vercel.app` in Vercel → Settings → Environment Variables, then redeploy. The code no longer depends on it.
 
 ### Body, BMI and "why" (2026-11-14) — `src/lib/body.ts`, `body-form.tsx`, `body-panel.tsx`, `profile-gate.tsx`
-- Get started order: name → **body** (height, weight, age, optional sex; cm/kg or ft/lb) → **why** → level → goal (BMI suggests one) → figure → days → length → equipment → account. Body and why are required.
+- (The current order and the "Do this later" button: see 2026-12-28, phase 1.) Get started order: name → **body** (height, weight, age, optional sex; cm/kg or ft/lb) → **why** → level → goal (BMI suggests one) → figure → days → length → equipment → account. Body and why are required.
 - BMI result: number, band, healthy range (BMI 18.5–24.9 for the height), and the target:
   - above range → "lose about X kg of fat", at about 0.5% of body weight a week; suggested goal Lose weight;
   - below range → "gain about X kg as muscle" (about 0.4 kg/month for women, 0.75 for men); suggested goal Build muscle;
@@ -4288,6 +4289,105 @@ Checked the page changes for every bottom tab, sheet open and close, and every C
 - **Checked:** tsc, `npm test` (502 pass), in the browser: feet and inches → weight screen shows kg.
   **Not checked:** on the phone; the startup "your details" form on screen.
 - Opus did all of this. No helpers were used.
+
+### 2026-12-28 — User-test fixes, phase 4: error reports, zoom, readable labels, water, Rozi AI and health
+The owner approved the list with choice 16A. Same setup questions, trainer tools unchanged.
+- **Error reports:** when the app breaks, the phone sends one short report to `app/api/errors`: page pattern (never whose), kind of error, React's error number, up to three places in RozFit's own
+  code, app version, system and browser with their main version. `lib/error-report.ts` builds it only from fixed lists and patterns, never from the error's text or the address, and the server checks the
+  same rules again. Same error once per visit, five at most; not sent for no internet, cancelled requests or old files after an update. Caught in `instrumentation-client.ts` (events and
+  promises), `app/error.tsx` and the new `app/global-error.tsx`. A new page must be added to `PAGES` (a test compares it with the app folder).
+- **Database:** `supabase/migrations/20261228150000_app_error_reports.sql` **applied 2026-12-28** after "Yes, add the table" (recorded as `20261228102101 app_error_reports`). One closed table, one function only the server may call,
+  300 different errors a day at most, rows deleted after 30 days every night (`pg_cron`). If the database can't be reached, the cleaned report goes to the server's log (`[app-error]`).
+  A trial run that was undone came first: same error twice = one row with count 2, signed-out and signed-in people can't read, add or call, too-long text refused, stopped at 300, the nightly job removed a 31-day-old row and kept a 30-day-old one.
+  Read the reports in the Supabase dashboard, table `app_error_reports`. Phones send nothing until the new app code is live.
+- **Zoom:** two fingers zoom everywhere (viewport limits and the installed app's blocker removed; `pan-y` became `pan-y pinch-zoom`). Double-tap zoom stays off. `useKeyboardFit` ignores a zoomed screen.
+- **Labels:** dark words on the BMI label and "Your phone" on Install (contrast 7 or more, was 1.8 to 2.3). 10 and 11 px text outside setup is 12 px; dates and the flag on the streak trail are drawn larger because it is scaled down.
+  Buttons: measured on 22 pages, in a workout, its menu, the swap list and the questions after it. Nearly all already answer to about 44 px, − and + included; only "Skip and save" (38 px) was made taller.
+- **Water:** 1.8 to 3 L by weight, 3.5 L at most with a workout and an active day (`waterTargetMl`, which now takes the daily-activity answer). The hourly reminder uses the same number as the card; it ignored
+  that answer before. With the health switch on, the card says a doctor may give a different amount (the reminder can't know).
+- **Rozi AI and health** (`lib/rozi-care.ts`): for anyone pregnant, with a health condition or on the gentle plan, questions about training, changes, health or pain, and all questions in Hindi or Telugu, are
+  answered on the phone and not sent. If an AI answer still brings a plan, swap, goal or workout action, the phone's answer is shown instead; in older chats such a suggestion loses its buttons.
+  Rozi's swaps on the phone follow the gentle plan. **Limit:** other questions still go to the AI, and its words (without a card) could mention an exercise.
+- **Legal:** the privacy text covers error reports and the above. What to enter in Google Play's form: [PLAY_DATA_SAFETY.md](PLAY_DATA_SAFETY.md). Still hidden until the owner's name, country and email are in.
+- **Checked:** types, 579 tests (8 new), lint, build; in a phone-size Chrome, dark and light: four kinds of crash with private text planted in them, the whole-app crash page, pinch on pages, chat and a sheet,
+  every main page at 390 and 360 px, the BMI and Install labels, water for 130 kg and 60 kg, Rozi with a pretend signed-in account (database and AI answered by the test).
+  **Not checked:** a report from the live app into the table, the hourly reminder live, a real phone, the real Rozi AI.
+- Opus did all of this; a small reader fetched Google's help page.
+
+### 2026-12-28 — User-test fixes, phase 3: gentle plan, under 18, bodyweight moves, Rozi's basic answers
+The owner approved the list with choices 12A and 15A. No database change, same setup questions, trainer tools unchanged.
+- **Age and health rules** (`lib/care.ts` decides, `lib/care-plan.ts` changes the plan as the last step of `generateWorkout`):
+  - **Gentle plan:** at most 2 sets, rests of 90 s or more (+30 s), easier moves (`EASIER`), at least 3 moves. By itself for beginners aged 65+; a level that goes up
+    by itself doesn't end it. Others switch it on in Settings → Safety rules. After 4 weeks Train asks "Ready for the normal plan?"; "Stay gentle" asks again in 4 weeks.
+  - **Under 18:** no set below 8 reps, no advice to add weight, a short safety note on Train. Unknown age = normal plan.
+  - **"Pregnant, or a health condition?"** in the check-in and in Settings → Safety rules, then "Did your doctor say exercise is okay?". Yes = gentle plan; Not yet = only the
+    easy recovery session, also instead of a routine the person built. Begin waits for the answer. Pregnancy also swaps moves lying on the back or tummy (`LYING_MOVES`), and Swap doesn't list them.
+    A new library move done lying down must be added to `LYING_MOVES` (a test reads the instructions).
+  - **Privacy:** answers live only on the phone (`rozfit-care`; pregnancy shares Yoga's `rozfit-yoga-pregnant`), belong to one account, and go at sign-out. They are added to
+    `planningProfile` only, never to `state.profile`. Saved plans carry a neutral `careKey` (`u18`, `gentle`, `easy`), and a test checks that no saved text says why. The privacy page says so.
+  - Exercises a trainer set stay as they are. A routine the person built is not changed (Train says so), except on "Not yet".
+  - **Limit:** Rozi AI on the server doesn't know these answers, so it can describe or build a normal plan for these people. Rozi's on-phone answers do follow the rules. (Phase 4 changed this.)
+  - These are careful suggestions, not medical advice. **A doctor or qualified trainer should check them before launch**, above all the pregnancy rule (no source confirmed it; moves that lean back a little are not blocked:
+    the 45° leg press, and incline presses if the person picks one in Swap).
+- **Bodyweight moves** (`isBodyweight` in `lib/tracking.ts`) show "+ Add weight" instead of a weight box; the box is there if a weight was ever used on that move.
+- **"Week 1 with RozFit"** (`weeksWithRozfit`) replaces "Week 37 of 52" on Train, Progress and Why this workout. The plan still follows its own week.
+- **Rozi without AI** (`lib/rozi-tips.ts`): losing belly fat, what to eat, changing days / equipment / reminders, how to start. No weight-loss tips under 18, for an unknown age, with a health
+  switch on, or below a healthy BMI. Hindi or Telugu questions (either letters) get a line in that language saying basic answers are in English; adults are told how to turn on Rozi AI.
+  Pain words in both languages get the safety answer.
+- **Fixed on the way:** a recovery day for someone with a coach change was planned again and again, because it lacked the coach's mark. Signing out left Yoga's pregnancy switch on the phone.
+- **Checked:** types, 571 tests (21 new; plans for every goal, level, equipment set and part of the year), lint, build; in a phone-size Chrome: ages 15 and 70, 70 after 4 weeks, pregnancy, a health
+  condition (not yet, then yes), a Pro on day one, the Swap list in pregnancy, a 16-year-old Pro asking Rozi for a workout, a bodyweight workout, a man's check-in, Yoga's switch, the light theme, and the questions Rozi missed. **Not checked:** signed in; with a trainer; on a real phone;
+  the Hindi and Telugu lines by a native reader.
+- Opus did all of this. No helpers were used.
+
+### 2026-12-28 — User-test fixes, phase 2: Back, offline, search, finishing, pounds, breaks
+The owner approved the list with choice 9A. No database change, no new setting, same setup questions.
+- **Android Back** (`app/use-back-close.ts`): Back closes the newest open sheet, exercise guide, player, menu, celebration or tour instead of leaving the
+  page. In setup it goes to the previous question with answers kept, and leaves the app from the first screen. The full rest page becomes small.
+  It uses Chrome's `CloseWatcher` (Chrome 126+, Samsung Internet 28+). `SheetGrip` calls it, so every sheet with a grab handle has it; anything
+  new without one must call `useBackClose` itself. The first missed-day question and the startup "your details" form still can't be closed.
+  Not covered: the "How did that feel?" page is a page, not a sheet, so Back leaves it (the sets are safe; unfinished answers or a typed note are not kept). iPhones have no Back button.
+- **Offline** (`public/sw.js`, cache `rozfit-v7`, `public/offline.html`): on the first visit the phone saves 16 pages with their code and 35 pictures (about 4.3 MB
+  before compression; no pictures with the phone's data saver on). Each tab opens offline as itself (Yoga used to show Home). A page that isn't saved shows
+  "You're offline", which reloads by itself when the internet is back. Exercise and yoga pictures are kept once seen; exercise videos still need internet.
+  When a Rozi picture gets a new file, update `PICTURES` in `sw.js` (a test in `rozi.test.ts` checks it).
+- **Search** (`lib/exercise-library.ts`): plurals, dashes and joined words match ("squats", "pull-ups", "benchpress"); stomach, tummy, belly and bum
+  are known; small typos are put right (`correctSearch`), only for words the library doesn't have. Rozi's own lookup never guesses typos.
+  The same in the exercise picker and Swap. While searching, results come above the big tiles.
+- **Finish screen:** "Skip and save" saves without the three answers (`review` stays empty, nothing is made up). With "I felt discomfort"
+  ticked, or a note written, the answers are still needed. Save stays on screen, and unanswered questions are marked and scrolled to.
+  `validateWorkoutSession` no longer requires a review; the database already allowed it. The deadlift unlock on the server doesn't read the answers.
+- **Pounds:** BMI card, weigh-in tips, workout summary and Rozi's on-device answers follow the chosen unit. Setup still asks for kg. Also fixed: the startup
+  "your details" form read kg as pounds for the BMI preview when height was in feet. Live Rozi AI answers still use kg.
+- **After a break:** two or more missed days are one question with one reason; "I trained on some of them" asks day by day. After 14 days without a
+  workout the next plan is the easy return session (existing rule; the old questions had been hiding it).
+- **Rozi's weekly answer** now counts yoga days for yoga-only people (missed in phase 1).
+- **Checked:** types, 550 tests (3 new), lint, build; in a phone-size Chrome: Back in setup and on 15 windows, all five tabs offline by tapping them after a single first
+  visit, ten searches, finishing with no answers / one tap on Save / discomfort / a note, a pounds user, one missed day, and 10, 17 and 18 days since the last workout. Back was tested with
+  Escape, which Chrome sends to the same place. **Not checked:** the Back button on a real Android phone or in the installed app; signed in.
+- Opus did the work; two small page-reading helpers read Chrome's documentation and source.
+
+### 2026-12-28 — User-test fixes, phase 1: right numbers, nothing lost
+From a test with 12 simulated people. No database change, no new setting, same setup questions in the same order.
+- **Age and height wheels** (`ui/wheel-picker.tsx`): the answer is saved as each row passes, so it is always the row on screen when
+  Continue is tapped. Before, a tap within about 0.3 s of a flick saved the first row (120 cm, or a birth year of 1936). A wheel still turning while
+  the screen fades is ignored, and a chosen 30th or 31st survives flicking past a shorter month. Ages and heights already saved wrong are not repaired; people can correct them in Settings.
+- **Setup answers are kept** (`lib/setup-draft.ts`, key `rozfit-setup-draft-v1`): every answer and the current question, on this phone only.
+  A refresh or a closed app comes back to the same question. Removed when setup finishes, and at sign-out or account deletion.
+- **Sign-in problems in plain words** (`lib/sign-in-errors.ts`): offline, too many codes, wrong code, wrong address. The server's own text is
+  never shown.
+- **"Do this later"** on the email step (owner's choice 1A): starts the app as a guest. Signing in later from Settings keeps the plan.
+- **Body weight:** 71.4, 64.1 and similar were refused because of decimal rounding. Every weight with up to two decimals is accepted.
+- **Yoga-only people:** finished yoga days count on Home's "This week", Progress, "Your week with Rozi", "% on plan" and Rozi's on-device weekly
+  answer, in yoga words. No strength Coach review. "Start today" opens Yoga. "Both" and strength still count workouts only here.
+- **Changing training days** (`lib/training-days.ts`, owner's choice 2A): old days are remembered with the date they ended, and `trainingDaysOn(profile, date)`
+  gives the days in force on a date. Used by the streak, "% on plan", Coach review, missed-day questions, the week strip, the weekly report and
+  the planner (a missed day that is no longer a training day must still open, or its question could never be answered). Kept in the
+  guest's saved profile, or under `rozfit-training-days` for an account; never sent to the account.
+  **Limits:** a new phone, or signing out, forgets the old days. Trainer cards, server reminders and the AI chat still use the new days only.
+- **Checked:** types, 547 tests (8 new), lint, build; the failed runs repeated on a fresh build (quick taps, refresh on all 19 questions,
+  offline and rate-limited email, signing in before setup, a yoga-only week in dark 390 px and light 360 px, a day added and a day removed), and a later sign-in against a fake
+  account server. **Not checked:** a real phone, a real email code, "% on plan" in a real account, a real trainer changing the days.
 
 ### 2026-12-28 — Home's "This week": activity badges (design A)
 The owner sent a reference picture and picked sample A of two. Opus did it. No database change.

@@ -17,7 +17,7 @@ const SPECIALTY_VERSION = /^(hack|smith|wrist|reverse|assisted|sliding|supported
  * (barbell / dumbbell / bodyweight) over a specialty one, then the shorter name.
  */
 export function findExercise(query: string, ctx?: { planningProfile: Profile; sessions: WorkoutSession[] }): ExerciseDefinition | null {
-  const cleaned = query.toLowerCase().replace(/[^a-z0-9\s-]/g, " ").replace(/\b(the|my|an?|exercises?|how to do|do)\b/g, " ").replace(/\s+/g, " ").trim();
+  const cleaned = query.toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9\s-]/g, " ").replace(/\b(the|my|an?|exercises?|how to do|do)\b/g, " ").replace(/\s+/g, " ").trim();
   if (cleaned.length < 2) return null;
   const singular = cleaned.split(" ").map((word) => (word.length > 2 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word)).join(" ");
   // Other names ("RDL", "OHP", "pull ups") are on the exercises themselves (exercise-taxonomy.ts) and match like a name.

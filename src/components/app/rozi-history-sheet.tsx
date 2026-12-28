@@ -1,5 +1,6 @@
 "use client";
 
+import { useBackClose, watchesBack } from "./use-back-close";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -29,6 +30,7 @@ export function RoziHistorySheet({ client, today, currentId, onOpen, onDeleted, 
   onClose: () => void;
 }) {
   useScrollLock();
+  useBackClose(onClose);
   const [items, setItems] = useState<RoziConversationSummary[] | null | "loading">("loading");
   const [busy, setBusy] = useState("");
   const [confirmAll, setConfirmAll] = useState(false);
@@ -58,7 +60,7 @@ export function RoziHistorySheet({ client, today, currentId, onOpen, onDeleted, 
 
   if (typeof document === "undefined") return null;
   return createPortal(
-    <div className="rozi-drawer" role="dialog" aria-modal="true" aria-label="Chats with Rozi" onKeyDown={(event) => { if (event.key === "Escape") onClose(); }}>
+    <div className="rozi-drawer" role="dialog" aria-modal="true" aria-label="Chats with Rozi" onKeyDown={(event) => { if (event.key === "Escape" && !watchesBack()) onClose(); }}>
       <button type="button" className="rozi-drawer-close" aria-label="Back to the chat" autoFocus onClick={onClose} />
       <section className="rozi-history">
         <h2>Chats with Rozi</h2>

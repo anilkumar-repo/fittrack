@@ -1,4 +1,7 @@
 import type { FitTrackState, Profile, WorkoutSession } from "./types";
+import { clearCare } from "./care.ts";
+import { clearSetupDraft } from "./setup-draft.ts";
+import { clearAccountDays } from "./training-days.ts";
 import { normalizeWorkoutSession } from "./workout-tracking.ts";
 
 export function todayInTimeZone(timeZone: string): string {
@@ -83,6 +86,9 @@ export function readDemoState(): FitTrackState | null {
 
 /** Forgets this device's copy (after signing out or deleting the account), so the next person starts fresh. */
 export function clearDemoState(): void {
+  clearSetupDraft();
+  clearAccountDays();
+  clearCare();
   try { window.localStorage.removeItem(STORAGE_KEY); } catch { /* storage blocked: nothing saved to clear */ }
 }
 

@@ -1,11 +1,12 @@
 "use client";
 
+import { useBackClose } from "@/components/app/use-back-close";
 import { useEffect, useRef } from "react";
 
 /**
  * The grab handle at the top of a phone sheet. Put it as the first child of the sheet: it makes the
  * whole sheet draggable by its top edge, and a swipe down (far or fast enough) closes it. On wider
- * screens it hides itself and does nothing.
+ * screens it hides itself and does nothing. The phone's Back button closes the sheet too, at any width.
  */
 /** True when the sheet, or a scrolling area inside it under the finger, isn't at its top. */
 function scrolledUnder(target: HTMLElement, sheet: HTMLElement): boolean {
@@ -20,6 +21,7 @@ export function SheetGrip({ onClose }: { onClose: () => void }) {
   const grip = useRef<HTMLSpanElement>(null);
   const close = useRef(onClose);
   useEffect(() => { close.current = onClose; }, [onClose]);
+  useBackClose(onClose);
 
   useEffect(() => {
     const sheet = grip.current?.parentElement;

@@ -1,5 +1,6 @@
 "use client";
 
+import { useBackClose } from "./use-back-close";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
@@ -27,6 +28,7 @@ function BigMoment({ kind, kicker, title, text, beat, button, onDone, link, chil
   kind: "medal" | "record" | "level"; kicker: string; title: string; text?: ReactNode; beat: number; button: string; onDone: () => void; link?: ReactNode; children: ReactNode;
 }) {
   useScrollLock();
+  useBackClose(onDone);
   useEffect(() => {
     const timer = window.setTimeout(() => haptic(kind), calm() ? 0 : beat);
     return () => window.clearTimeout(timer);

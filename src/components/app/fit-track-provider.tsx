@@ -2,11 +2,13 @@
 
 import { noticeDuration } from "@/lib/notice";
 import { checkLevelChange, type LevelChange } from "@/lib/levels";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
+import { accountPastDays, saveAccountDays, withPastDays } from "@/lib/training-days";
 import { clearDemoState, createDemoState, localTimeZone, readDemoState, todayInTimeZone, writeDemoState } from "@/lib/demo-data";
 import { withDeadliftScope } from "@/lib/deadlifts";
 import { isDeadliftVariation } from "@/lib/exercise-library";
+import { careFromSnapshot, careOf, careSnapshot, saveCare, subscribeCare, type CareAnswers } from "@/lib/care";
 import { clearPendingSession, readPendingSessions, writePendingSession } from "@/lib/pending-sessions";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { computeFriendStats } from "@/lib/friends";
@@ -57,7 +59,11 @@ interface FitTrackContextValue {
   /** Today's date in the profile's time zone. */
   currentDate: string;
   trainerRuleSettings: TrainerRuleSettings;
+  /** The profile plans are made from: with the trainer's equipment and this phone's health answers. Never saved or sent. */
   planningProfile: Profile;
+  /** This phone's health and gentle-plan answers (care.ts). */
+  care: CareAnswers;
+  setCare: (patch: CareAnswers) => void;
   /** Saved sessions, without built-in demonstration fixtures. */
   recordedSessions: WorkoutSession[];
   notice: string;
@@ -152,7 +158,14 @@ export function FitTrackProvider({ children }: { children: React.ReactNode }) {
 
   const currentDate = todayInTimeZone(state.profile.timeZone);
   const trainerRuleSettings = state.trainerRuleSettings ?? DEFAULT_TRAINER_RULE_SETTINGS;
-  const planningProfile = useMemo(() => profileWithTrainerEquipment(state.profile, trainerRuleSettings), [state.profile, trainerRuleSettings]);
+  const careText = useSyncExternalStore(subscribeCare, careSnapshot, () => "");
+  const careAccount = state.mode === "supabase" ? state.profile.id : null;
+  const care = useMemo(() => {
+    const { pregnant, ...answers } = careFromSnapshot(careText, careAccount);
+    return pregnant && figure !== "male" ? { ...answers, pregnant } : answers;
+  }, [careText, careAccount, figure]);
+  const setCare = useCallback((patch: CareAnswers) => saveCare(patch, careAccount), [careAccount]);
+  const planningProfile = useMemo(() => ({ ...profileWithTrainerEquipment(state.profile, trainerRuleSettings), care }), [state.profile, trainerRuleSettings, care]);
   const recordedSessions = useMemo(() => state.sessions.filter((session) => !session.sampleData), [state.sessions]);
 
   useEffect(() => {
@@ -191,7 +204,12 @@ export function FitTrackProvider({ children }: { children: React.ReactNode }) {
 
   const updateState = useCallback((changed: FitTrackState) => {
     // The barbell deadlifts open once enough light ones are logged (deadlifts.ts).
-    const profile = withDeadliftScope(changed.profile, changed.sessions, todayInTimeZone(changed.profile.timeZone));
+    const today = todayInTimeZone(changed.profile.timeZone);
+    const before = stateRef.current;
+    // Setup choosing the first days is not a change of plan.
+    const planned = before.onboarded && changed.onboarded && before.profile.id === changed.profile.id ? withPastDays(before.profile, changed.profile, today) : changed.profile;
+    if (planned !== changed.profile && changed.mode === "supabase") saveAccountDays(planned);
+    const profile = withDeadliftScope(planned, changed.sessions, today);
     const next = profile === changed.profile ? changed : { ...changed, profile };
     stateRef.current = next;
     setState(next);
@@ -303,7 +321,10 @@ export function FitTrackProvider({ children }: { children: React.ReactNode }) {
       }
       // Workouts logged on this device before signing in move into the account, unless that date is already saved there.
       const imported = carried.filter((session) => !sessions.some((item) => item.date === session.date && item.status !== "planned"));
-      const merged = { ...cloud, sessions: sessions.sort((a, b) => a.date.localeCompare(b.date)) };
+      // Before setup the days are only the defaults: remembering them would invent an old plan.
+      const profile = cloud.onboarded ? { ...cloud.profile, pastTrainingDays: accountPastDays(cloud.profile, todayInTimeZone(cloud.profile.timeZone), local?.profile) } : cloud.profile;
+      if (cloud.onboarded) saveAccountDays(profile);
+      const merged = { ...cloud, profile, sessions: sessions.sort((a, b) => a.date.localeCompare(b.date)) };
       stateRef.current = merged;
       setState(merged);
       for (const session of [...drafts, ...imported]) void upsertSession(session);
@@ -498,6 +519,13 @@ export function FitTrackProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(timer);
   }, [ready, accountLoading, state.onboarded, state.profile.timeZone, updateProfile]);
 
+  // The gentle plan's four weeks count from the first day it applied (or was kept). Signing in makes the answers that account's.
+  useEffect(() => {
+    if (!ready || accountLoading || !state.onboarded) return;
+    if (careOf(planningProfile, currentDate).automatic && !care.gentleSince) setCare({ gentleSince: currentDate });
+    else if (careAccount && careText && !careText.includes('"owner"')) setCare({});
+  }, [ready, accountLoading, state.onboarded, planningProfile, currentDate, care, careAccount, careText, setCare]);
+
   // Levels move by themselves: up after steady, pain-free training; down one after a 6-week break.
   const [levelChange, setLevelChange] = useState<LevelChange | null>(null);
   const dismissLevelChange = useCallback(() => setLevelChange(null), []);
@@ -591,9 +619,9 @@ export function FitTrackProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<FitTrackContextValue>(() => ({
     state, getState, updateState, ready, isDemo: state.mode === "demo", accountLoading, authChecked, browserClient, currentDate,
-    trainerRuleSettings, planningProfile, recordedSessions, notice, setNotice, saveError, savingSession,
+    trainerRuleSettings, planningProfile, care, setCare, recordedSessions, notice, setNotice, saveError, savingSession,
     retryPendingSessions, upsertSession, recordMissedDays, updateProfile, completeOnboarding, stageOnboarding, signOut, deleteAccount, refreshTrainerClients, weightUnit, setWeightUnit, theme, setTheme, figure, setFigure, celebrating, setCelebrating, levelChange, dismissLevelChange, yogaDays, yogaLog, recordYoga,
-  }), [yogaDays, yogaLog, recordYoga, levelChange, dismissLevelChange, celebrating, stageOnboarding, recordMissedDays, state, getState, updateState, ready, accountLoading, authChecked, browserClient, currentDate, trainerRuleSettings, planningProfile,
+  }), [yogaDays, yogaLog, recordYoga, levelChange, dismissLevelChange, celebrating, stageOnboarding, recordMissedDays, state, getState, updateState, ready, accountLoading, authChecked, browserClient, currentDate, trainerRuleSettings, planningProfile, care, setCare,
     recordedSessions, notice, saveError, savingSession, retryPendingSessions, upsertSession, updateProfile, completeOnboarding, signOut, deleteAccount, refreshTrainerClients, weightUnit, setWeightUnit, theme, setTheme, figure, setFigure]);
 
   return <FitTrackContext.Provider value={value}>{children}</FitTrackContext.Provider>;

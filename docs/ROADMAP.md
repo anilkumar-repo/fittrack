@@ -303,7 +303,7 @@ the web link in Safari, sign in, then Share → Add to Home Screen. An APK does 
 | 2 | An app with AI answers needs a way to report an offensive answer inside the app [b] | Rozi's answers have none | "Report this answer" on Rozi's AI replies. Needs a place to store reports (a migration, with approval) |
 | 3 | People accept the terms before they can send content [c] | Nobody is asked to accept | An "I agree" line with links at sign-in |
 | 4 | A web link where people can ask for account deletion, found easily, without going back to the app [d] | Deletion is only in Settings, Account | A public page, `/delete-account` |
-| 5 | A public privacy policy, linked in the app and in the Play Console [e] | Written, but hidden until `OWNER` in `src/lib/app-info.ts` is filled | Owner's legal name, country, contact email; a lawyer's check |
+| 5 | A public privacy policy, linked in the app and in the Play Console [e] | Written, but hidden until `OWNER` in `src/lib/app-info.ts` is filled. What to enter in the Data safety form: [PLAY_DATA_SAFETY.md](PLAY_DATA_SAFETY.md) | Owner's legal name, country, contact email; a lawyer's check |
 | 6 | The Android app targets Android 16 (API 36) [f] | No Android app yet | Set when wrapping |
 | 7 | The website proves it belongs to the app: `/.well-known/assetlinks.json` with Play's signing key [g] | Not there | Add when wrapping. Without it the app shows a browser bar |
 

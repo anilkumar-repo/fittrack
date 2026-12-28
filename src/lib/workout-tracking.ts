@@ -97,7 +97,6 @@ export function validateWorkoutSession(session: WorkoutSession): string[] {
 
   if (session.review) errors.push(...validateReview(session.review));
   if (session.status === "completed") {
-    if (!session.review) errors.push("Complete the post-workout review before saving a finished session.");
     if (!session.exerciseLogs.some((log) => log.status !== "not_started")) errors.push("Log at least one completed, partial, or skipped exercise before finishing.");
   }
   return [...new Set(errors)];
