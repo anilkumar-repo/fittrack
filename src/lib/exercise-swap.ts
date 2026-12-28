@@ -9,7 +9,9 @@
 //   * before the workout starts, any exercise can be swapped; once it's started, only one with no sets done yet;
 //   * the original plan stays in the session's history (originalExercises), as with the planner's own changes.
 
-import { exactExerciseMatch, exerciseEquipmentIsAvailable, exerciseSearchRank, getSafeExerciseAlternatives, isExerciseAllowedForProfile, rankSearchResults } from "./exercise-library.ts";
+import { LYING_MOVES, type Care } from "./care.ts";
+import { fitsCare } from "./care-plan.ts";
+import { correctSearch, exactExerciseMatch, exerciseEquipmentIsAvailable, exerciseSearchRank, getSafeExerciseAlternatives, isExerciseAllowedForProfile, rankSearchResults } from "./exercise-library.ts";
 import { getExerciseDefinition } from "./templates.ts";
 import { EXERCISE_LIBRARY } from "./templates.ts";
 import type { ExerciseDefinition, Profile, WorkoutPlan, WorkoutSession } from "./types";
@@ -36,7 +38,7 @@ export const SWAP_BLOCK_TEXT: Record<SwapBlock, string> = {
 
 /** Could this exercise go into the workout for this person (trainer rules and equipment)? */
 export function canUseExercise(exercise: ExerciseDefinition, profile: Profile): boolean {
-  return isExerciseAllowedForProfile(exercise, profile) && exerciseEquipmentIsAvailable(exercise, profile);
+  return isExerciseAllowedForProfile(exercise, profile) && exerciseEquipmentIsAvailable(exercise, profile) && !(profile.care?.pregnant && LYING_MOVES.has(exercise.id));
 }
 
 export interface SwapChoices {
@@ -54,9 +56,10 @@ export interface SwapChoices {
  */
 export function swapChoices(source: ExerciseDefinition, profile: Profile, workoutExercises: ExerciseDefinition[], query = ""): SwapChoices {
   const taken = new Set(workoutExercises.map((exercise) => exercise.id));
-  const suggested = query.trim() ? [] : getSafeExerciseAlternatives(source, profile, workoutExercises.filter((exercise) => exercise.id !== source.id));
+  const notLying = (exercise: ExerciseDefinition) => !(profile.care?.pregnant && LYING_MOVES.has(exercise.id));
+  const suggested = query.trim() ? [] : getSafeExerciseAlternatives(source, profile, workoutExercises.filter((exercise) => exercise.id !== source.id)).filter(notLying);
   const shown = new Set([source.id, ...suggested.map((exercise) => exercise.id)]);
-  const pool = EXERCISE_LIBRARY.filter((exercise) => !taken.has(exercise.id) && !shown.has(exercise.id) && isExerciseAllowedForProfile(exercise, profile));
+  const pool = EXERCISE_LIBRARY.filter((exercise) => !taken.has(exercise.id) && !shown.has(exercise.id) && notLying(exercise) && isExerciseAllowedForProfile(exercise, profile));
   const usable = pool.filter((exercise) => exerciseEquipmentIsAvailable(exercise, profile));
   // Closest first: the same movement, then the most shared muscle words ("Upper chest" shares "chest" with "Chest").
   const reference = getExerciseDefinition(source.id) ?? source;
@@ -66,7 +69,8 @@ export function swapChoices(source: ExerciseDefinition, profile: Profile, workou
   const closeness = (exercise: ExerciseDefinition) => (reference.variationGroup && exercise.variationGroup === reference.variationGroup ? 20 : 0)
     + (exercise.movementPattern && exercise.movementPattern === reference.movementPattern ? 10 : 0)
     + [...muscleWords(exercise)].filter((word) => sourceWords.has(word)).length * 2 + (exercise.targetMuscles[0] && reference.targetMuscles[0] && muscleWords({ ...exercise, targetMuscles: [exercise.targetMuscles[0]] }).has([...muscleWords({ ...reference, targetMuscles: [reference.targetMuscles[0]] })][0] ?? "") ? 1 : 0);
-  const matching = (list: ExerciseDefinition[]) => rankSearchResults(list.filter((exercise) => exerciseSearchRank(exercise, query) !== null), query).map((item) => item.exercise);
+  const search = correctSearch(query);
+  const matching = (list: ExerciseDefinition[]) => rankSearchResults(list.filter((exercise) => exerciseSearchRank(exercise, search) !== null), search).map((item) => item.exercise);
   const others = query.trim()
     ? matching(usable)
     : [...usable].sort((a, b) => closeness(b) - closeness(a) || a.name.localeCompare(b.name));
@@ -154,9 +158,11 @@ export interface SwapSuggestion {
 
 /**
  * What Rozi offers for "I want to change my workout": the named exercise and replacements, or the list to pick from.
- * `workoutPlan` is the plan for that day (saved or as planned); `session` the saved session, if any.
+ * `workoutPlan` is the plan for that day (saved or as planned); `session` the saved session, if any. With `care`,
+ * only moves that fit the careful plan are offered.
  */
-export function swapSuggestion(session: WorkoutSession | undefined, workoutPlan: WorkoutPlan | null, profile: Profile, request: { exercise?: string; replacement?: string }): SwapSuggestion {
+export function swapSuggestion(session: WorkoutSession | undefined, workoutPlan: WorkoutPlan | null, profile: Profile, request: { exercise?: string; replacement?: string }, care?: Care): SwapSuggestion {
+  const fits = (exercise: ExerciseDefinition) => !care || fitsCare(exercise, care);
   const exercises = session && session.status !== "planned" ? session.plan.exercises : workoutPlan?.exercises ?? [];
   if (!exercises.length) return { blocked: "rest-day", from: null, options: [], exercises: [], replacementNotAllowed: null };
   if (session?.status === "completed" || session?.status === "skipped") return { blocked: "completed", from: null, options: [], exercises, replacementNotAllowed: null };
@@ -164,8 +170,8 @@ export function swapSuggestion(session: WorkoutSession | undefined, workoutPlan:
   if (!from) return { blocked: null, from: null, options: [], exercises, replacementNotAllowed: null };
   const blocked = swapBlock(session, workoutPlan, from.id);
   const wanted = request.replacement ? findNamedExercise(request.replacement, profile) : null;
-  const wantedOk = wanted && wanted.id !== from.id && !exercises.some((exercise) => exercise.id === wanted.id) && canUseExercise(wanted, profile) ? wanted : null;
+  const wantedOk = wanted && wanted.id !== from.id && !exercises.some((exercise) => exercise.id === wanted.id) && canUseExercise(wanted, profile) && fits(wanted) ? wanted : null;
   const choices = swapChoices(from, profile, exercises);
-  const options = [...(wantedOk ? [wantedOk] : []), ...choices.suggested, ...choices.others].filter((item, index, list) => list.findIndex((other) => other.id === item.id) === index).slice(0, 4);
+  const options = [...(wantedOk ? [wantedOk] : []), ...choices.suggested, ...choices.others].filter(fits).filter((item, index, list) => list.findIndex((other) => other.id === item.id) === index).slice(0, 4);
   return { blocked, from, options: blocked ? [] : options, exercises, replacementNotAllowed: wanted && !wantedOk ? wanted.name : null };
 }

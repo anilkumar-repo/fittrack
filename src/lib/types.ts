@@ -35,6 +35,9 @@ export type TargetMuscle = "chest" | "lats" | "upper_back" | "traps" | "lower_ba
 export type ProgressionAction = "choose_comfortable_load" | "hold_load_add_reps" | "consider_small_load_step" | "repeat_or_reduce" | "recovery";
 export type FormQuality = "not_rated" | "sound" | "needs_practice";
 
+/** Training days in force on every date before `until` (and after the entry before it). */
+export interface PastTrainingDays { until: string; days: number[] }
+
 export interface Profile {
   id: string;
   displayName: string;
@@ -44,6 +47,10 @@ export interface Profile {
   levelSince?: string;
   sessionsPerWeek: number;
   trainingDays: number[];
+  /** Earlier training days, oldest first. Kept on this phone, never sent to the account (training-days.ts). */
+  pastTrainingDays?: PastTrainingDays[];
+  /** Health and gentle-plan answers, added on this phone only while planning (care.ts); never saved with the profile. */
+  care?: import("./care").CareAnswers;
   trainingStartDate: string;
   timeZone: string;
   /** Deadlifts are open: a trainer approved them, or the person unlocked them (see deadlifts.ts). */
@@ -232,6 +239,8 @@ export interface WorkoutPlan {
   ownLightWeek?: boolean;
   /** R14: the coach changes this plan was built with (coach-key.ts); absent = none. */
   coachKey?: string;
+  /** How the plan was eased for age or by choice (care.ts); absent = the normal plan. Never says why. */
+  careKey?: string;
   id: string;
   date: string;
   focus: WorkoutFocus;

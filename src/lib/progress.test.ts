@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { generateWorkout } from "./planner.ts";
 import { bodyWeightTrend, buildExercisePerformance, buildProgressTimeline, calculateConsistency, calculatePersonalRecords, calculateRecoveryMetrics, canAccessOwnerProgress, createProgressDateRange, recordedSessionStatus, upsertBodyWeightEntry, validateBodyWeightEntry } from "./progress.ts";
+import { displayToKg } from "./logging.ts";
 import { createExerciseLog } from "./workout-tracking.ts";
 import type { CheckIn, ExerciseLog, Profile, WorkoutPlan, WorkoutSession } from "./types";
 
@@ -168,6 +169,12 @@ test("body-weight validation, same-date edits and ordered trend are explicit", (
   const entries = upsertBodyWeightEntry([one, { id: "old", measuredOn: "2026-10-15", weightKg: 56 }], edited);
   assert.equal(entries.length, 2);
   assert.deepEqual(bodyWeightTrend(entries), [{ date: "2026-10-15", weightKg: 56 }, { date: "2026-10-20", weightKg: 54.5 }]);
+});
+
+test("every weight with one or two decimals is accepted, in kilograms and pounds", () => {
+  for (let hundredths = 2000; hundredths <= 50000; hundredths += 1) assert.deepEqual(validateBodyWeightEntry("2026-10-27", hundredths / 100, "2026-10-27"), [], `${hundredths / 100} kg`);
+  for (let tenths = 450; tenths <= 11000; tenths += 1) assert.deepEqual(validateBodyWeightEntry("2026-10-27", displayToKg(tenths / 10, "lb"), "2026-10-27"), [], `${tenths / 10} lb`);
+  for (const weight of [71.401, 71.405, 54.256, 499.999]) assert.equal(validateBodyWeightEntry("2026-10-27", weight, "2026-10-27").length, 1, String(weight));
 });
 
 test("progress owner access is limited to the authenticated owner", () => {

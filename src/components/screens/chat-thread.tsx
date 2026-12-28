@@ -1,5 +1,6 @@
 "use client";
 
+import { useBackClose } from "@/components/app/use-back-close";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
@@ -39,6 +40,7 @@ export function ChatThread({ chatId }: { chatId: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [panel, setPanel] = useState<"" | "stickers" | "workouts" | "menu">("");
+  useBackClose(() => setPanel(""), panel !== "");
   const [acting, setActing] = useState<ChatMessage | null>(null);
   const listEnd = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);

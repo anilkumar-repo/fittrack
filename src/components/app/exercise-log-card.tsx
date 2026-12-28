@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useBackClose } from "@/components/app/use-back-close";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Minus, Play, Plus, Square } from "lucide-react";
 import { haptic } from "@/lib/haptics";
 import { exerciseVideo, getDemoVideoLink } from "@/lib/exercise-media";
@@ -16,7 +17,7 @@ import { MuscleThumb } from "./muscle-thumb";
 import { describeLastPerformance, describeSet, displayToKg, formatWeight, kgToDisplay, lastLoadKg, setToSave, stepValue, type LastPerformance, type WeightUnit } from "@/lib/logging";
 import type { ExerciseDefinition, ExerciseLog } from "@/lib/types";
 import { setEntryProblem, statusForSets } from "@/lib/workout-tracking";
-import { formatAmount, trackingOf, UNIT_HEADING, UNIT_WORD, usesLoad } from "@/lib/tracking";
+import { everLoaded, formatAmount, isBodyweight, trackingOf, UNIT_HEADING, UNIT_WORD, usesLoad } from "@/lib/tracking";
 
 interface ExerciseLogCardProps {
   exercise: ExerciseDefinition;
@@ -70,13 +71,18 @@ export function ExerciseLogCard({ exercise, index, count, log, substitutedForNam
   const hintLoad = lastLoadKg(last);
   const labels = setLabels(log.sets);
   const [menu, setMenu] = useState<number | null>(null);
+  useBackClose(() => setMenu(null), menu !== null);
   const [plates, setPlates] = useState(false);
   // Holds log seconds, cardio logs minutes (and km when it tracks distance); only reps and holds take a weight (R5).
   const tracking = trackingOf(exercise);
   const counted = tracking.unit;
   // Holds (planks) get a stopwatch in the weight column instead: the owner asked for it on 2026-12-09.
   const timed = counted === "seconds";
-  const showLoad = usesLoad(tracking) && !timed;
+  // Bodyweight moves start without a weight box; "Add weight" opens it for this exercise (2026-12-28).
+  const [weightFor, setWeightFor] = useState<string | null>(null);
+  const loadedBefore = useMemo(() => everLoaded(exercise.id, state.sessions), [exercise.id, state.sessions]);
+  const canLoad = usesLoad(tracking) && !timed;
+  const showLoad = canLoad && (!isBodyweight(exercise) || loadedBefore || weightFor === exercise.id || log.sets.some((set) => (set.loadKg ?? 0) > 0));
   const showDistance = !showLoad && tracking.distance === true;
 
   // One set at a time: the first open set, unless a finished one was tapped to correct it.
@@ -117,7 +123,7 @@ export function ExerciseLogCard({ exercise, index, count, log, substitutedForNam
   const more = <ExerciseMenu name={exercise.name} items={[
     { label: "How to do it", onSelect: onOpenGuide },
     ...(onSwap ? [{ label: "Swap exercise", note: canSwap ? undefined : "Only before the first set", disabled: !canSwap, onSelect: onSwap }] : []),
-    ...(counted === "reps" ? [{ label: "Plates and warm-up", disabled: skipped, onSelect: () => { setTab("sets"); setPlates(true); } }] : []),
+    ...(counted === "reps" && showLoad ? [{ label: "Plates and warm-up", disabled: skipped, onSelect: () => { setTab("sets"); setPlates(true); } }] : []),
     { label: "Notes and tips", onSelect: () => setTab("notes") },
     ...extraItems,
     { label: skipped ? "Undo skip" : "Skip exercise", danger: !skipped, onSelect: () => { setTab("sets"); toggleSkip(); } },
@@ -253,6 +259,7 @@ export function ExerciseLogCard({ exercise, index, count, log, substitutedForNam
         {openSet?.completed
           ? <button type="button" className="add-set pro-action" onClick={() => updateSet(openIndex, (item) => ({ ...item, completed: false }))}>Mark as not done</button>
           : <button type="button" className="add-set pro-action" disabled={skipped} onClick={onAddSet}><Plus aria-hidden="true" /> Add set</button>}
+        {canLoad && !showLoad && <button type="button" className="add-set pro-action" disabled={skipped} onClick={() => setWeightFor(exercise.id)}><Plus aria-hidden="true" /> Add weight</button>}
       </div>}
       {plates && <PlatesSheet exerciseName={exercise.name} barbell={/barbell|smith/i.test(`${exercise.equipment} ${exercise.name}`)} unit={unit}
         workKg={log.sets.find((item) => setKind(item) !== "warmup" && item.loadKg)?.loadKg ?? hintLoad}

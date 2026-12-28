@@ -1,5 +1,6 @@
 "use client";
 
+import { useBackClose } from "./use-back-close";
 import { useScrollLock } from "./use-scroll-lock";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -26,6 +27,7 @@ export function LevelChangePopup({ blocked }: { blocked: boolean }) {
   const change = blocked || celebrating ? null : levelChange;
   const down = change?.direction === "down";
   useScrollLock(down);
+  useBackClose(dismissLevelChange, down);
   if (!change || typeof document === "undefined") return null;
   if (!down) return <LevelUpMoment change={change} onDone={dismissLevelChange} />;
   return createPortal(

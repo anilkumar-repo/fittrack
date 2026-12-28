@@ -1,15 +1,45 @@
 // RozFit offline cache. It keeps the app's own pages and files so the app still opens with a weak
 // or missing connection. It never touches requests to other sites (such as the Supabase database).
-// v6 (2026-11-25): clears pages cached by builds before the redesign.
-const CACHE = "rozfit-v6";
-const PAGES = ["/", "/today", "/progress", "/friends", "/library", "/settings", "/sign-in"];
+// v7 (2026-12-28): every tab opens offline with its own page, files and main pictures; a page that isn't saved shows
+// offline.html instead of Home.
+const CACHE = "rozfit-v7";
+const OFFLINE_PAGE = "/offline.html";
+const PAGES = [
+  "/", "/today", "/library", "/yoga", "/progress", "/friends", "/profile", "/settings", "/sign-in",
+  "/rozi", "/streak", "/recovery", "/report", "/routines", "/mobility", "/chats",
+];
+/** The pictures those pages open with (about 1.5 MB, checked in rozi.test.ts); the rest are kept the first time they are seen. */
+const PICTURES = [
+  "/rozi/base.webp", "/rozi/hello.webp", "/rozi/cheer.webp", "/rozi/morning.webp", "/rozi/afternoon.webp",
+  "/rozi/evening.webp", "/rozi/night.webp", "/rozi/v2/train-morning.webp", "/rozi/v2/train-afternoon.webp",
+  "/rozi/v2/train-evening.webp", "/rozi/v2/rest-morning.webp", "/rozi/v2/rest-afternoon.webp",
+  "/rozi/v2/rest-evening.webp", "/rozi/v2/done-day.webp", "/rozi/v2/done-night.webp", "/rozi/v2/trophy.webp",
+  "/rozi/workout.webp", "/rozi/rest.webp", "/rozi/chat-hello.webp", "/rozi/point.webp", "/rozi/stretch.webp",
+  "/rozi/full-body.webp", "/rozi/upper-body.webp", "/rozi/lower-body.webp", "/rozi/mobility.webp", "/rozi/water.webp",
+  "/rozi/streak-risk.webp", "/rozi/report-card.webp", "/rozi/yoga-tree.webp", "/rozi/yoga-breathe-in.webp",
+  "/rozi/yoga-done.webp", "/rozi/yoga-challenge.webp", "/rozi/yoga-bedtime.webp", "/rozi/faces/v1/happy.webp",
+  "/icons/logo-r.webp",
+];
+
+/** Saves a page and the code and style files it needs, so it also opens when it was never visited. */
+async function savePage(cache, page) {
+  const response = await fetch(page, { cache: "no-cache" });
+  if (!isCacheable(response)) return;
+  const html = await response.clone().text();
+  const files = [...new Set(html.match(/\/_next\/static\/[^"'\\\s)<>]+/g) || [])];
+  await Promise.all(files.map(async (file) => { if (!(await cache.match(file))) await cache.add(file); }));
+  await cache.put(page, response);
+}
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE)
-      .then((cache) => Promise.allSettled(PAGES.map((page) => cache.add(page))))
-      .then(() => self.skipWaiting()),
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll([OFFLINE_PAGE, "/rozi/care.webp"]);
+    // Pages share most files: the first one brings them, the others only add their own.
+    for (const page of PAGES) await savePage(cache, page).catch(() => undefined);
+    if (!self.navigator.connection?.saveData) await Promise.allSettled(PICTURES.map((picture) => cache.add(picture)));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", (event) => {
@@ -45,9 +75,17 @@ async function cacheFirst(request) {
   const cache = await caches.open(CACHE);
   const cached = await cache.match(request);
   if (cached) return cached;
-  const response = await fetch(request);
-  if (isCacheable(response)) cache.put(request, response.clone());
-  return response;
+  try {
+    const response = await fetch(request);
+    if (isCacheable(response)) cache.put(request, response.clone());
+    return response;
+  } catch (error) {
+    // A resized picture this phone hasn't seen: the original does the job offline.
+    const original = new URL(request.url).searchParams.get("url");
+    const saved = original && await cache.match(original);
+    if (saved) return saved;
+    throw error;
+  }
 }
 
 self.addEventListener("fetch", (event) => {
@@ -58,19 +96,20 @@ self.addEventListener("fetch", (event) => {
   // Sign-in must always reach the server.
   if (url.pathname.startsWith("/auth/")) return;
   // Exercise videos: Safari asks for byte ranges (206), which can't be cached; let the browser fetch them itself.
-  if (url.pathname.startsWith("/exercises/") || request.headers.has("range")) return;
+  // Their still pictures (.jpg) are kept once seen.
+  if ((url.pathname.startsWith("/exercises/") && !url.pathname.endsWith(".jpg")) || request.headers.has("range")) return;
 
   // Page data for in-app navigation (React Server Components) belongs to one build only. Never cache it, so an
   // older build's data can't be mixed into a newer app (that showed the old Rozi chat).
   if (request.headers.get("RSC") === "1" || url.searchParams.has("_rsc")) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(networkFirst(request, "/"));
+    event.respondWith(networkFirst(request, OFFLINE_PAGE));
     return;
   }
   // Build files have unique names; pictures and resized images change rarely. Serve them from the phone first.
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/_next/image") || url.pathname.startsWith("/icons/")
-    || url.pathname.startsWith("/rozi/") || url.pathname.startsWith("/figures/")) {
+    || ["/rozi/", "/figures/", "/yoga/", "/stretches/", "/exercises/"].some((folder) => url.pathname.startsWith(folder))) {
     event.respondWith(cacheFirst(request));
     return;
   }

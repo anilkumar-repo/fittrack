@@ -1,5 +1,6 @@
 "use client";
 
+import { watchesBack } from "./use-back-close";
 import { useScrollLock } from "./use-scroll-lock";
 import { exerciseEquipmentIsAvailable, getExerciseReferenceInstructions, getSafeExerciseAlternatives, isExerciseAllowedForProfile } from "@/lib/exercise-library";
 import Link from "next/link";
@@ -87,6 +88,7 @@ export function ExerciseGuideModal({ exercise, workout, onOpen, onClose }: Exerc
     window.setTimeout(onClose, 280);
   }, [onClose]);
   useEffect(() => {
+    if (watchesBack()) return; // Escape already closes it through SheetGrip.
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") close(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

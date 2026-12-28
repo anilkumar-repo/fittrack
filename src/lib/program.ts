@@ -29,6 +29,11 @@ export function trainingWeek(trainingStartDate: string, date: string): number {
   return (Math.floor(days / 7) % 52) + 1;
 }
 
+/** "Week 1 with RozFit" on day one, whatever stage the level starts at; it keeps counting after a year. */
+export function weeksWithRozfit(trainingStartDate: string, date: string): number {
+  return Math.max(0, Math.floor((Date.parse(`${date}T12:00:00Z`) - Date.parse(`${trainingStartDate}T12:00:00Z`)) / (7 * 86_400_000))) + 1;
+}
+
 /** Every fourth week is lighter. Build muscle swaps it for a conditioning week; Get fit & toned cuts the sets. */
 export function isRecoveryWeek(goal: TrainingGoal, week: number): boolean {
   return goal !== "general" && week % 4 === 0;

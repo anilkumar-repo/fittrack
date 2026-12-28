@@ -4,7 +4,7 @@ import {
   EXERCISE_LIBRARY,
   getExerciseDefinition,
 } from "./templates.ts";
-import {
+import { correctSearch,
   BODY_AREAS,
   equipmentSets,
   exerciseSearchRank,
@@ -150,4 +150,17 @@ test("search understands short names and needs every word of a longer search", (
   assert.ok(filterExerciseLibrary(EXERCISE_LIBRARY, allowAll, { query: "hinge" }).length > 0);
   // "ham" still finds the hammer curl.
   assert.ok(filterExerciseLibrary(EXERCISE_LIBRARY, allowAll, { query: "ham" }).some((exercise) => /hammer/i.test(exercise.name)));
+});
+
+test("search finds plurals, dashes, joined words, everyday words and small typos", () => {
+  const found = (query: string) => filterExerciseLibrary(EXERCISE_LIBRARY, allowAll, { query }).map((exercise) => exercise.id).sort();
+  for (const [typed, same] of [["squats", "squat"], ["pull ups", "pull up"], ["pull-ups", "pull up"], ["push-ups", "push up"], ["pushups", "push up"], ["planks", "plank"],
+    ["lunges", "lunge"], ["crunches", "crunch"], ["presses", "press"], ["dumbell", "dumbbell"], ["dumbel", "dumbbell"], ["shoudler", "shoulder"], ["stomach", "abs"], ["tummy", "abs"], ["belly", "abs"], ["bum", "glutes"]]) {
+    assert.ok(found(typed).length > 0, typed);
+    assert.deepEqual(found(typed), found(same), `${typed} finds what ${same} finds`);
+  }
+  assert.ok(found("benchpress").includes("barbell_bench"));
+  assert.ok(!found("lats").includes("lateral_raise"), "lats is the back muscle, not lateral raises");
+  assert.equal(correctSearch("zzzz"), "zzzz");
+  assert.equal(correctSearch("ham curl"), "ham curl", "real words stay as typed");
 });

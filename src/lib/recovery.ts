@@ -1,7 +1,8 @@
-import { dateLabel, shiftDate, weekDates, weekdayOf } from "./dates.ts";
+import { dateLabel, shiftDate, weekDates } from "./dates.ts";
 import { regionsForExercises, type BodyRegion } from "./figure.ts";
 import { calculatePersonalRecords, type PersonalRecord } from "./progress.ts";
 import { isLifting, trackingOf } from "./tracking.ts";
+import { doneDates, isTrainingDay, type DayPlan } from "./training-days.ts";
 import type { MissedReason, Profile, WorkoutSession } from "./types";
 
 /**
@@ -167,13 +168,18 @@ export interface WeeklyReport {
 }
 
 /** Everything for "Your week with Rozi", from saved sessions only. `weekStart` is a Monday. */
-export function weeklyReport(profile: Pick<Profile, "trainingDays" | "trainingStartDate" | "sessionsPerWeek">, sessions: WorkoutSession[], weekStart: string, today: string): WeeklyReport {
+export function weeklyReport(profile: DayPlan & Pick<Profile, "trainingStyle" | "sessionsPerWeek">, sessions: WorkoutSession[], weekStart: string, today: string, yogaDates: string[] = []): WeeklyReport {
   const days = Array.from({ length: 7 }, (_, i) => shiftDate(weekStart, i));
   const weekEnd = days[6];
   const real = sessions.filter((session) => !session.sampleData);
   const inWeek = real.filter((session) => days.includes(session.date));
   const done = inWeek.filter((session) => session.status === "completed");
-  const planned = days.filter((day) => day >= profile.trainingStartDate && day <= today && profile.trainingDays.includes(weekdayOf(day))).length;
+  // Someone who only does yoga: their finished yoga days are the week (2026-12-28).
+  const yogaOnly = profile.trainingStyle === "yoga";
+  const doneDays = doneDates(profile, real, yogaDates);
+  const doneCount = days.filter((day) => doneDays.has(day)).length;
+  const what = yogaOnly ? (doneCount === 1 ? "yoga day" : "yoga days") : doneCount === 1 ? "workout" : "workouts";
+  const planned = days.filter((day) => day <= today && isTrainingDay(profile, day)).length;
   const groupSets = Object.fromEntries(MUSCLE_GROUPS.map((group) => [group, 0])) as Record<MuscleGroup, number>;
   let sets = 0;
   let reps = 0;
@@ -198,21 +204,21 @@ export function weeklyReport(profile: Pick<Profile, "trainingDays" | "trainingSt
   const checkIns = inWeek.map((session) => session.checkIn).filter((checkIn): checkIn is NonNullable<typeof checkIn> => Boolean(checkIn));
   const average = (values: number[]) => values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10 : null;
   const skipped = inWeek.filter((session) => session.status === "skipped");
-  const consistency = planned ? Math.round((Math.min(done.length, planned) / planned) * 100) : null;
+  const consistency = planned ? Math.round((Math.min(doneCount, planned) / planned) * 100) : null;
   // `planned` stops at today, so "every workout done" has to look at the whole week.
-  const moreToCome = today < weekEnd && done.length < days.filter((day) => day >= profile.trainingStartDate && profile.trainingDays.includes(weekdayOf(day))).length;
-  const rozi = !done.length
+  const moreToCome = today < weekEnd && doneCount < days.filter((day) => isTrainingDay(profile, day)).length;
+  const rozi = !doneCount
     ? !planned ? "Your plan starts soon. Rozi’s ready when you are."
-      : today <= weekEnd ? "Your week is still open. One short workout gets it going."
-      : "A quiet week. One short workout next week gets you rolling again."
+      : today <= weekEnd ? `Your week is still open. One short ${yogaOnly ? "flow" : "workout"} gets it going.`
+      : `A quiet week. One short ${yogaOnly ? "flow" : "workout"} next week gets you rolling again.`
     : consistency !== null && consistency >= 100 && moreToCome
-      ? `${done.length} ${done.length === 1 ? "workout" : "workouts"} done${newRecords.length ? `, ${newRecords.length} new ${newRecords.length === 1 ? "record" : "records"}` : ""}. You’re right on track.`
+      ? `${doneCount} ${what} done${newRecords.length ? `, ${newRecords.length} new ${newRecords.length === 1 ? "record" : "records"}` : ""}. You’re right on track.`
     : consistency !== null && consistency >= 100
-      ? `Every planned workout done${newRecords.length ? ` and ${newRecords.length} new ${newRecords.length === 1 ? "record" : "records"}` : ""}. Brilliant week!`
-      : `${done.length} ${done.length === 1 ? "workout" : "workouts"} done${newRecords.length ? `, ${newRecords.length} new ${newRecords.length === 1 ? "record" : "records"}` : ""}. Keep stacking small steps.`;
+      ? `Every planned ${yogaOnly ? "yoga day" : "workout"} done${newRecords.length ? ` and ${newRecords.length} new ${newRecords.length === 1 ? "record" : "records"}` : ""}. Brilliant week!`
+      : `${doneCount} ${what} done${newRecords.length ? `, ${newRecords.length} new ${newRecords.length === 1 ? "record" : "records"}` : ""}. Keep stacking small steps.`;
   return {
-    weekStart, weekEnd, planned, completed: done.length, skipped: skipped.length, consistency,
-    sets, reps, volumeKg: Math.round(volumeKg), minutes: done.every((session) => session.plan.actualMinutes) ? done.reduce((sum, session) => sum + (session.plan.actualMinutes ?? 0), 0) : null,
+    weekStart, weekEnd, planned, completed: doneCount, skipped: skipped.length, consistency,
+    sets, reps, volumeKg: Math.round(volumeKg), minutes: !(yogaOnly && !done.length) && done.every((session) => session.plan.actualMinutes) ? done.reduce((sum, session) => sum + (session.plan.actualMinutes ?? 0), 0) : null,
     newRecords, groupSets,
     avgEnergy: average(checkIns.map((checkIn) => checkIn.energy)),
     avgSoreness: average(checkIns.map((checkIn) => checkIn.soreness)),

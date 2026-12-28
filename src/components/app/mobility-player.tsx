@@ -1,5 +1,6 @@
 "use client";
 
+import { useBackClose } from "./use-back-close";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronLeft, Pause, Play, SkipForward, X } from "lucide-react";
@@ -25,6 +26,7 @@ export function MobilityPlayer({ routine, date, onClose }: { routine: MobilityRo
   const remainingWhenPaused = useRef(0);
   const step = steps[index];
   useScrollLock();
+  useBackClose(() => onClose(finished));
   const timed = step && step.move.kind !== "reps";
 
   const startPhase = useCallback((next: "ready" | "go", seconds: number) => {

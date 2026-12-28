@@ -9,11 +9,16 @@ import { useKeyboardFit } from "@/components/app/use-keyboard-fit";
 import { DEFAULT_CHECK_IN, useWorkoutDay } from "@/components/app/use-workout-day";
 import { dateLabel, hourIn, nextTrainingDate, weekDates } from "@/lib/dates";
 import { deadliftInfo, deadliftNextLine } from "@/lib/deadlifts";
+import { formatWeight } from "@/lib/logging";
 import { calculatePersonalRecords } from "@/lib/progress";
 import { calculateStreak } from "@/lib/rozi";
+import { doneDates } from "@/lib/training-days";
 import { suggestionForDay } from "@/lib/mobility";
 import { BMI_BAND_LABEL, bmi, bmiBand } from "@/lib/body";
 import { muscleRecovery, readyCount, recoveryLine, weeklyReport } from "@/lib/recovery";
+import { careOf } from "@/lib/care";
+import { keptOnPhone, offersTraining } from "@/lib/rozi-care";
+import { askedInIndian, INDIAN_PAIN, languageAnswer, tipFor } from "@/lib/rozi-tips";
 import { detectIntent, MAX_MESSAGE_LENGTH, SUGGESTED_QUESTIONS, type RoziIntent } from "@/lib/rozi-chat";
 import { planWorkout, type RoziPlan } from "@/lib/rozi-plan";
 import { routinePlan } from "@/lib/pro-tracking";
@@ -44,8 +49,8 @@ interface Message {
   reopened?: boolean;
   /** Cards from Rozi AI (built on the server from real data). */
   cards?: RoziCard[];
-  /** "ai" = answered by Rozi AI · "phone" = Rozi AI was on but busy, so answered on this phone. */
-  source?: "ai" | "phone";
+  /** "ai" = answered by Rozi AI · "phone" = Rozi AI was on but busy, so answered on this phone · "care" = kept on this phone (rozi-care.ts). */
+  source?: "ai" | "phone" | "care";
 }
 
 /** The four questions with a row of their own on the first screen; the rest stay as chips. */
@@ -91,7 +96,7 @@ function storedMessage(item: RoziStoredMessage): Message {
  * and whenever the AI can't answer — Rozi answers on this phone. Nothing is made up: with no data, Rozi says so.
  */
 export function RoziChatScreen() {
-  const { state, getState, recordedSessions, currentDate, planningProfile, upsertSession, isDemo, browserClient, setNotice, yogaDays } = useFitTrack();
+  const { state, getState, recordedSessions, currentDate, planningProfile, upsertSession, isDemo, browserClient, setNotice, yogaDays, weightUnit } = useFitTrack();
   const router = useRouter();
   const { plan, session: today } = useWorkoutDay(currentDate, DEFAULT_CHECK_IN);
   const name = state.profile.displayName;
@@ -137,7 +142,8 @@ export function RoziChatScreen() {
     window.addEventListener(ROZI_AI_CHOICE_EVENT, sync);
     return () => { window.clearTimeout(timer); window.removeEventListener(ROZI_AI_CHOICE_EVENT, sync); };
   }, []);
-  const canUseAi = !isDemo && Boolean(browserClient) && isAdultOn(state.profile, currentDate);
+  const adult = isAdultOn(state.profile, currentDate);
+  const canUseAi = !isDemo && Boolean(browserClient) && adult;
   const aiOn = canUseAi && aiChoice === "on";
   const offerAi = canUseAi && choiceRead && aiChoice === null;
 
@@ -173,32 +179,42 @@ export function RoziChatScreen() {
     setMood,
   }), [actions]);
 
+  const care = careOf(planningProfile, currentDate);
+  const careful = care.mode !== "normal";
   const checkingNow = thinking ? live.find((item) => item.state === "start") : undefined;
   const completed = recordedSessions.filter((item) => item.status === "completed" && item.date <= currentDate).sort((a, b) => a.date.localeCompare(b.date));
 
   /** The answer worked out on this phone, with what it read. Pain always gets the safety answer first. */
-  function phoneAnswer(intent: RoziIntent, question: string): Message {
-    if (PAIN.test(question)) return { from: "rozi", text: `I’m sorry, ${name}. Let’s leave it alone today. Stop anything that hurts, and see a health professional if the pain is strong, new or doesn’t settle.\n\nYour check-in can switch today to gentle recovery.`, link: { href: "/today", label: "Open today" } };
-    return { checked: phoneChecked(intent), ...answer(intent, question) };
+  function phoneAnswer(intent: RoziIntent, question: string, kept = false): Message {
+    if (PAIN.test(question) || INDIAN_PAIN.test(question)) return { from: "rozi", text: `I’m sorry, ${name}. Let’s leave it alone today. Stop anything that hurts, and see a health professional if the pain is strong, new or doesn’t settle.\n\nYour check-in can switch today to gentle recovery.`, link: { href: "/today", label: "Open today" } };
+    const language = askedInIndian(question);
+    if (language) return { from: "rozi", ...languageAnswer(language, { adult, signedIn: !isDemo, aiOn, careful }) };
+    return { checked: phoneChecked(intent), ...answer(intent, question, kept) };
   }
 
-  function answer(intent: RoziIntent, question: string): Message {
+  function answer(intent: RoziIntent, question: string, kept: boolean): Message {
     if (DEADLIFT_ACCESS.test(question)) return { from: "rozi", checked: ["your level and workouts"], link: { href: "/settings?section=safety", label: "Open Safety rules" },
       text: deadliftNextLine(deadliftInfo(planningProfile, recordedSessions, { signedIn: !isDemo, trainerLinked: Boolean(state.trainerLinked), today: currentDate })) };
+    const weight = state.bodyWeightEntries.at(-1)?.weightKg;
+    const tip = tipFor(intent, { adult, health: care.health, signedIn: !isDemo, shared: Boolean(state.profile.buddyAnchor), yoga: state.profile.trainingStyle === "yoga",
+      underweight: Boolean(state.profile.heightCm && weight) && bmiBand(bmi(state.profile.heightCm!, weight!)) === "under" });
+    if (tip) return { from: "rozi", ...tip };
     switch (intent) {
       case "PLAN_WORKOUT": {
-        const made = planWorkout(question, planningProfile);
+        if (care.mode === "wait") return { from: "rozi", text: "Only easy sessions for now. Today’s is on the Train page: a comfortable walk and slow breathing.", link: { href: "/today", label: "Open Train" } };
+        const made = planWorkout(question, planningProfile, undefined, { care });
         if (!made) return { from: "rozi", text: "I couldn’t find moves for that with your equipment. Add equipment in Settings → Your plan, or try another body area.", link: { href: "/settings?section=plan", label: "Your plan" } };
         return { from: "rozi", plan: made, text: `Here’s a ${made.routine.name.replace(" · by Rozi", "").toLowerCase()} for you — ${made.routine.exercises.length} moves, about ${made.minutes} minutes. ${made.note}` };
       }
       case "SWAP_EXERCISE": {
         // "replace squats with lunges": the part after "with/for/to" is the replacement.
         const [, out, wanted] = question.match(/^(.*?)\b(?:with|for|to)\b(.*)$/i) ?? [null, question, ""];
-        const suggestion = swapSuggestion(today, plan, planningProfile, { exercise: out, replacement: wanted || undefined });
+        if (care.mode === "wait") return { from: "rozi", text: "Only easy sessions for now, so there is nothing to swap. If a move doesn’t feel right, leave it out.", link: { href: "/today", label: "Open Train" } };
+        const suggestion = swapSuggestion(today, plan, planningProfile, { exercise: out, replacement: wanted || undefined }, care);
         if (suggestion.blocked === "rest-day") return { from: "rozi", text: "Today is a rest day, so there's nothing to swap. You can still train if you like.", link: { href: "/today?extra=1", label: "Train today anyway" } };
         if (suggestion.blocked === "completed") return { from: "rozi", text: "Today's workout is finished, so it stays as you did it. Your next one can be changed before you start.", link: { href: "/today", label: "View session" } };
         if (suggestion.blocked) return { from: "rozi", text: SWAP_BLOCK_TEXT[suggestion.blocked], cards: [swapCard(currentDate, { ...suggestion, from: null })] };
-        const notAllowed = suggestion.replacementNotAllowed ? ` ${suggestion.replacementNotAllowed} needs equipment you don't have set, or is locked for you, so here are close matches.` : "";
+        const notAllowed = suggestion.replacementNotAllowed ? ` ${suggestion.replacementNotAllowed} ${careful ? "doesn’t fit your plan right now" : "needs equipment you don't have set, or is locked for you"}, so here are close matches.` : "";
         return { from: "rozi", cards: [swapCard(currentDate, suggestion)], text: suggestion.from
           ? `Sure! Pick what to do instead of ${suggestion.from.name} — the sets and reps stay the same.${notAllowed}`
           : "Sure — you can swap any exercise. Tap Swap next to the one you want to change." };
@@ -220,8 +236,9 @@ export function RoziChatScreen() {
       }
       case "WEEKLY_WORKOUT_COUNT": {
         const week = weekDates(currentDate);
-        const done = completed.filter((item) => week.includes(item.date)).length;
-        return { from: "rozi", text: `${done} of ${state.profile.sessionsPerWeek} workouts done this week.${done >= state.profile.sessionsPerWeek ? " Goal reached!" : ""}` };
+        const doneOn = doneDates(state.profile, recordedSessions, yogaDays);
+        const done = week.filter((date) => doneOn.has(date)).length;
+        return { from: "rozi", text: `${done} of ${state.profile.sessionsPerWeek} ${state.profile.trainingStyle === "yoga" ? "yoga days" : "workouts"} done this week.${done >= state.profile.sessionsPerWeek ? " Goal reached!" : ""}` };
       }
       case "STREAK_STATUS": {
         const streak = calculateStreak(state.profile, recordedSessions, currentDate, yogaDays);
@@ -231,7 +248,7 @@ export function RoziChatScreen() {
       case "PROGRESS_CHECK": {
         const records = calculatePersonalRecords(completed);
         if (!records.length) return { from: "rozi", text: `You’ve finished ${completed.length} ${completed.length === 1 ? "workout" : "workouts"}. Log weights with your sets and I can show your best lifts.` };
-        const top = records.slice(0, 3).map((item) => `${item.exerciseName} ${item.loadKg} kg × ${item.reps}`).join("; ");
+        const top = records.slice(0, 3).map((item) => `${item.exerciseName} ${formatWeight(item.loadKg, weightUnit)} × ${item.reps}`).join("; ");
         return { from: "rozi", text: `${completed.length} workouts so far. Your best lifts: ${top}.`, link: { href: "/progress?view=strength", label: "See progress" } };
       }
       case "MOBILITY_RECOMMENDATION": {
@@ -239,8 +256,8 @@ export function RoziChatScreen() {
         return pick ? { from: "rozi", text: `Try “${pick.routine.title}”. ${pick.reason}`, link: { href: `/mobility?routine=${pick.routine.id}`, label: "Open routine" } } : { from: "rozi", text: "Have a look at the stretch routines.", link: { href: "/mobility", label: "Stretch & mobility" } };
       }
       case "WEEKLY_REPORT": {
-        const report = weeklyReport(state.profile, recordedSessions, weekDates(currentDate)[0], currentDate);
-        return { from: "rozi", text: `This week: ${report.completed} of ${report.planned} planned workouts, ${report.sets} sets${report.newRecords.length ? `, ${report.newRecords.length} new ${report.newRecords.length === 1 ? "record" : "records"}` : ""}. ${report.rozi}`, link: { href: "/report", label: "Open your week" } };
+        const report = weeklyReport(state.profile, recordedSessions, weekDates(currentDate)[0], currentDate, yogaDays);
+        return { from: "rozi", text: `This week: ${report.completed} of ${report.planned} planned ${state.profile.trainingStyle === "yoga" ? "yoga days" : `workouts, ${report.sets} sets`}${report.newRecords.length ? `, ${report.newRecords.length} new ${report.newRecords.length === 1 ? "record" : "records"}` : ""}. ${report.rozi}`, link: { href: "/report", label: "Open your week" } };
       }
       case "MUSCLE_RECOVERY": {
         const recovery = muscleRecovery(recordedSessions, currentDate);
@@ -255,7 +272,7 @@ export function RoziChatScreen() {
         const change = Math.round((latest.weightKg - first.weightKg) * 10) / 10;
         const value = state.profile.heightCm ? bmi(state.profile.heightCm, latest.weightKg) : null;
         const band = value ? bmiBand(value) : null;
-        return { from: "rozi", text: `Latest weight ${latest.weightKg} kg (${dateLabel(latest.measuredOn)})${entries.length > 1 ? `, ${change > 0 ? "+" : ""}${change} kg since ${dateLabel(first.measuredOn)}` : ""}${value ? `. BMI ${value.toFixed(1)}${band ? ` (${BMI_BAND_LABEL[band].toLowerCase()})` : ""}` : ""}.`, link: { href: "/progress?view=body#body", label: "See Body & BMI" } };
+        return { from: "rozi", text: `Latest weight ${formatWeight(latest.weightKg, weightUnit)} (${dateLabel(latest.measuredOn)})${entries.length > 1 ? `, ${change > 0 ? "+" : ""}${formatWeight(change, weightUnit)} since ${dateLabel(first.measuredOn)}` : ""}${value ? `. BMI ${value.toFixed(1)}${band ? ` (${BMI_BAND_LABEL[band].toLowerCase()})` : ""}` : ""}.`, link: { href: "/progress?view=body#body", label: "See Body & BMI" } };
       }
       default: {
         const exercise = exerciseAsked(question, { planningProfile, sessions: recordedSessions });
@@ -265,6 +282,7 @@ export function RoziChatScreen() {
             ? `Here’s the ${exercise.name.toLowerCase()}.${card.cues[0] ? ` Remember: ${card.cues[0].charAt(0).toLowerCase()}${card.cues[0].slice(1).replace(/\.$/, "")}.` : ""}`
             : `I can’t show the ${exercise.name.toLowerCase()} yet, but here’s what’s left.` };
         }
+        if (kept) return { from: "rozi", text: "I answer questions about training here on your phone, so they fit your plan. Ask me in one full sentence, such as:\n\n• Plan me a 20 min leg workout\n• Swap an exercise\n• Show me the wall push-up\n\nFor anything about your health, please ask your doctor." };
         return { from: "rozi", text: "I’m still learning that one. I can show you any exercise, or answer about today’s workout, your last workout, this week, your streak, progress, stretches and weight." };
       }
     }
@@ -285,10 +303,10 @@ export function RoziChatScreen() {
       const offers = reply.plan || reply.cards?.some((card) => card.type === "action" && card.action.status === "awaiting_approval");
       setMood(PAIN.test(question) ? "caring" : offers ? "suggesting" : "ready");
     };
-    if (!aiOn || !browserClient) {
+    const keep = (): Message => ({ ...phoneAnswer(detectIntent(question), question, true), source: "care" });
+    if (!aiOn || !browserClient || keptOnPhone(care, question)) {
       // A short "thinking" moment with Rozi, so the answer feels like a reply (the answer itself is instant).
-      const intent = detectIntent(question);
-      const reply = phoneAnswer(intent, question);
+      const reply = aiOn ? keep() : phoneAnswer(detectIntent(question), question);
       window.setTimeout(() => show(reply), 650);
       return;
     }
@@ -301,7 +319,10 @@ export function RoziChatScreen() {
     void askRoziAi(client, question, fetch, conversationId, onCheck).then((result) => {
       let reply: Message;
       if (result.conversationId) keepConversation(result.conversationId);
-      if (result.ok) {
+      if (result.ok && careful && result.cards.some(offersTraining)) {
+        // The server doesn't know about the careful plan: its suggestion is not shown.
+        reply = keep();
+      } else if (result.ok) {
         const plan = result.cards.find((card) => card.type === "plan");
         reply = { from: "rozi", text: result.text, cards: result.cards, checked: result.checked, source: "ai", ...(plan?.type === "plan" ? { plan: plan.plan } : {}) };
       } else if (!result.fallback) {
@@ -392,7 +413,11 @@ export function RoziChatScreen() {
             {STARTERS.map(({ question, Icon, tint }) => <button key={question} type="button" onClick={() => ask(question)}><i className={tint} aria-hidden="true"><Icon /></i><strong>{question}</strong><ChevronRight aria-hidden="true" /></button>)}
           </div>
         </div>}
-        {!fresh && messages.map((message, index) => (
+        {!fresh && messages.map((message, index) => {
+          // An AI suggestion from before the careful plan (an older chat): the words stay, its buttons don't.
+          const hidden = careful && message.source === "ai" && Boolean(message.cards?.some(offersTraining));
+          const cards = hidden ? message.cards!.filter((card) => !offersTraining(card)) : message.cards;
+          return (
           <div key={index} className={`chat-row ${message.from}`}>
             {Boolean(message.checked?.length) && <ul className="chat-checked">{message.checked!.map((label) => <li key={label}><i><Check aria-hidden="true" /></i>Checked {label}</li>)}</ul>}
             <div className="chat-bubble">
@@ -401,13 +426,16 @@ export function RoziChatScreen() {
               {message.link && <Link href={message.link.href} className="chat-link">{message.link.label} <ArrowRight aria-hidden="true" /></Link>}
               {message.source === "ai" && <span className="rozi-ai-tag"><Sparkles aria-hidden="true" /> Answered with AI</span>}
               {message.source === "phone" && <span className="rozi-ai-tag"><Smartphone aria-hidden="true" /> Answered on your phone. Rozi AI is busy</span>}
+              {message.source === "care" && <span className="rozi-ai-tag"><Smartphone aria-hidden="true" /> Answered on your phone, to fit your plan</span>}
+              {hidden && <span className="rozi-ai-tag"><Smartphone aria-hidden="true" /> The suggestion is hidden: it may not fit your plan now</span>}
             </div>
-            {message.plan && <RoziPlanCard plan={message.plan} reopened={message.reopened} onChoose={(choice) => choosePlan(message.plan!, choice)}
+            {message.plan && !hidden && <RoziPlanCard plan={message.plan} reopened={message.reopened} onChoose={(choice) => choosePlan(message.plan!, choice)}
               startNote={plan ? `This replaces today’s planned ${plan.title.split(" · ")[0]}.` : "This becomes today’s workout."} />}
-            {message.cards && <RoziCards cards={message.cards} />}
+            {cards && <RoziCards cards={cards} />}
             {message.source === "ai" && <button type="button" className="text-button rozi-report" onClick={() => setReporting({ question: messages.slice(0, index).findLast((item) => item.from === "me")?.text ?? "", answer: message.text })}><Flag aria-hidden="true" /> Report this answer</button>}
           </div>
-        ))}
+          );
+        })}
         {offerAi && <section className="rozi-optin" aria-label="Rozi AI">
           <h3><Sparkles aria-hidden="true" /> Smarter answers from Rozi</h3>
           <p>Rozi can use an AI model (Groq or Google Gemini) to understand any question and explain your training. To answer, it sends your question and only the workout details it needs — like sets, weights, height and body weight. Never your name, email or phone.</p>

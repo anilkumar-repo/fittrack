@@ -1,5 +1,6 @@
 "use client";
 
+import { useBackClose } from "./use-back-close";
 import { useCallback, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { ArrowRight, ChevronDown, X } from "lucide-react";
@@ -76,6 +77,8 @@ export function RestTimer({ endsAt, totalSeconds, exerciseName, onAdjust, onDism
     setSmall(next);
     if (!reduced) { setMorph(next ? "shrink" : "grow"); window.setTimeout(() => setMorph(""), 320); }
   }
+  // The full rest page covers the workout, so Back makes it small instead of leaving the workout.
+  useBackClose(() => resize(true), inWorkout && !small && !leaving);
   // The small timer takes room at the bottom: keep the open set clear of the main button above it
   // (a frame later, once the page has its new height).
   useEffect(() => {

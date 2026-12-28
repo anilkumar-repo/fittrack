@@ -1,5 +1,6 @@
 "use client";
 
+import { useBackClose } from "./use-back-close";
 import { useScrollLock } from "./use-scroll-lock";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -26,15 +27,20 @@ const WEEKDAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
  */
 // roziMood stays in the props for callers; the notebook design always shows the pointing Rozi.
 export function WorkoutCelebration({ session, setsDone }: { session: WorkoutSession; setsDone: number; roziMood: RoziMood }) {
-  const { state, recordedSessions, yogaDays, currentDate, accountLoading, setCelebrating } = useFitTrack();
+  const { state, recordedSessions, yogaDays, currentDate, accountLoading, setCelebrating, weightUnit } = useFitTrack();
   const key = `${SEEN_PREFIX}${session.date}`;
   // First a full-screen moment when there is one, then the notebook. Decided once, when it opens.
   const [stage, setStage] = useState<WorkoutMoment | "notebook" | "closed" | null>(null);
   const open = stage === "notebook";
   useScrollLock(open);
+  function close() {
+    try { window.localStorage.setItem(key, "1"); } catch { /* may show again next time */ }
+    setStage("closed");
+  }
+  useBackClose(close, open);
   const [shown, setShown] = useState(0);
   const timeline = useMemo(() => buildStreakTimeline(state.profile, recordedSessions, session.date, yogaDays), [state.profile, recordedSessions, session.date, yogaDays]);
-  const recap = useMemo(() => workoutRecap(recordedSessions, session.date, state.profile), [recordedSessions, session.date, state.profile]);
+  const recap = useMemo(() => workoutRecap(recordedSessions, session.date, state.profile, weightUnit), [recordedSessions, session.date, state.profile, weightUnit]);
   const recapItems = recap ? [...recap.records, ...recap.compared.filter((item) => item.change === "up").map((item) => item.text)].slice(0, 3) : [];
   const streak = timeline.current;
   const repaired = timeline.repairedOn.includes(session.date);
@@ -76,11 +82,6 @@ export function WorkoutCelebration({ session, setsDone }: { session: WorkoutSess
       setStage("notebook");
     }} />;
   }
-  function close() {
-    try { window.localStorage.setItem(key, "1"); } catch { /* may show again next time */ }
-    setStage("closed");
-  }
-
   const title = repaired ? "Streak repaired!" : streak <= 1 ? "A streak is born!" : streak % 10 === 0 ? "What a milestone!" : "Another one done!";
   const line = repaired
     ? `Your streak is back. ${timeline.repairsLeft} ${timeline.repairsLeft === 1 ? "repair" : "repairs"} left.`

@@ -1,5 +1,6 @@
 "use client";
 
+import { useBackClose } from "./use-back-close";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import {
@@ -14,6 +15,7 @@ import { validBirthDate } from "@/lib/discover";
 import { waterTargetMl } from "@/lib/wellness";
 import { ACTIVITY_OPTIONS, DID_YOU_KNOW, equipmentPicture, FOCUS_OPTIONS, GYM_OPTIONS, gymPicture, gymPreset, type DailyActivity, type FocusArea, type GymType } from "@/lib/onboarding";
 import { BmiCard, draftStats, draftWhy, EMPTY_BODY_DRAFT, WhyFields, whyDraftValid, type BodyDraft } from "./body-form";
+import { readSetupDraft, saveSetupDraft } from "@/lib/setup-draft";
 import { hasSupabaseConfig } from "@/lib/supabase-browser";
 import { EQUIPMENT_OPTIONS } from "@/lib/templates";
 import { todayInTimeZone } from "@/lib/demo-data";
@@ -61,43 +63,61 @@ const BIRTH_YEARS = Array.from({ length: 78 }, (_, i) => THIS_YEAR - MIN_AGE - 7
 const HEIGHTS_CM = Array.from({ length: 111 }, (_, i) => 120 + i);
 const HEIGHTS_IN = Array.from({ length: 43 }, (_, i) => 48 + i);
 
+/** Everything answered so far, kept on this phone until setup is finished. */
+interface SetupDraft {
+  step: Step; name: string; style: TrainingStyle | null; yogaDays: number[]; days: number[]; goal: TrainingGoal; goalTouched: boolean; level: ExperienceLevel; body: BodyDraft; focus: FocusArea;
+  activity: DailyActivity | null; gym: GymType | null; minutes: number; knowsEquipment: boolean; equipment: EquipmentKey[]; firstDay: "today" | "tomorrow" | "unsure";
+  birth: { year: number; month: number; day: number; chosen: boolean };
+}
+
 /** First-run setup, one question per screen (like the reference apps). Every answer can be changed later in Settings. */
 export function Welcome() {
   const { state, isDemo, completeOnboarding, stageOnboarding, figure, setFigure } = useFitTrack();
+  const [draft] = useState(() => readSetupDraft<SetupDraft>());
   // With account sync available, the last step creates the account (or signs in) by email code.
-  const [style, setStyle] = useState<TrainingStyle | null>(state.profile.trainingStyle ?? null);
-  const [yogaDays, setYogaDays] = useState<number[]>(state.profile.yogaDays ?? []);
+  const [style, setStyle] = useState<TrainingStyle | null>(draft.style ?? state.profile.trainingStyle ?? null);
+  const [yogaDays, setYogaDays] = useState<number[]>(draft.yogaDays ?? state.profile.yogaDays ?? []);
   const asked = BASE_QUESTIONS.filter((item) => style === "yoga" ? !STRENGTH_ONLY.has(item) && item !== "yogadays" : style === "both" ? true : item !== "yogadays");
   const QUESTIONS: Step[] = isDemo && hasSupabaseConfig() ? [...asked, "account"] : asked;
-  const [step, setStep] = useState<Step>("hero");
+  const [step, setStep] = useState<Step>(() => {
+    const saved = draft.step === "building" ? "program" : draft.step ?? "hero";
+    return saved === "hero" || saved === "slides" || QUESTIONS.includes(saved) ? saved : QUESTIONS[QUESTIONS.length - 1];
+  });
   const [slide, setSlide] = useState(0);
+  // The question on screen fades out, then the next one fades in (CSS .onb-ask). A second tap while it fades is ignored,
+  // and so is a wheel still turning: the answer is the row that showed when Continue was tapped.
+  const leaving = useRef(false);
   // After signing out or deleting the account the app opens here with the sign-in form showing (?signin=1).
   const [showSignIn, setShowSignIn] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("signin"));
-  const [name, setName] = useState(isDemo ? "" : state.profile.displayName);
-  const [days, setDays] = useState<number[]>(state.profile.trainingDays);
-  const [goal, setGoal] = useState<TrainingGoal>(goalOf(state.profile));
-  const [level, setLevel] = useState<ExperienceLevel>(levelOf(state.profile));
-  const [body, setBody] = useState<BodyDraft>({ ...EMPTY_BODY_DRAFT, heightCm: "170", feet: "5", inches: "7", weight: "70", });
-  const [goalTouched, setGoalTouched] = useState(false);
-  const [focus, setFocus] = useState<FocusArea>(state.profile.focusArea ?? "balanced");
-  const [activity, setActivity] = useState<DailyActivity | null>(state.profile.dailyActivity ?? null);
-  const [gym, setGym] = useState<GymType | null>(state.profile.gymType ?? null);
-  const [minutes, setMinutes] = useState(state.profile.preferredSessionMinutes);
-  const [knowsEquipment, setKnowsEquipment] = useState(state.profile.equipmentAvailability === "verified");
-  const [equipment, setEquipment] = useState<EquipmentKey[]>(state.profile.availableEquipment);
+  const [name, setName] = useState(draft.name ?? (isDemo ? "" : state.profile.displayName));
+  const [days, setDays] = useState<number[]>(draft.days ?? state.profile.trainingDays);
+  const [goal, setGoal] = useState<TrainingGoal>(draft.goal ?? goalOf(state.profile));
+  const [level, setLevel] = useState<ExperienceLevel>(draft.level ?? levelOf(state.profile));
+  const [body, setBody] = useState<BodyDraft>({ ...EMPTY_BODY_DRAFT, heightCm: "170", feet: "5", inches: "7", weight: "70", ...draft.body });
+  const [goalTouched, setGoalTouched] = useState(draft.goalTouched ?? false);
+  const [focus, setFocus] = useState<FocusArea>(draft.focus ?? state.profile.focusArea ?? "balanced");
+  const [activity, setActivity] = useState<DailyActivity | null>(draft.activity ?? state.profile.dailyActivity ?? null);
+  const [gym, setGym] = useState<GymType | null>(draft.gym ?? state.profile.gymType ?? null);
+  const [minutes, setMinutes] = useState(draft.minutes ?? state.profile.preferredSessionMinutes);
+  const [knowsEquipment, setKnowsEquipment] = useState(draft.knowsEquipment ?? state.profile.equipmentAvailability === "verified");
+  const [equipment, setEquipment] = useState<EquipmentKey[]>(draft.equipment ?? state.profile.availableEquipment);
   const [equipmentQuery, setEquipmentQuery] = useState("");
-  const [firstDay, setFirstDay] = useState<"today" | "tomorrow" | "unsure">("today");
+  const [firstDay, setFirstDay] = useState<"today" | "tomorrow" | "unsure">(draft.firstDay ?? "today");
   // Nothing is saved until a wheel moves: a date nobody chose must never decide whether someone is an adult.
   const [birth, setBirth] = useState(() => {
+    if (draft.birth) return draft.birth;
     const [year, month, day] = (validBirthDate(state.profile.birthDate) ?? "1996-06-15").split("-").map(Number);
     return { year, month, day, chosen: Boolean(validBirthDate(state.profile.birthDate)) };
   });
-  const birthDate = `${birth.year}-${String(birth.month).padStart(2, "0")}-${String(birth.day).padStart(2, "0")}`;
+  // The picked day is kept as picked: flicking Month from June to January passes February, and the 30th must come back.
+  const birthDay = Math.min(birth.day, daysInMonth(birth.year, birth.month));
+  const birthDate = `${birth.year}-${String(birth.month).padStart(2, "0")}-${String(birthDay).padStart(2, "0")}`;
   const birthAge = ageFrom({ birthDate }, todayInTimeZone(state.profile.timeZone)) ?? 0;
   function pickBirth(patch: Partial<typeof birth>) {
-    const next = { ...birth, ...patch, chosen: true };
-    next.day = Math.min(next.day, daysInMonth(next.year, next.month));
-    setBirth(next);
+    if (!leaving.current) setBirth((current) => ({ ...current, ...patch, chosen: true }));
+  }
+  function pickHeight(patch: Partial<BodyDraft>) {
+    if (!leaving.current) setBody((current) => ({ ...current, ...patch }));
   }
   const bodyStats = { ...draftStats(body, "kg"), age: birthAge || undefined };
   const plan = validBodyStats(bodyStats) ? bodyPlan(bodyStats) : null;
@@ -106,6 +126,12 @@ export function Welcome() {
   const daysHint = trainingDaysHint(days.length);
   const metric = body.unit === "metric";
   const canContinue = step === "style" ? Boolean(style) : step === "yogadays" ? yogaDays.length > 0 : step === "name" ? Boolean(name.trim()) : step === "stats" ? Boolean(plan) : step === "why" ? whyDraftValid(body) : step === "days" ? daysValid : step === "activity" ? Boolean(activity) : step === "gym" ? Boolean(gym) : step === "birth" ? birth.chosen && birthAge >= MIN_AGE : true;
+
+  // A refresh or a closed app comes back to this question with the answers filled in. The app shell removes it after setup.
+  useEffect(() => {
+    if (step === "hero") return;
+    saveSetupDraft({ step, name, style, yogaDays, days, goal, goalTouched, level, body, focus, activity, gym, minutes, knowsEquipment, equipment, firstDay, birth } satisfies SetupDraft);
+  }, [step, name, style, yogaDays, days, goal, goalTouched, level, body, focus, activity, gym, minutes, knowsEquipment, equipment, firstDay, birth]);
 
   useEffect(() => { if (step === "firstday" || step === "reminders") preloadPlanRozi(); }, [step]);
 
@@ -153,8 +179,6 @@ export function Welcome() {
   function switchUnit(unit: "metric" | "us") {
     setBody((current) => current.unit === unit ? current : { ...current, unit });
   }
-  // The question on screen fades out, then the next one fades in (CSS .onb-ask). A second tap while it fades is ignored.
-  const leaving = useRef(false);
   function go(next: Step) {
     const show = () => { leaving.current = false; setStep(next); window.scrollTo({ top: 0 }); };
     const parts = document.querySelectorAll(".onb-ask > :not(.onb-top, .onb-cta)");
@@ -164,6 +188,14 @@ export function Welcome() {
     parts.forEach((part) => part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }));
     window.setTimeout(show, 160);
   }
+
+  /** The arrow at the top and the phone's Back button do the same. */
+  function back() {
+    if (step === "slides" && slide) { setSlide(slide - 1); return; }
+    const before = step === "slides" ? "hero" : position <= 0 ? "slides" : QUESTIONS[position - 1];
+    go(before === "building" ? "reminders" : before);
+  }
+  useBackClose(back, step !== "hero");
 
   function next() {
     // The email step finishes by signing in, never by this button or a bubbled form submit.
@@ -228,7 +260,7 @@ export function Welcome() {
     return (
       <main className="onb">
         <section className="onb-frame slides" aria-labelledby="onb-title">
-          <div className="onb-top"><button type="button" className="onb-back" aria-label="Back" onClick={() => slide ? setSlide(slide - 1) : go("hero")}><ArrowLeft aria-hidden="true" /></button><button type="button" className="onb-skip" onClick={() => go("name")}>Skip</button></div>
+          <div className="onb-top"><button type="button" className="onb-back" aria-label="Back" onClick={back}><ArrowLeft aria-hidden="true" /></button><button type="button" className="onb-skip" onClick={() => go("name")}>Skip</button></div>
           <h1 id="onb-title">{current.title}</h1>
           <p className="onb-lead">{current.text}</p>
           <span className="slide-art" aria-hidden="true"><Image key={slide} src={`/rozi/slides/v1/${["slide-log", "slide-progress", "slide-friends"][slide]}.webp`} alt="" width={900} height={600} sizes="(max-width: 700px) 90vw, 440px" priority /></span>
@@ -256,7 +288,7 @@ export function Welcome() {
       {/* The email step has its own form, and forms cannot sit inside each other. */}
       <Frame className={`onb-frame onb-ask ${CALM.has(step) ? "onb-calm" : ""}`} aria-labelledby="onb-title" onSubmit={step === "account" ? undefined : (event: React.FormEvent) => { event.preventDefault(); next(); }}>
         <div className="onb-top">
-          <button type="button" className="onb-back" aria-label="Back" onClick={() => go(position === 0 ? "slides" : QUESTIONS[position - 1] === "building" ? "reminders" : QUESTIONS[position - 1])}><ArrowLeft aria-hidden="true" /></button>
+          <button type="button" className="onb-back" aria-label="Back" onClick={back}><ArrowLeft aria-hidden="true" /></button>
           <div className="onb-progress" role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={QUESTIONS.length} aria-valuenow={position + 1}>
             {[0, 1, 2].map((part) => <i key={part}><b style={{ width: `${Math.min(1, Math.max(0, ((position + 1) / QUESTIONS.length) * 3 - part)) * 100}%` }} /></i>)}
           </div>
@@ -277,8 +309,8 @@ export function Welcome() {
             <button type="button" role="radio" aria-checked={!metric} className={!metric ? "selected" : ""} onClick={() => switchUnit("us")}>Feet and inches</button>
           </div>
           {metric
-            ? <WheelPicker key="cm" label="Height in centimetres" items={HEIGHTS_CM} value={Number(body.heightCm) || 170} format={(cm) => `${cm} cm`} onChange={(cm) => setBody((current) => ({ ...current, heightCm: String(cm) }))} />
-            : <WheelPicker key="in" label="Height in feet and inches" items={HEIGHTS_IN} value={(Number(body.feet) || 5) * 12 + (Number(body.inches) || 0)} format={(inches) => `${Math.floor(inches / 12)}′ ${inches % 12}″`} onChange={(inches) => setBody((current) => ({ ...current, feet: String(Math.floor(inches / 12)), inches: String(inches % 12) }))} />}
+            ? <WheelPicker key="cm" label="Height in centimetres" items={HEIGHTS_CM} value={Number(body.heightCm) || 170} format={(cm) => `${cm} cm`} onChange={(cm) => pickHeight({ heightCm: String(cm) })} />
+            : <WheelPicker key="in" label="Height in feet and inches" items={HEIGHTS_IN} value={(Number(body.feet) || 5) * 12 + (Number(body.inches) || 0)} format={(inches) => `${Math.floor(inches / 12)}′ ${inches % 12}″`} onChange={(inches) => pickHeight({ feet: String(Math.floor(inches / 12)), inches: String(inches % 12) })} />}
         </>}
 
         {step === "weight" && <>
@@ -298,7 +330,7 @@ export function Welcome() {
           <WriteTitle>When were you born?</WriteTitle>
           <p className="onb-lead">Your age sets safe targets. It stays private.</p>
           <div className="wheels wheels-date">
-            <WheelPicker label="Day" items={Array.from({ length: daysInMonth(birth.year, birth.month) }, (_, i) => i + 1)} value={birth.day} onChange={(day) => pickBirth({ day })} />
+            <WheelPicker label="Day" items={Array.from({ length: daysInMonth(birth.year, birth.month) }, (_, i) => i + 1)} value={birthDay} onChange={(day) => pickBirth({ day })} />
             <WheelPicker label="Month" items={MONTHS} value={birth.month} format={(month) => MONTH_NAMES[month - 1]} onChange={(month) => pickBirth({ month })} />
             <WheelPicker label="Year" items={BIRTH_YEARS} value={birth.year} onChange={(year) => pickBirth({ year })} />
           </div>
@@ -466,6 +498,7 @@ export function Welcome() {
           <WriteTitle>Save your plan{name.trim() ? `, ${name.trim()}` : ""}</WriteTitle>
           <p className="onb-lead">Enter your email and we’ll send a 6-digit code. No password. Your plan, streak and progress stay safe on any phone, and you can add friends.</p>
           <div className="onb-sign-in"><SignInForm beforeSignIn={() => { rememberFirstDay(); stageOnboarding(answers(), bodyStats.weightKg); }} /></div>
+          <button type="button" className="text-button onb-link" onClick={finish}>Do this later</button>
         </>}
 
         {step !== "account" && step !== "reminders" && <button className="button button-primary onb-cta live-next" disabled={!canContinue}><span>{step === "program" ? (QUESTIONS.includes("account") ? "Save my program" : "Start my plan") : position === QUESTIONS.length - 1 ? "Start my plan" : "Continue"}</span><i><ArrowRight aria-hidden="true" /></i></button>}

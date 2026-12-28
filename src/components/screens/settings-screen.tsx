@@ -22,6 +22,8 @@ import { FIGURE_OPTIONS } from "@/lib/figure";
 import { EQUIPMENT_OPTIONS, RULE_VERSION, TEMPLATE_VERSION } from "@/lib/templates";
 import type { Profile } from "@/lib/types";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { CareSettings } from "@/components/app/health-questions";
+import { careOf } from "@/lib/care";
 import { PageTop } from "@/components/ui/page-top";
 import { AboutText, ContactText, HealthText, PrivacyText, TermsText } from "@/components/app/legal-text";
 import { feelOn, subscribeFeel } from "@/lib/feel";
@@ -56,7 +58,7 @@ function withoutUnchanged(draft: Partial<Profile>, saved: Profile): Partial<Prof
 }
 
 export function SettingsScreen() {
-  const { state, currentDate, isDemo, browserClient, updateProfile, refreshTrainerClients, weightUnit, setWeightUnit, theme, setTheme, figure, setFigure } = useFitTrack();
+  const { state, currentDate, planningProfile, setCare, isDemo, browserClient, updateProfile, refreshTrainerClients, weightUnit, setWeightUnit, theme, setTheme, figure, setFigure } = useFitTrack();
   // "Your plan" changes are held as a draft until Save; Discard drops them.
   const [draft, setDraft] = useState<Partial<Profile>>({});
   const params = useSearchParams();
@@ -70,6 +72,8 @@ export function SettingsScreen() {
   function saveDraft() {
     if (!dirty || nameMissing) return;
     updateProfile({ ...draft, ...(draft.displayName !== undefined ? { displayName: draft.displayName.trim() } : {}) });
+    // Choosing a harder level by hand is choosing the normal plan; a level that went up by itself is asked about on Train.
+    if (draft.experience && draft.experience !== "beginner" && careOf(planningProfile, currentDate).automatic) setCare({ gentle: false });
     setDraft({});
   }
   useUnsavedGuard(dirty);
@@ -210,6 +214,7 @@ export function SettingsScreen() {
       </>}
       {section === "feel" && <FeelCard />}
       {section === "safety" && <>
+          <CareSettings />
           {profile.trainerRole && !isDemo
             ? <><TrainerControls client={browserClient} trainerId={profile.id} trainerRole={profile.trainerRole} clients={state.trainerClients ?? []} refresh={refreshTrainerClients} />
                 <article className="panel settings-group"><h3><ShieldCheck aria-hidden="true" /> Your own training</h3><DeadliftSetting /></article></>

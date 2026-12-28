@@ -1,5 +1,8 @@
 import { shiftDate, weekdayOf } from "./dates.ts";
-import type { MissedReason, Profile, WorkoutSession } from "./types";
+import { isTrainingDay, type DayPlan } from "./training-days.ts";
+import type { MissedReason, WorkoutSession } from "./types";
+
+export { isTrainingDay };
 
 /** Each streak comes with this many repairs. When they run out, a break restarts the streak at day one. */
 export const REPAIRS_PER_STREAK = 5;
@@ -46,13 +49,8 @@ function daysBetween(later: string, earlier: string): number {
   return Math.round((Date.parse(`${later}T12:00:00Z`) - Date.parse(`${earlier}T12:00:00Z`)) / 86_400_000);
 }
 
-/** A day the plan has a workout on (from the start date onwards). */
-export function isTrainingDay(profile: Pick<Profile, "trainingDays" | "trainingStartDate">, date: string): boolean {
-  return date >= profile.trainingStartDate && profile.trainingDays.includes(weekdayOf(date));
-}
-
 /** `yogaDays`: dates with a finished yoga flow (2026-11-26); they keep the streak going like a workout does. */
-export function buildStreakTimeline(profile: Pick<Profile, "trainingDays" | "trainingStartDate">, sessions: WorkoutSession[], today: string, yogaDays: string[] = []): StreakTimeline {
+export function buildStreakTimeline(profile: DayPlan, sessions: WorkoutSession[], today: string, yogaDays: string[] = []): StreakTimeline {
   const real = sessions.filter((session) => !session.sampleData);
   const done = new Set([...real.filter((session) => session.status === "completed" && session.date <= today).map((session) => session.date), ...yogaDays.filter((date) => date <= today)]);
   const reasons = new Map(real.filter((session) => session.missedReason).map((session) => [session.date, session.missedReason!.reason]));
@@ -152,7 +150,7 @@ export interface StreakMilestone {
 }
 
 /** The streak trail's flag (2026-12-04). Null while there is no streak to grow or a repair is pending. */
-export function streakMilestone(timeline: StreakTimeline, profile: Pick<Profile, "trainingDays" | "trainingStartDate">, today: string): StreakMilestone | null {
+export function streakMilestone(timeline: StreakTimeline, profile: DayPlan, today: string): StreakMilestone | null {
   if (timeline.current === 0 || timeline.repair) return null;
   const target = timeline.current < timeline.best ? timeline.best : MILESTONES.find((value) => value > timeline.current) ?? Math.ceil((timeline.current + 1) / 100) * 100;
   const left = target - timeline.current;

@@ -13,6 +13,7 @@ import { LivingRozi } from "@/components/app/rozi";
 import { Avatar } from "@/components/app/avatar";
 import { hasSupabaseConfig } from "@/lib/supabase-browser";
 import { calculateStreak, roziMoment, roziPicture, winsForWorkout } from "@/lib/rozi";
+import { doneDates } from "@/lib/training-days";
 import { useOpenPage } from "@/components/app/use-open-page";
 import { sessionForDate, useFitTrack } from "@/components/app/fit-track-provider";
 import { DEFAULT_CHECK_IN, useWorkoutDay } from "@/components/app/use-workout-day";
@@ -46,7 +47,8 @@ export function OverviewScreen() {
   const goal = state.profile.sessionsPerWeek;
   const week = weekDates(currentDate);
   const completed = recordedSessions.filter((session) => session.status === "completed");
-  const doneThisWeek = completed.filter((session) => week.includes(session.date)).length;
+  const doneOn = doneDates(state.profile, recordedSessions, yogaDays);
+  const doneThisWeek = week.filter((date) => doneOn.has(date)).length;
   const nextDate = nextTrainingDate(state.profile, currentDate);
   const totalSets = plan?.exercises.reduce((sum, exercise) => sum + exercise.sets, 0) ?? 0;
   // A finished workout shows what was really done, not what was planned.
@@ -139,7 +141,7 @@ export function OverviewScreen() {
       <Card className="today-week" aria-labelledby="today-week-title">
         <div className="today-row-head">
           <h3 id="today-week-title">This week</h3>
-          <Link href="/progress" className="today-row-link">{doneThisWeek >= goal ? "Goal reached" : `${doneThisWeek} of ${goal} done`}<ChevronRight aria-hidden="true" /></Link>
+          <Link href="/progress" className="today-row-link">{doneThisWeek >= goal ? "Goal reached" : `${doneThisWeek} of ${goal} ${!yogaOnly ? "done" : goal === 1 ? "yoga day" : "yoga days"}`}<ChevronRight aria-hidden="true" /></Link>
         </div>
         <div className="week-strip">
           {week.map((date) => {

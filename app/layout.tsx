@@ -28,14 +28,12 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  // Behave like an installed app: no pinch or double-tap zoom.
-  maximumScale: 1,
-  userScalable: false,
+  // Two fingers may zoom (2026-12-28), for small text. Double-tap zoom stays off (touch-action in globals.css).
   viewportFit: "cover",
   themeColor: "#0b0f12",
 };
 
-const APP_FEEL_SCRIPT = `try{var s=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;if(s){document.documentElement.classList.add("standalone");document.addEventListener("gesturestart",function(e){e.preventDefault()},{passive:false});document.addEventListener("touchmove",function(e){if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false})}}catch(e){}`;
+const APP_FEEL_SCRIPT = `try{var s=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;if(s){document.documentElement.classList.add("standalone")}}catch(e){}`;
 
 // iOS can't switch a Home Screen web app's icon with the system appearance: it copies the icon once, when the app is
 // added. So the page offers the icon that matches the phone right now — dark Rozi when the phone is in dark mode —
@@ -50,7 +48,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         {/* Applies the saved theme before the first paint, so the page never flashes the other theme. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-        {/* In the installed Home Screen app, block pinch zoom so it feels like a native app. */}
+        {/* Marks the installed Home Screen app for the styles. */}
         <script dangerouslySetInnerHTML={{ __html: APP_FEEL_SCRIPT }} />
       </head>
       <body>{children}<ServiceWorkerRegistration /><script dangerouslySetInnerHTML={{ __html: ICON_SCRIPT }} /></body>
