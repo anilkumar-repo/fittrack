@@ -19,7 +19,7 @@ The current single pictures were cut out of a "front + back side by side" image 
 
 Only the views where the muscle is visible need a coloured picture. Every other view reuses the plain body (`base`) of that side.
 
-That makes **16 images per figure** and **48 in total** (female, male, neutral).
+That makes **16 images per figure** and **32 in total** (female, male; Neutral was removed on 2026-12-30).
 
 ### Best way to keep them consistent (important)
 
@@ -44,7 +44,6 @@ Portrait 1024 x 2048 (1:2).
 |---|---|
 | female | `Athletic adult woman, toned and defined, hair in a neat high bun, calm neutral face.` |
 | male | `Athletic adult man, lean and muscular, short buzz-cut hair, calm neutral face.` |
-| neutral | `Gender-neutral athletic mannequin, smooth bald head, soft simplified face, balanced proportions (neither male nor female).` |
 
 ### View line (add one)
 
@@ -76,7 +75,7 @@ Colour for every highlight: **vivid red-orange #E5482F**, glossy, following the 
 | `{figure}-calves-front` | front | `Paint only the lower-leg muscles visible from the front (tibialis anterior and the inner calf edge) on both legs red-orange.` |
 | `{figure}-calves-back` | back | `Paint only the calf muscles (gastrocnemius and soleus) on both legs red-orange.` |
 
-`{figure}` = `female`, `male`, `neutral` → 16 × 3 = **48 images**.
+`{figure}` = `female`, `male` → 16 × 2 = **32 images**.
 
 **Save to:** `design/figures-incoming/singles/` as PNG or WebP, named exactly as in the table (for example `male-glutes-back.png`).
 

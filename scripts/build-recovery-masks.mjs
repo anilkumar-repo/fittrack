@@ -8,7 +8,7 @@ import sharp from "sharp";
 const SRC = "public/figures/v4";
 const OUT = "public/figures/masks/v1";
 mkdirSync(OUT, { recursive: true });
-const FIGURES = ["male", "female", "neutral"];
+const FIGURES = ["male", "female"];
 const REGIONS = ["shoulders", "chest", "back", "arms", "forearms", "core", "glutes", "quads", "hamstrings", "calves"];
 
 async function raw(file) {

@@ -6,11 +6,10 @@ import type { BodyRegion, FigureChoice } from "@/lib/figure";
  * The drawing is 200 units wide and 440 tall; the body's centre line is x = 100.
  */
 
-/** How far each figure's outline sits from the centre, compared with the neutral figure. */
+/** How far each figure's outline sits from the centre, from the drawing below. */
 const BUILD: Record<FigureChoice, { shoulders: number; waist: number; hips: number; legs: number; hair: boolean }> = {
   female: { shoulders: 0.88, waist: 0.88, hips: 1.08, legs: 1.03, hair: true },
   male: { shoulders: 1.07, waist: 1.0, hips: 0.95, legs: 1.0, hair: false },
-  neutral: { shoulders: 1, waist: 0.96, hips: 1, legs: 1, hair: false },
 };
 
 type Build = (typeof BUILD)[FigureChoice];

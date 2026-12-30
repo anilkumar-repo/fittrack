@@ -5,9 +5,9 @@ export interface ExerciseVideo { src: string; poster: string }
 
 /**
  * The licensed animated video for an exercise (2026-12-01), shown in the guide. The woman figure gets the woman's video;
- * the man and neutral figures get the man's. If that one doesn't exist, there is no video and the picture stays.
+ * the man figure gets the man's. If that one doesn't exist, there is no video and the picture stays.
  */
-export function exerciseVideo(exerciseId: string, figure: "female" | "male" | "neutral"): ExerciseVideo | null {
+export function exerciseVideo(exerciseId: string, figure: "female" | "male"): ExerciseVideo | null {
   const side = figure === "female" ? "f" : "m";
   if (!EXERCISE_VIDEO_SIDES[exerciseId]?.includes(side)) return null;
   const base = `/exercises/v1/${exerciseId}-${side}`;
