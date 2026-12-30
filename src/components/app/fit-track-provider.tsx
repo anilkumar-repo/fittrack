@@ -16,7 +16,7 @@ import { publishFriendStats } from "@/lib/friends-repository";
 import { releasePush } from "@/lib/push-client";
 import { loadCloudState, saveCloudBodyWeightEntry, saveCloudMissedDay, saveCloudProfile, saveCloudSession } from "@/lib/supabase-repository";
 import { DEFAULT_TRAINER_RULE_SETTINGS, profileWithTrainerEquipment } from "@/lib/trainer-rules";
-import { isFigureChoice, type FigureChoice } from "@/lib/figure";
+import { figureFor, isFigureChoice, type FigureChoice } from "@/lib/figure";
 import type { WeightUnit } from "@/lib/logging";
 import type { FitTrackState, Profile, TrainerRuleSettings, WorkoutSession } from "@/lib/types";
 import { validateWorkoutSession } from "@/lib/workout-tracking";
@@ -91,6 +91,8 @@ interface FitTrackContextValue {
   setTheme: (theme: Theme) => void;
   /** Which body drawing to show, remembered on this device. */
   figure: FigureChoice;
+  /** What the person picked themselves, or null (skipped): then `figure` is worked out by figureFor. */
+  figureChoice: FigureChoice | null;
   setFigure: (figure: FigureChoice) => void;
   /** Dates with a finished yoga flow (this device + the account). They count toward the streak. */
   yogaDays: string[];
@@ -146,7 +148,7 @@ export function FitTrackProvider({ children }: { children: React.ReactNode }) {
   const [weightUnit, setWeightUnitState] = useState<WeightUnit>("kg");
   // Dark premium is the default look (docs/DESIGN.md §2); light stays in Settings → Appearance.
   const [theme, setThemeState] = useState<Theme>("dark");
-  const [figure, setFigureState] = useState<FigureChoice>("neutral");
+  const [figureChoice, setFigureChoice] = useState<FigureChoice | null>(null);
   const stateRef = useRef(state);
   const sessionSaveQueue = useRef<Promise<void>>(Promise.resolve());
   const pendingSessionWrites = useRef(0);
@@ -160,10 +162,12 @@ export function FitTrackProvider({ children }: { children: React.ReactNode }) {
   const trainerRuleSettings = state.trainerRuleSettings ?? DEFAULT_TRAINER_RULE_SETTINGS;
   const careText = useSyncExternalStore(subscribeCare, careSnapshot, () => "");
   const careAccount = state.mode === "supabase" ? state.profile.id : null;
+  const savedCare = useMemo(() => careFromSnapshot(careText, careAccount), [careText, careAccount]);
+  const figure = figureFor(figureChoice, state.profile.sex, savedCare.pregnant);
   const care = useMemo(() => {
-    const { pregnant, ...answers } = careFromSnapshot(careText, careAccount);
+    const { pregnant, ...answers } = savedCare;
     return pregnant && figure !== "male" ? { ...answers, pregnant } : answers;
-  }, [careText, careAccount, figure]);
+  }, [savedCare, figure]);
   const setCare = useCallback((patch: CareAnswers) => saveCare(patch, careAccount), [careAccount]);
   const planningProfile = useMemo(() => ({ ...profileWithTrainerEquipment(state.profile, trainerRuleSettings), care }), [state.profile, trainerRuleSettings, care]);
   const recordedSessions = useMemo(() => state.sessions.filter((session) => !session.sampleData), [state.sessions]);
@@ -186,7 +190,7 @@ export function FitTrackProvider({ children }: { children: React.ReactNode }) {
         // Older choices ("pastel", the purple "light" glass) now show the light glass look.
         if (isTheme(saved)) setThemeState(saved);
         const savedFigure = window.localStorage.getItem(FIGURE_KEY);
-        if (isFigureChoice(savedFigure)) setFigureState(savedFigure);
+        if (isFigureChoice(savedFigure)) setFigureChoice(savedFigure);
       } catch { /* Dark glass remains the default. */ }
       writeDemoState(localState);
       setReady(true);
@@ -500,7 +504,7 @@ export function FitTrackProvider({ children }: { children: React.ReactNode }) {
   }, [theme]);
 
   const setFigure = useCallback((next: FigureChoice) => {
-    setFigureState(next);
+    setFigureChoice(next);
     try { window.localStorage.setItem(FIGURE_KEY, next); } catch { /* The choice still applies until the page closes. */ }
   }, []);
 
@@ -620,9 +624,9 @@ export function FitTrackProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<FitTrackContextValue>(() => ({
     state, getState, updateState, ready, isDemo: state.mode === "demo", accountLoading, authChecked, browserClient, currentDate,
     trainerRuleSettings, planningProfile, care, setCare, recordedSessions, notice, setNotice, saveError, savingSession,
-    retryPendingSessions, upsertSession, recordMissedDays, updateProfile, completeOnboarding, stageOnboarding, signOut, deleteAccount, refreshTrainerClients, weightUnit, setWeightUnit, theme, setTheme, figure, setFigure, celebrating, setCelebrating, levelChange, dismissLevelChange, yogaDays, yogaLog, recordYoga,
+    retryPendingSessions, upsertSession, recordMissedDays, updateProfile, completeOnboarding, stageOnboarding, signOut, deleteAccount, refreshTrainerClients, weightUnit, setWeightUnit, theme, setTheme, figure, figureChoice, setFigure, celebrating, setCelebrating, levelChange, dismissLevelChange, yogaDays, yogaLog, recordYoga,
   }), [yogaDays, yogaLog, recordYoga, levelChange, dismissLevelChange, celebrating, stageOnboarding, recordMissedDays, state, getState, updateState, ready, accountLoading, authChecked, browserClient, currentDate, trainerRuleSettings, planningProfile, care, setCare,
-    recordedSessions, notice, saveError, savingSession, retryPendingSessions, upsertSession, updateProfile, completeOnboarding, signOut, deleteAccount, refreshTrainerClients, weightUnit, setWeightUnit, theme, setTheme, figure, setFigure]);
+    recordedSessions, notice, saveError, savingSession, retryPendingSessions, upsertSession, updateProfile, completeOnboarding, signOut, deleteAccount, refreshTrainerClients, weightUnit, setWeightUnit, theme, setTheme, figure, figureChoice, setFigure]);
 
   return <FitTrackContext.Provider value={value}>{children}</FitTrackContext.Provider>;
 }

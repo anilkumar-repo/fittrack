@@ -4,7 +4,7 @@ The one place to understand how RozFit is put together, what was built in each p
 every dashboard, and how to test it. **No secret values are written here** — only their names and where
 they live. Keep it updated whenever something changes.
 
-Last updated: 2026-12-25
+Last updated: 2026-12-30
 
 ---
 
@@ -263,7 +263,7 @@ automatically.
 
 ### Rozi, images and design
 - Rozi moods in `src/lib/rozi.ts` (`ROZI_MOODS`); images `public/rozi/*.webp` (480 px, transparent).
-- Anatomy pictures `public/figures/{female|male|neutral}-*.webp`; the neutral set's red highlights were painted programmatically on the provided neutral image.
+- Anatomy pictures `public/figures/v4/{female|male}-*.webp`; the setup cards use the yoga woman and man, `public/figures/people/v1/`. Neutral was removed on 2026-12-30.
   - All body pictures are in `public/figures/v3/` (since 2026-11-14), built from 48 one-figure originals in `design/figures-incoming/singles/` (`{figure}-{muscle}-{front|back}.png`, black background, generated with the prompts in `docs/IMAGE_PROMPTS.md`).
   - Run `node scripts/build-figures.mjs` after adding or replacing an original. It removes the background, trims and scales every figure to the same height on a 489×820 canvas, and writes the front + back pictures (978×820) and the one-sided muscle pictures.
   - Views where a muscle cannot be seen (for example chest from the back) show the plain body (`HIDDEN_SIDE` in `src/lib/muscle-images.ts`).
@@ -468,7 +468,7 @@ Tests: `npm test` (140 at the last update), `npm run lint`, `npx tsc --noEmit`, 
 - Own domain (e.g. `rozfit.in`) → nicer address and `noreply@` emails.
 - Optional "Skip for now" on the sign-up email step.
 - Native app wrapper (Capacitor) for the most reliable iPhone notifications.
-- Generate a full AI neutral figure set; regenerate early Rozi moods in the newer fur style for consistency.
+- Regenerate early Rozi moods in the newer fur style for consistency.
 - True 3D body rotation would need a licensed 3D model (large download) — front/back turn kept for now.
 
 
@@ -4290,13 +4290,23 @@ Checked the page changes for every bottom tab, sheet open and close, and every C
   **Not checked:** on the phone; the startup "your details" form on screen.
 - Opus did all of this. No helpers were used.
 
+### 2026-12-30 — Figure: Neutral removed, new Female and Male cards
+Asked for by the owner ("Can we remove neutral? All data related to that", new pictures "like yoga human images"; "yes this list"). Opus did all of it. No database change: the figure is saved only on the phone (`fittrack-figure`).
+- **Setup, "Which figure should we show?":** two bigger cards with the yoga woman and man (`public/figures/people/v1/`, originals in `design/figures-incoming/people/`). Nothing is picked at first, so Continue waits for a tap; Skip still works.
+- **Settings, Appearance:** Figure has Female and Male only.
+- **No choice (skipped, or the old Neutral)** (`figureFor` in `src/lib/figure.ts`, tested): Male when the profile's sex is male, otherwise Female. A saved pregnancy answer keeps it Female, because the male figure hides and ignores that answer. A choice in Settings always wins. Setup itself does not ask for sex (only Progress, Body and the "Quick update" card do), so a new person who taps Skip gets Female until they say otherwise.
+- **Order ("Yes, swap them"):** the figure question now comes before the focus muscle question, so the focus pictures show the body just picked. Same questions, same number.
+- **Changes for people who had Neutral and now get Female:** they see the woman's exercise videos instead of the man's (127 of 132 moves have both).
+- **Removed:** 68 neutral pictures and masks in `public/figures/`, 17 originals in `design/figures-incoming/`, and neutral in the two picture scripts. They stay in the git history. Muscle maps are unchanged.
+- **Checked:** types, 579 tests, lint, build; as a guest at phone size (375 and 320 wide, dark and light): the cards, Continue and Skip, Settings, an old Neutral user with and without male in the profile, and a new person who taps Skip (Female). **Not checked:** a real phone, a signed-in account.
+
 ### 2026-12-28 — "Username and bio" removed, the old people search closed
 The owner asked if the page was still needed; it was a leftover from "Find friends" (removed 2026-12-22). "Yes, remove it all." Opus did all of it.
 - **App:** Settings has no "Username and bio" page (an old link opens the Settings list). The @username and bio no longer show on profiles and in friend requests, and your own profile has no "Edit profile" button. The code behind them is gone. A trainer's "About you" is separate and stays.
 - **Database:** `20261228190000_close_people_search.sql`, **applied 2026-12-28** (recorded as `20261228111109`). Before it, any signed-in account could still call the search, 9 of 11 accounts were findable, and new adults started findable. Now nobody is or can become findable, and `search_people`, `suggested_people`, `username_available` and `set_public_profile` can't be called by anon or signed-in accounts.
 - **Unchanged:** friend codes and links, requests between people with a shared friend, friends' profiles, chats. Saved usernames (2) and bios (1) stay in the table; `person_profile` still returns them to friends, but the app doesn't show them.
 - **Checked:** a trial run first, rolled back (9 → 0 findable, nothing else in the profiles changed, can't be turned back on by a direct edit, search denied, friend code / request / accept / friend profile work); the live access afterwards; 578 tests (2 username tests removed), types, lint, build; five signed-in screens at phone size with a pretend account.
-- **Not live until the next push:** until then the old page still shows, and saving on it fails. **Not checked:** a real phone, a real signed-in account.
+- **Live since 2026-12-28 (commit `ee90050`)**, checked as a guest on six live pages: the page is gone, no errors. **Not checked:** a real phone, a real signed-in account.
 
 ### 2026-12-28 — Zoom is locked again
 The owner tried phase 4's pinch zoom on a phone: double-tapping zoomed too, and they want the app locked as before. **Decision: no zoom in the app; don't add it again without asking.**

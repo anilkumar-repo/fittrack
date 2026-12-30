@@ -973,9 +973,9 @@ select option { color: #143229; background: #ffffff; }
 .onb-back svg { width: 18px; height: 18px; }
 .onb-input { width: 100%; min-height: 58px; padding: 0 18px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); color: var(--ink); background: var(--surface-2); font-size: var(--text-lg); }
 .onb-input::placeholder { color: var(--faint); }
-.onb-figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.onb-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .onb-figure { display: grid; justify-items: center; gap: 10px; padding: 16px 6px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-lg); color: var(--ink-2); background: var(--surface-2); font-size: var(--text-base); font-weight: 700; cursor: pointer; }
-.onb-figure .body-figure { height: 170px; }
+.onb-figure img { width: auto; max-width: 100%; height: min(330px, 40dvh); object-fit: contain; }
 .onb-figure.selected, .onb-option.selected { border-color: var(--accent); color: var(--ink); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
 .onb-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .onb-days button { aspect-ratio: 1; min-height: 44px; border: 1px solid var(--line-strong); border-radius: 50%; color: var(--ink-2); background: var(--surface-2); font-size: var(--text-md); font-weight: 700; cursor: pointer; }
@@ -1342,7 +1342,6 @@ svg.brand-mark { display: block; width: 40px; height: 40px; padding: 0; border-r
 .guide-visual { grid-template-columns: minmax(0, 1fr); }
 .guide-muscles { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; text-align: left; gap: 14px; }
 .guide-muscles .body-figure.both { width: 180px; height: auto; }
-.onb-figure .body-figure { height: 190px; }
 @media (max-width: 700px) {
   .target-card { flex-direction: column; align-items: stretch; }
   .target-figure { flex: none; max-width: 300px; width: 100%; margin: 0 auto; }
@@ -1369,8 +1368,6 @@ img.muscle-picture { display: block; width: auto; max-width: 100%; height: 100%;
 .muscle-card strong { color: var(--ink); font-size: var(--text-base); font-weight: 800; }
 .guide-muscles img.muscle-picture { height: 200px; }
 .onb-hero-art img.muscle-picture { height: min(320px, 40dvh); }
-.onb-figure img.muscle-picture { height: 170px; }
-.onb-figures { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 700px) {
   .muscle-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .muscle-card img.muscle-picture { height: 160px; }

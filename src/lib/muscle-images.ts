@@ -21,7 +21,12 @@ const HEIGHT = 820;
 const SINGLE_WIDTH = 489;
 
 /** Every figure choice has a full picture set. */
-const PICTURED = new Set<FigureChoice>(["female", "male", "neutral"]);
+const PICTURED = new Set<FigureChoice>(["female", "male"]);
+
+/** The friendly person on the setup card for a figure (the yoga man and woman). Size of the file: 400 x 802. */
+export function personPicture(figure: FigureChoice): string {
+  return `/figures/people/v1/${figure}.webp`;
+}
 
 export interface MusclePicture {
   src: string;

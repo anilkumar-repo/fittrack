@@ -8,11 +8,10 @@ test("demo links search by exercise name and never invent a specific video", () 
   assert.match(link.url, /^https:\/\/www\.youtube\.com\/results\?search_query=Glute%20bridge/);
 });
 
-test("exercise videos: woman figure gets the woman's video, man and neutral get the man's, missing means none", async () => {
+test("exercise videos: woman figure gets the woman's video, man gets the man's, missing means none", async () => {
   const { exerciseVideo } = await import("./exercise-media.ts");
   assert.deepEqual(exerciseVideo("goblet_squat", "female"), { src: "/exercises/v1/goblet_squat-f.mp4", poster: "/exercises/v1/goblet_squat-f.jpg" });
   assert.equal(exerciseVideo("goblet_squat", "male")?.src, "/exercises/v1/goblet_squat-m.mp4");
-  assert.equal(exerciseVideo("goblet_squat", "neutral")?.src, "/exercises/v1/goblet_squat-m.mp4");
   assert.equal(exerciseVideo("floor_plank", "male"), null, "woman-only video: the man keeps the picture");
   assert.equal(exerciseVideo("floor_plank", "female")?.src, "/exercises/v1/floor_plank-f.mp4");
   assert.equal(exerciseVideo("glute_bridge", "female"), null, "no matching video");

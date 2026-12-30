@@ -14,7 +14,7 @@ interface MusclePictureProps {
   priority?: boolean;
 }
 
-/** The anatomy picture for a muscle group, or the drawn figure for the neutral choice. */
+/** The anatomy picture for a muscle group, or the drawn figure when there is none. */
 export function MusclePicture({ figure, region, highlight, className = "", priority = false }: MusclePictureProps) {
   const picture = musclePicture(figure, region);
   if (!picture) return <BodyFigure figure={figure} highlight={highlight ?? (region ? [region] : [])} view="both" className={className} />;

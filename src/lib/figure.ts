@@ -1,19 +1,26 @@
 import type { MovementPattern } from "./types";
 
 /** Which body drawing the app shows. A display choice only; it never changes the training plan. */
-export type FigureChoice = "female" | "male" | "neutral";
+export type FigureChoice = "female" | "male";
 
 export const FIGURE_OPTIONS: Array<{ id: FigureChoice; label: string }> = [
   { id: "female", label: "Female" },
   { id: "male", label: "Male" },
-  { id: "neutral", label: "Neutral" },
 ];
 
 /** Areas of the front-view figure that can be highlighted. */
 export type BodyRegion = "shoulders" | "chest" | "back" | "arms" | "forearms" | "core" | "hips" | "thighs" | "hamstrings" | "calves";
 
 export function isFigureChoice(value: unknown): value is FigureChoice {
-  return value === "female" || value === "male" || value === "neutral";
+  return value === "female" || value === "male";
+}
+
+/**
+ * The figure to show. Without a choice (skipped, or the "Neutral" removed on 2026-12-30) it follows the sex in the profile.
+ * Anything unclear is female: the male figure hides the pregnancy question, so it is never picked for someone who may need it.
+ */
+export function figureFor(choice: FigureChoice | null, sex?: string, pregnant?: boolean): FigureChoice {
+  return choice ?? (sex === "male" && !pregnant ? "male" : "female");
 }
 
 export const REGION_LABELS: Record<BodyRegion, string> = {
