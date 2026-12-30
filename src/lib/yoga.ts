@@ -74,7 +74,7 @@ export function yogaFlow(id: string): YogaFlow | undefined {
   return YOGA_FLOWS.find((flow) => flow.id === id) ?? (id.startsWith("challenge-") ? challengeFlow(Number(id.slice(10))) : undefined);
 }
 
-/** Which body the pictures show: the person's figure setting; "neutral" uses the female set. */
+/** Which body the pictures show: the person's figure setting. */
 export type YogaBody = "f" | "m";
 export function yogaBody(figure: string | undefined): YogaBody {
   return figure === "male" ? "m" : "f";

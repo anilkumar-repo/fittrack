@@ -7,7 +7,8 @@ import {
   ArrowLeft, ArrowRight, Building2, CalendarCheck, Check, House, PersonStanding, Search, Sparkles, Target, TrendingUp, Warehouse, Zap, type LucideIcon,
 } from "lucide-react";
 import { MAX_TRAINING_DAYS, MIN_TRAINING_DAYS, shiftDate, trainingDaysHint, trainingDaysValid, WEEKDAY_LABELS } from "@/lib/dates";
-import { FIGURE_OPTIONS, type FigureChoice } from "@/lib/figure";
+import { FIGURE_OPTIONS } from "@/lib/figure";
+import { personPicture } from "@/lib/muscle-images";
 import { GOAL_OPTIONS, goalOf, goalTitle } from "@/lib/program";
 import { LEVEL_OPTIONS, levelOf, levelTitle } from "@/lib/levels";
 import { ageFrom, bodyPlan, MIN_AGE, validBodyStats } from "@/lib/body";
@@ -32,7 +33,7 @@ import { RulerPicker } from "@/components/ui/ruler-picker";
 
 type Step = "hero" | "slides" | "name" | "style" | "yogadays" | "height" | "weight" | "activity" | "birth" | "stats" | "why" | "fact" | "level" | "goal" | "focus" | "figure"
   | "days" | "length" | "gym" | "equipment" | "firstday" | "reminders" | "building" | "program" | "account";
-const BASE_QUESTIONS: Step[] = ["name", "style", "height", "weight", "activity", "birth", "stats", "why", "fact", "level", "goal", "focus", "figure", "days", "yogadays", "length", "gym", "equipment", "firstday", "reminders", "building", "program"];
+const BASE_QUESTIONS: Step[] = ["name", "style", "height", "weight", "activity", "birth", "stats", "why", "fact", "level", "goal", "figure", "focus", "days", "yogadays", "length", "gym", "equipment", "firstday", "reminders", "building", "program"];
 /** Yoga Phase 2: strength-only questions that yoga-only people skip ("days" become their yoga days). */
 const STRENGTH_ONLY = new Set<Step>(["level", "goal", "focus", "length", "gym", "equipment", "building", "program"]);
 type TrainingStyle = NonNullable<Profile["trainingStyle"]>;
@@ -72,7 +73,7 @@ interface SetupDraft {
 
 /** First-run setup, one question per screen (like the reference apps). Every answer can be changed later in Settings. */
 export function Welcome() {
-  const { state, isDemo, completeOnboarding, stageOnboarding, figure, setFigure } = useFitTrack();
+  const { state, isDemo, completeOnboarding, stageOnboarding, figure, figureChoice, setFigure } = useFitTrack();
   const [draft] = useState(() => readSetupDraft<SetupDraft>());
   // With account sync available, the last step creates the account (or signs in) by email code.
   const [style, setStyle] = useState<TrainingStyle | null>(draft.style ?? state.profile.trainingStyle ?? null);
@@ -125,7 +126,7 @@ export function Welcome() {
   const daysValid = trainingDaysValid(days);
   const daysHint = trainingDaysHint(days.length);
   const metric = body.unit === "metric";
-  const canContinue = step === "style" ? Boolean(style) : step === "yogadays" ? yogaDays.length > 0 : step === "name" ? Boolean(name.trim()) : step === "stats" ? Boolean(plan) : step === "why" ? whyDraftValid(body) : step === "days" ? daysValid : step === "activity" ? Boolean(activity) : step === "gym" ? Boolean(gym) : step === "birth" ? birth.chosen && birthAge >= MIN_AGE : true;
+  const canContinue = step === "style" ? Boolean(style) : step === "yogadays" ? yogaDays.length > 0 : step === "name" ? Boolean(name.trim()) : step === "stats" ? Boolean(plan) : step === "why" ? whyDraftValid(body) : step === "days" ? daysValid : step === "activity" ? Boolean(activity) : step === "figure" ? Boolean(figureChoice) : step === "gym" ? Boolean(gym) : step === "birth" ? birth.chosen && birthAge >= MIN_AGE : true;
 
   // A refresh or a closed app comes back to this question with the answers filled in. The app shell removes it after setup.
   useEffect(() => {
@@ -395,8 +396,8 @@ export function Welcome() {
           <WriteTitle>Which figure should we show?</WriteTitle>
           <p className="onb-lead">Used for the exercise pictures and muscle maps. It does not change your plan.</p>
           <div className="onb-figures" role="radiogroup" aria-label="Figure">
-            {FIGURE_OPTIONS.map((option) => <button key={option.id} type="button" role="radio" aria-checked={figure === option.id} className={`onb-figure ${figure === option.id ? "selected" : ""}`} onClick={() => setFigure(option.id as FigureChoice)}>
-              <MusclePicture figure={option.id} />
+            {FIGURE_OPTIONS.map((option) => <button key={option.id} type="button" role="radio" aria-checked={figureChoice === option.id} className={`onb-figure ${figureChoice === option.id ? "selected" : ""}`} onClick={() => setFigure(option.id)}>
+              <Image src={personPicture(option.id)} width={400} height={802} alt="" priority sizes="(max-width: 700px) 40vw, 200px" />
               <span>{option.label}</span>
             </button>)}
           </div>

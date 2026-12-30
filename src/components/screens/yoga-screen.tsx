@@ -26,7 +26,7 @@ const SAFETY_SEEN_KEY = "rozfit-yoga-safety-seen";
 /**
  * Yoga tab (Phase 1, 2026-11-26; docs/YOGA_PLAN.md). Its own space, separate from Stretch & mobility:
  * a calm header with Rozi, breathing, ready-made flows (filter by time), and the pose library.
- * Pictures follow the person's figure setting (male, or female for female and neutral).
+ * Pictures follow the person's figure setting (male or female).
  */
 export function YogaScreen() {
   const { currentDate, figure, yogaLog, care, setCare } = useFitTrack();
